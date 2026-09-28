@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "riskcps"
+version = "0.1.0"
+description = "RiskCPS: a risk-aware cyber-physical system model of a methane-sensitive mine-pump station, with fault injection through FIBlock"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.22", "fiblock>=0.2"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "../FIBlock-Py/src"]
+testpaths = ["tests"]

@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+build/
+dist/
+*.egg-info/
+.DS_Store
+test_runs/
+# reference material kept locally, not published
+/*.pdf
+/dsicussion_22_09.txt
