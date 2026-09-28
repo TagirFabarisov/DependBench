@@ -134,5 +134,71 @@ class PumpReactivity(Property):
                         "unresolved_at_end": unresolved, "worst_delay": worst})
 
 
+class FailSafeShutdown(Property):
+    """Once the water is low or the methane unsafe while the pump runs, the pump must be off within ``deadline`` seconds."""
+
+    def __init__(self, water_low: float, methane_unsafe: float, deadline: float,
+                 sump: str = "sump", zone: str = "methane", pump: str = "pump"):
+        self.name = "fail_safe_shutdown"
+        self.water_low, self.methane_unsafe, self.deadline = water_low, methane_unsafe, deadline
+        self.sump, self.zone, self.pump = sump, zone, pump
+
+    def evaluate(self, trace: Trace) -> Verdict:
+        h = trace.series(self.sump, "level")
+        if not h:
+            return Verdict(self.name, True, detail={"note": "no level samples"})
+        times = [t for t, _ in h]
+        m = _step_function(trace.series(self.zone, "concentration"), times, 0.0)
+        on = _step_function(trace.series(self.pump, "on"), times, False)
+        unsafe = [lv < self.water_low or mv > self.methane_unsafe for (_, lv), mv in zip(h, m)]
+        instances, violated, unresolved, delays = 0, [], 0, []
+        i = 0
+        while i < len(times):
+            if unsafe[i] and on[i] and (i == 0 or not (unsafe[i - 1] and on[i - 1])):
+                instances += 1
+                onset = times[i]
+                j = i
+                while j < len(times) and unsafe[j] and on[j]:
+                    j += 1
+                if j >= len(times):
+                    unresolved += 1
+                elif not on[j]:
+                    delay = times[j] - onset
+                    delays.append(delay)
+                    if delay > self.deadline:
+                        violated.append(onset)
+                i = j + 1
+            else:
+                i += 1
+        worst = max(delays) if delays else None
+        margin = None if worst is None else self.deadline - worst
+        return Verdict(self.name, not violated, violated[0] if violated else None, 0.0, margin,
+                       {"deadline": self.deadline, "instances": instances, "violated": len(violated),
+                        "unresolved_at_end": unresolved, "worst_delay": worst})
+
+
+class NonStuck(Property):
+    """The controller must never raise its stuck flag."""
+
+    def __init__(self, controller: str = "controller"):
+        self.name = "non_stuck"
+        self.controller = controller
+
+    def evaluate(self, trace: Trace) -> Verdict:
+        flags = trace.series(self.controller, "stuck")
+        if not flags:
+            return Verdict(self.name, True, detail={"note": "no stuck samples"})
+        raised = [t for t, v in flags if v]
+        states = trace.series(self.controller, "state")
+        longest, current, start = 0.0, None, None
+        for t, st in states:
+            if st != current:
+                current, start = st, t
+            longest = max(longest, t - start)
+        period = (flags[-1][0] - flags[0][0]) / max(1, len(flags) - 1)
+        return Verdict(self.name, not raised, raised[0] if raised else None, len(raised) * period, None,
+                       {"longest_stay_in_one_state": longest})
+
+
 def evaluate(trace: Trace, properties: List[Property]) -> List[Verdict]:
     return [p.evaluate(trace) for p in properties]

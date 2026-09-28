@@ -28,7 +28,7 @@ host / experiment ──► riskcps.station (wiring) ──► riskcps.core (clo
 2. Physics step: methane concentration, then sump level, asking each pump for its outflow. The pump's effective capacity passes its injection point.
 3. Sensors due at this time sample the true value, pass it through their injection point, and send a message over their link.
 4. Links pass the message through their injection point (a delay or a loss acts here) and schedule delivery after the latency.
-5. The controller, when due, decides from the latest readings it holds, passes the command word through its injection point, and sends it over the command link.
+5. The controller, when due, moves its state machine (Stopped, Ready, Running, WaterLowStopped, MethaneHighStopped) from the latest readings it holds, updates the stuck watchdog, passes the command word (running or not) through its injection point, and sends it over the command link.
 6. The pump receives the command and changes state.
 
 ## Fault tags (Requirement 1, first form)
@@ -42,6 +42,16 @@ so `Trace.first_tagged(fault)` lists, per component, the first time the
 fault's error reached it. A fault that is active but changes nothing (a lost
 command when the pump was already in the right state) shows up only at the
 link, which is the "dormant or tolerated" case of Requirement 1.
+
+## Properties
+
+Evaluated after the run on the true physical state and the recorded pump and
+controller state: methane safety, flood protection, pump reactivity,
+fail-safe shutdown and non-stuck. Reactivity and shutdown use instance
+semantics: each onset of the demand is one instance, resolved when the pump
+reaches the required state, with the delay compared to the deadline;
+instances open at the end of the run are reported as unresolved, not
+counted either way.
 
 ## Deliberately absent
 

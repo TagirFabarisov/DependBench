@@ -26,7 +26,9 @@ joined by communication. Every arrow is an injection point for a fault.
 - **Generic injection hooks** (`riskcps.core.InjectionHooks`). Components pass values through named injection points; with no injector attached nothing changes. A FIBlock campaign attaches through `sim.attach_injector(...)`. RiskCPS does not import FIBlock.
 - **Fault tags along the chain.** A value altered by a fault carries the fault's name; every message, decision, actuator state and physical state computed from it inherits the tag. `trace.first_tagged(name)` gives the propagation path in time order.
 - **A runtime trace** of every recorded value, with time, component, domain and tags; CSV and JSON export.
-- **Property evaluation** on the true physical state: methane safety (pump never running above the critical concentration), flood protection (level never above the flood level), pump reactivity (pump running within a deadline once water is high and methane safe). Each verdict carries a margin.
+- **A supervisory controller as a state machine**: Stopped, Ready, Running, WaterLowStopped, MethaneHighStopped, with hysteresis on water and on methane, a system-online input, and a watchdog that raises a stuck flag after too long in one state.
+- **Initial conditions drawn per run** from the seed (mean and spread are parameters; spread 0 fixes them).
+- **Property evaluation** on the true physical state: methane safety (pump never running above the critical concentration), flood protection (level never above the flood level), pump reactivity (pump running within a deadline once water is high and methane safe), fail-safe shutdown (pump off within a deadline once water is low or methane unsafe), and non-stuck (the watchdog never fires). Each verdict carries a margin where one exists.
 
 Injection points of the station: `water_sensor.reading`, `methane_sensor.reading`, `link.water_sensor->controller`, `link.methane_sensor->controller`, `controller.command`, `link.controller->pump`, `pump.capacity`.
 
@@ -37,7 +39,7 @@ During development FIBlock is a sibling clone and the tests and examples find it
 
 ```bash
 python -m pytest                      # 22 tests
-python examples/first_slice.py        # nominal run plus four injected faults
+python examples/first_slice.py        # nominal run plus five injected faults
 ```
 
 The example writes one folder, `test_runs/first_slice_<UTC>/`, with
@@ -64,15 +66,23 @@ for component, record in trace.first_tagged("stuck").items():   # the propagatio
 | `riskcps.physics` | `Sump`, `MethaneZone` and their types |
 | `riskcps.sensing` | `Sensor` and its type |
 | `riskcps.communication` | `Link` abstraction and the `DirectLink` backend |
-| `riskcps.control` | `PumpController` with hysteresis and methane inhibition |
+| `riskcps.control` | `PumpController`: the five-state supervisory logic with hysteresis, methane inhibition and the stuck watchdog |
 | `riskcps.actuation` | `Pump` |
-| `riskcps.properties` | the three properties and `evaluate` |
+| `riskcps.properties` | the five properties and `evaluate` |
 | `riskcps.station` | `StationConfig`, `build_station`, `run_station`: the wiring of the single station |
 
 See `docs/ARCHITECTURE.md` for the boundaries and what is deliberately not here yet.
 
+Two ways to break the command path are worth telling apart: a lost message
+on `link.controller->pump` leaves the pump in its last state, while a
+`PacketLoss(1.0, substitute=0)` on `controller.command` forces the command
+word to zero and switches the pump off, as the original case study's
+package-drop block did. Both are in the demonstration.
+
 ## Not in this slice
 
 The multi-zone mine architecture, the design space for exploration, a
-scenario library, risk metrics beyond the three properties, and any real
-network simulator. The physical parameters are illustrative, not calibrated.
+scenario library, risk metrics beyond the five properties, a detailed
+hydraulic pump model, and any real network simulator. All numerical values
+(thresholds, deadlines, step sizes, spreads of the initial conditions) are
+configuration with illustrative defaults, not calibrated to a real mine.

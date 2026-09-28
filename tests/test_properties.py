@@ -1,5 +1,5 @@
 from riskcps.core import Trace
-from riskcps.properties import FloodProtection, MethaneSafety, PumpReactivity
+from riskcps.properties import FailSafeShutdown, FloodProtection, MethaneSafety, NonStuck, PumpReactivity
 
 
 def make_trace(levels, methane, pump_on_at):
@@ -33,3 +33,23 @@ def test_pump_reactivity_measures_delay_from_demand_onset():
     assert not v.satisfied and v.detail["worst_delay"] == 10.0 and v.detail["instances"] == 1
     ok = PumpReactivity(2.0, 0.6, 12.0).evaluate(tr)
     assert ok.satisfied and ok.margin == 2.0
+
+
+def test_fail_safe_shutdown_measures_delay_until_pump_off():
+    levels = [2.0] * 5 + [0.5] * 20          # water goes low at t=5 while the pump runs
+    tr = make_trace(levels, [0.2] * 25, [(0, True), (13, False)])
+    v = FailSafeShutdown(water_low=1.0, methane_unsafe=0.8, deadline=5.0).evaluate(tr)
+    assert not v.satisfied and v.detail["worst_delay"] == 8.0 and v.detail["instances"] == 1
+    ok = FailSafeShutdown(1.0, 0.8, 10.0).evaluate(tr)
+    assert ok.satisfied and ok.margin == 2.0
+    tr2 = make_trace([2.0] * 10, [0.2] * 5 + [1.5] * 5, [(0, True), (7, False)])
+    assert FailSafeShutdown(1.0, 0.8, 1.0).evaluate(tr2).detail["worst_delay"] == 2.0, "methane unsafe at t=5, off at t=7"
+
+
+def test_non_stuck_reads_the_controller_flag():
+    tr = Trace()
+    for t in range(10):
+        tr.record(float(t), "controller", "control", "state", "Ready")
+        tr.record(float(t), "controller", "control", "stuck", t >= 8)
+    v = NonStuck().evaluate(tr)
+    assert not v.satisfied and v.first_violation == 8.0 and v.detail["longest_stay_in_one_state"] == 9.0

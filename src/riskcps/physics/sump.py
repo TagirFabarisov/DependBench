@@ -17,7 +17,8 @@ class SumpType(ComponentType):
     inflow_correlation: float = 0.99   # persistence of the variation from one step to the next
     surge_rate: float = 1.0 / 5400.0   # sudden influx events per second (about 0.7 per hour)
     surge_volume: float = 3.0          # mean volume of a surge, m^3 (exponential)
-    initial_level: float = 1.5         # m
+    initial_level: float = 1.5         # m, mean of the initial level
+    initial_level_std: float = 0.3     # m, spread of the initial level drawn per run (0 = fixed)
 
 
 class Sump(Component):
@@ -33,7 +34,8 @@ class Sump(Component):
     def __init__(self, sim, name: str, ctype: SumpType, dt: float):
         super().__init__(sim, name, ctype)
         self.dt = float(dt)
-        self.level = ctype.initial_level
+        self.level = max(0.0, ctype.initial_level + ctype.initial_level_std * self.rng("initial").normal()) if ctype.initial_level_std > 0 else ctype.initial_level
+        self.record("initial_level", self.level)
         self.inflow = ctype.inflow_mean
         self._pumps: List[object] = []
 

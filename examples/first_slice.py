@@ -25,13 +25,24 @@ from riskcps import StationConfig, run_station  # noqa: E402
 def campaigns(cfg, seed, nominal_trace):
     """Three fault campaigns, placed where they bite: the methane fault covers a real excursion."""
     t_high = next((t for t, m in nominal_trace.series("methane", "concentration") if m > cfg.methane_critical and t > 600), 1800.0)
+    on_start, t_on = None, 600.0                       # start of the first interval with the pump running >= 400 s
+    for t, q in nominal_trace.series("pump", "outflow"):
+        if q > 0 and on_start is None:
+            on_start = t
+        elif q <= 0 and on_start is not None:
+            if t - on_start >= 400.0:
+                t_on = on_start
+                break
+            on_start = None
     return {
         "methane_sensor_stuck_low": Campaign({"methane_sensor.reading": FaultInjector(
             StuckAt(0.2), Deterministic(t_high - 300.0), ConstantTime(900.0), name="methane_stuck_low")}, seed=seed),
         "water_sensor_stuck_low": Campaign({"water_sensor.reading": FaultInjector(
             StuckAt(0.5), Deterministic(600.0), ConstantTime(5400.0), name="water_stuck_low")}, seed=seed),
         "command_link_loss": Campaign({"link.controller->pump": FaultInjector(
-            PacketLoss(1.0), Deterministic(t_high - 60.0), ConstantTime(600.0), name="command_loss")}, seed=seed),
+            PacketLoss(1.0), Deterministic(t_on + 30.0), ConstantTime(600.0), name="command_loss")}, seed=seed),
+        "command_dropped_to_zero": Campaign({"controller.command": FaultInjector(
+            PacketLoss(1.0, substitute=0), Deterministic(t_on + 30.0), ConstantTime(600.0), name="command_zero")}, seed=seed),
         "pump_seized": Campaign({"pump.capacity": FaultInjector(
             Gain(0.0), Deterministic(1000.0), ConstantTime(3000.0), name="pump_seized")}, seed=seed),
     }
@@ -98,7 +109,7 @@ def main():
         ax.grid(alpha=0.3)
     axes[0].legend(loc="upper right", fontsize=7, ncol=3)
     axes[-1].set_xlabel("time [min]")
-    fig.suptitle(f"RiskCPS first slice, seed {args.seed}: nominal run and four injected faults", fontsize=10)
+    fig.suptitle(f"RiskCPS first slice, seed {args.seed}: nominal run and five injected faults", fontsize=10)
     fig.tight_layout()
     fig.savefig(os.path.join(fig_dir, "first_slice.png"), dpi=130)
 
@@ -109,7 +120,7 @@ def main():
              "Nominal run first, then one fault per run, injected through FIBlock at a named injection point. "
              "Properties are evaluated on the true physical state at the physics step.\n",
              "![](figures/first_slice.png)\n", "## Verdicts\n",
-             "| run | fault | methane safety | flood protection | pump reactivity | pump energy [kWh] |", "|---|---|---|---|---|---|"]
+             "| run | fault | methane safety | flood protection | pump reactivity | fail-safe shutdown | non-stuck | pump energy [kWh] |", "|---|---|---|---|---|---|---|---|"]
     for name, (sim, trace, verdicts, camp) in runs.items():
         fault = "-" if not camp else "; ".join(f"{i.name}: {type(i.fault).__name__}({i.fault.value}) on {i.point} at t={i.event.time:g}s for {i.effect.value:g}s" for i in camp.injectors)
         cells = []
@@ -117,7 +128,9 @@ def main():
             cells.append("ok" + (f" (margin {v.margin:+.2f})" if v.margin is not None else "") if v.satisfied
                          else f"**violated** from t={v.first_violation:.0f}s" + (f", {v.violation_duration:.0f}s" if v.violation_duration else "") + (f", margin {v.margin:+.2f}" if v.margin is not None else ""))
         lines.append(f"| {name} | {fault} | " + " | ".join(cells) + f" | {sim.components['pump'].energy:.2f} |")
-    lines += ["", "## Propagation chains\n",
+    lines += ["", "Controller states visited per run: " + "; ".join(
+        f"{name}: " + ", ".join(sorted(set(v for _, v in trace.series("controller", "state")))) for name, (sim, trace, _, _) in runs.items()), "",
+              "## Propagation chains\n",
               "For each fault, the first record of every component that carries the fault's tag, in time order: "
               "the path the error took from the injection point to the physical state.\n"]
     for name, (sim, trace, verdicts, camp) in runs.items():

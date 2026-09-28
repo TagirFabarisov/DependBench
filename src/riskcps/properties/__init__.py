@@ -1,4 +1,5 @@
 """Property evaluation over the runtime trace."""
-from .monitors import FloodProtection, MethaneSafety, Property, PumpReactivity, Verdict, evaluate
+from .monitors import FailSafeShutdown, FloodProtection, MethaneSafety, NonStuck, Property, PumpReactivity, Verdict, evaluate
 
-__all__ = ["FloodProtection", "MethaneSafety", "Property", "PumpReactivity", "Verdict", "evaluate"]
+__all__ = ["FailSafeShutdown", "FloodProtection", "MethaneSafety", "NonStuck", "Property", "PumpReactivity", "Verdict",
+           "evaluate"]

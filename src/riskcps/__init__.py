@@ -11,12 +11,16 @@ from .core import MISSING, Component, ComponentType, Message, Simulation, Trace,
 from .physics import MethaneZone, MethaneZoneType, Sump, SumpType
 from .sensing import Sensor, SensorType
 from .communication import DirectLink, DirectLinkType, Link
-from .control import PumpController, PumpControllerType
+from .control import (METHANE_HIGH_STOPPED, OFF, ON, READY, RUNNING, STOPPED, WATER_LOW_STOPPED, PumpController,
+                      PumpControllerType)
 from .actuation import Pump, PumpType
-from .properties import FloodProtection, MethaneSafety, Property, PumpReactivity, Verdict, evaluate
+from .properties import (FailSafeShutdown, FloodProtection, MethaneSafety, NonStuck, Property, PumpReactivity, Verdict,
+                         evaluate)
 from .station import StationConfig, build_station, run_station
 
 __all__ = ["__version__", "MISSING", "Component", "ComponentType", "Message", "Simulation", "Trace", "TraceRecord",
            "MethaneZone", "MethaneZoneType", "Sump", "SumpType", "Sensor", "SensorType", "DirectLink", "DirectLinkType",
            "Link", "PumpController", "PumpControllerType", "Pump", "PumpType", "FloodProtection", "MethaneSafety",
-           "Property", "PumpReactivity", "Verdict", "evaluate", "StationConfig", "build_station", "run_station"]
+           "FailSafeShutdown", "NonStuck", "Property", "PumpReactivity", "Verdict", "evaluate", "StationConfig",
+           "build_station", "run_station", "ON", "OFF", "STOPPED", "READY", "RUNNING", "WATER_LOW_STOPPED",
+           "METHANE_HIGH_STOPPED"]

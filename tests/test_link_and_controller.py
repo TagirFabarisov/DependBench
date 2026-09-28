@@ -1,7 +1,8 @@
 from fiblock import Campaign, ConstantTime, Delay, Deterministic, FaultInjector, PacketLoss
 
 from riskcps.communication import DirectLink, DirectLinkType
-from riskcps.control import OFF, ON, PumpController, PumpControllerType
+from riskcps.control import (METHANE_HIGH_STOPPED, OFF, ON, READY, RUNNING, STOPPED, WATER_LOW_STOPPED, PumpController,
+                             PumpControllerType)
 from riskcps.core import Message, Simulation
 
 
@@ -53,19 +54,37 @@ def controller_with(water, methane, sim=None):
     return c, rx, sim
 
 
-def test_controller_hysteresis_and_methane_inhibition():
+def test_controller_state_machine_hysteresis_and_methane_inhibition():
     c, rx, sim = controller_with(2.5, 0.5)
-    c.decide()
-    assert c.demand and not c.inhibited and rx.got == [] 
-    sim.run(0.0)
-    assert rx.got[-1].payload == ON and rx.got[-1].tags == {"w", "m"}, "the command carries the tags of both readings"
+    assert c.state == STOPPED
+    c.decide(); assert c.state == READY, "online: Stopped -> Ready"
+    c.decide(); sim.run(0.0)
+    assert c.state == RUNNING and rx.got[-1].payload == ON and rx.got[-1].tags == {"w", "m"}, "the command carries the tags of both readings"
     c.receive(Message("water_level", "ws", 1.5, 0.0)); c.decide()
-    assert c.demand, "between low and high the previous decision holds"
+    assert c.state == RUNNING, "between low and high the pump keeps running"
     c.receive(Message("methane", "ms", 0.9, 0.0)); c.decide(); sim.run(0.0)
-    assert c.inhibited and rx.got[-1].payload == OFF
+    assert c.state == METHANE_HIGH_STOPPED and rx.got[-1].payload == OFF
     c.receive(Message("methane", "ms", 0.7, 0.0)); c.decide()
-    assert c.inhibited, "stays inhibited until methane falls to the release level"
-    c.receive(Message("methane", "ms", 0.6, 0.0)); c.decide(); sim.run(0.0)
-    assert not c.inhibited and rx.got[-1].payload == ON
+    assert c.state == METHANE_HIGH_STOPPED, "stays inhibited until methane falls to the release level"
+    c.receive(Message("methane", "ms", 0.6, 0.0)); c.receive(Message("water_level", "ws", 2.5, 0.0)); c.decide()
+    assert c.state == READY, "methane released: back to Ready"
+    c.decide(); sim.run(0.0)
+    assert c.state == RUNNING and rx.got[-1].payload == ON
     c.receive(Message("water_level", "ws", 0.9, 0.0)); c.decide(); sim.run(0.0)
-    assert not c.demand and rx.got[-1].payload == OFF
+    assert c.state == WATER_LOW_STOPPED and rx.got[-1].payload == OFF
+    c.receive(Message("water_level", "ws", 1.5, 0.0)); c.decide()
+    assert c.state == WATER_LOW_STOPPED, "waits for the water to reach the high level again"
+    c.receive(Message("water_level", "ws", 2.1, 0.0)); c.decide(); sim.run(0.0)
+    assert c.state == RUNNING and rx.got[-1].payload == ON
+    c.online = False; c.decide(); sim.run(0.0)
+    assert c.state == STOPPED and rx.got[-1].payload == OFF
+
+
+def test_stuck_watchdog_raises_after_a_long_stay_in_one_state():
+    sim = Simulation(seed=1)
+    c = PumpController(sim, "controller", PumpControllerType(period=5.0, stuck_after=100.0))
+    c.receive(Message("water_level", "ws", 1.5, 0.0)); c.receive(Message("methane", "ms", 0.5, 0.0))
+    sim.run(120.0)
+    stuck = sim.trace.series("controller", "stuck")
+    assert stuck[-1][1] is True and all(v is False for t, v in stuck if t <= 100.0)
+    assert set(v for _, v in sim.trace.series("controller", "state")) == {READY}

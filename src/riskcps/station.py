@@ -18,7 +18,8 @@ from .communication import DirectLink, DirectLinkType
 from .control import PumpController, PumpControllerType
 from .core import Simulation, Trace
 from .physics import MethaneZone, MethaneZoneType, Sump, SumpType
-from .properties import FloodProtection, MethaneSafety, Property, PumpReactivity, Verdict, evaluate
+from .properties import (FailSafeShutdown, FloodProtection, MethaneSafety, NonStuck, Property, PumpReactivity, Verdict,
+                         evaluate)
 from .sensing import Sensor, SensorType
 
 
@@ -35,12 +36,16 @@ class StationConfig:
     # requirements the run is judged against (properties), separate from the controller's own thresholds
     flood_level: float = 3.0            # m
     methane_critical: float = 1.0       # %
-    reactivity_deadline: float = 60.0   # s
+    reactivity_deadline: float = 60.0   # s, pump running after water high and methane safe
+    shutdown_deadline: float = 30.0     # s, pump off after water low or methane unsafe
 
     def properties(self) -> List[Property]:
+        c = self.controller
         return [MethaneSafety(self.methane_critical),
                 FloodProtection(self.flood_level),
-                PumpReactivity(self.controller.water_high, self.controller.methane_release, self.reactivity_deadline)]
+                PumpReactivity(c.water_high, c.methane_release, self.reactivity_deadline),
+                FailSafeShutdown(c.water_low, c.methane_inhibit, self.shutdown_deadline),
+                NonStuck()]
 
 
 def build_station(config: StationConfig, seed: int) -> Simulation:
