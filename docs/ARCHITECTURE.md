@@ -18,6 +18,15 @@ host / experiment ──► riskcps.station (wiring) ──► riskcps.core (clo
 - **properties** read the trace after the run. They never touch components.
 - **station** is the only place that knows the whole system: it instantiates
   types, names components, wires links and declares the physics step.
+- **viewer** sits above everything: it builds campaigns from the `fiblock`
+  registry, calls `run_station`, and reads the trace, the fault log and the
+  verdicts. Its plotting and widget dependencies are optional extras; nothing
+  below it imports them. `viewer.labels` is the only place that knows how an
+  internal identifier (an injection point, a FIBlock class, a property) is
+  named for a person; `viewer.experiment` runs, beside the campaign, the
+  reference runs (same seed without faults, and without each single fault)
+  that tell a tolerated error from a changed behaviour. The simulator is not
+  involved in that comparison: it is a reading of two traces.
 - **FIBlock** is attached, not imported. The hooks accept any object with
   `advance(t)` and `inject(point, value)` returning `value`, `missing`,
   `caused_by`.

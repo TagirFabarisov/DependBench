@@ -12,6 +12,7 @@ dependencies = ["numpy>=1.22", "fiblock>=0.2"]
 
 [project.optional-dependencies]
 test = ["pytest>=7"]
+viewer = ["jupyterlab>=4", "ipywidgets>=8", "matplotlib>=3.5", "pandas>=1.5"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

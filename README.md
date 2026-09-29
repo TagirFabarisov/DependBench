@@ -58,6 +58,38 @@ for component, record in trace.first_tagged("stuck").items():   # the propagatio
     print(record.t, component, record.variable, record.value)
 ```
 
+## The viewer notebook
+
+`examples/viewer.ipynb` is a case-study viewer, not an editor, written for a
+researcher who opens RiskCPS for the first time. It explains the station, draws
+it with engineering symbols, and lets the user build a **fault injection (FI)
+campaign** in five steps (where, what fault, when, how long, parameters) with
+plain-language labels; internal identifiers and FIBlock class names appear only
+in the optional advanced view. Running an experiment gives five tabs: an
+overview in a few sentences, the synchronised signals with an event strip
+(fault windows, property violations), the propagation of a selected fault
+highlighted on the schematic with the timed chain underneath, the property
+verdicts, and the event and trace log. A statistics panel runs the same
+campaign over many seeds.
+
+With the comparison box ticked, the experiment also runs the same seed without
+faults and, for several faults, once per fault with only that fault removed.
+This is what separates "a component received or computed from erroneous data"
+(the fault tag reached it) from "the component behaved differently because of
+it": a component that carried the tag but recorded exactly the same values as
+without the fault tolerated it, and the schematic shows it as such.
+
+```bash
+pip install -e ".[viewer]"                      # jupyterlab, ipywidgets, matplotlib, pandas
+python -m jupyterlab examples/viewer.ipynb
+```
+
+The viewer lives in `riskcps.viewer` and imports only the trace, the campaign and
+the run function; the simulation core does not depend on it. Everything the
+notebook does is also available as plain calls (`run_experiment`, `multi_seed`,
+`plot_schematic`, `plot_signals`), and `Experiment.save(folder)` writes a report
+with figures into `analysis/` and the data into `machine/`.
+
 ## Layout
 
 | Package | Contents |
@@ -70,6 +102,7 @@ for component, record in trace.first_tagged("stuck").items():   # the propagatio
 | `riskcps.actuation` | `Pump` |
 | `riskcps.properties` | the five properties and `evaluate` |
 | `riskcps.station` | `StationConfig`, `build_station`, `run_station`: the wiring of the single station |
+| `riskcps.viewer` | the notebook viewer: plain-language `labels`, catalogue and campaign builder, `experiment` (run with reference runs), propagation inspector, multi-seed statistics, `schematic`, plots, widgets |
 
 See `docs/ARCHITECTURE.md` for the boundaries and what is deliberately not here yet.
 

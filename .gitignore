@@ -10,3 +10,5 @@ test_runs/
 # reference material kept locally, not published
 /*.pdf
 /dsicussion_22_09.txt
+/HANDOVER.md
+.ipynb_checkpoints/
