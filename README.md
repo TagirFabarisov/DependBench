@@ -58,10 +58,35 @@ for component, record in trace.first_tagged("stuck").items():   # the propagatio
     print(record.t, component, record.variable, record.value)
 ```
 
+## The desktop viewer
+
+`riskcps-viewer` (or `python -m riskcps.viewer_app`) opens the case-study viewer:
+a fixed engineering schematic of the station that can be clicked to choose where
+a fault is injected, a Fault Injection (FI) Campaign builder in five steps
+(where, what fault, when, how long, parameters, all with plain-language labels
+and the target's units), and the results in tabs: an overview in a few
+sentences, the synchronised signals with an event strip, the propagation of a
+selected fault highlighted on the schematic with the timed chain underneath,
+the property verdicts in obligation/deadline words, the event and trace log,
+and statistics over many seeds. Runs execute off the GUI thread. *File → Save
+experiment…* writes `analysis/` (report, figures) and `machine/` (fault
+specifications, FIBlock campaign, verdicts, chains, traces). Internal
+identifiers appear only under *View → Advanced / technical view*.
+
+```bash
+pip install -e ".[desktop]"                     # PySide6, matplotlib
+riskcps-viewer
+```
+
+The desktop viewer and the notebook share one presentation layer
+(`riskcps.viewer.labels`, `riskcps.viewer.presentation`), so both name things the
+same way. `examples/desktop_screenshots.py` drives the application through the
+first-time-user scenario without a display and saves screenshots.
+
 ## The viewer notebook
 
-`examples/viewer.ipynb` is a case-study viewer, not an editor, written for a
-researcher who opens RiskCPS for the first time. It explains the station, draws
+`examples/viewer.ipynb` is the programmatic and research example of the same
+viewer (the desktop application above is the primary interface). It explains the station, draws
 it with engineering symbols, and lets the user build a **fault injection (FI)
 campaign** in five steps (where, what fault, when, how long, parameters) with
 plain-language labels; internal identifiers and FIBlock class names appear only
@@ -102,7 +127,8 @@ with figures into `analysis/` and the data into `machine/`.
 | `riskcps.actuation` | `Pump` |
 | `riskcps.properties` | the five properties and `evaluate` |
 | `riskcps.station` | `StationConfig`, `build_station`, `run_station`: the wiring of the single station |
-| `riskcps.viewer` | the notebook viewer: plain-language `labels`, catalogue and campaign builder, `experiment` (run with reference runs), propagation inspector, multi-seed statistics, `schematic`, plots, widgets |
+| `riskcps.viewer` | viewer-neutral layer: plain-language `labels` and `presentation`, catalogue and campaign builder, `experiment` (run with reference runs), propagation inspector, multi-seed statistics, `schematic` and plots (matplotlib), notebook widgets |
+| `riskcps.viewer_app` | the PySide6 desktop viewer: clickable schematic scene, campaign panel, results tabs, worker thread, main window |
 
 See `docs/ARCHITECTURE.md` for the boundaries and what is deliberately not here yet.
 

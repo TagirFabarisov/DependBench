@@ -58,7 +58,8 @@ class FaultSpec:
     event_params: Dict[str, Any] = field(default_factory=dict)
     effect: str = "ConstantTime"
     effect_params: Dict[str, Any] = field(default_factory=dict)
-    name: Optional[str] = None
+    name: Optional[str] = None          # the injector's name in FIBlock and the tag in the trace (F1, F2, ... when None)
+    title: Optional[str] = None         # a person's short title for the fault, e.g. "Methane sensor stuck low"
 
     def to_dict(self) -> Dict[str, Any]:
         return dataclasses.asdict(self)

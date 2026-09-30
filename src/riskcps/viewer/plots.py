@@ -44,13 +44,14 @@ def _intervals(t: List[float], flags: List[bool], t_end: float) -> List[tuple]:
     return out
 
 
-def _event_lane(ax, sig, campaign, verdicts, t_end: float, scale: float):
+def _event_lane(ax, sig, campaign, verdicts, t_end: float, scale: float, fault_labels=None):
     """One strip with a row per fault (active windows), the property violations and the stuck flag."""
     rows: List[str] = []
+    fault_labels = fault_labels or {}
     faults = [inj.name for inj in campaign.injectors] if campaign is not None else []
     windows = fault_windows(campaign)
     for f in faults:
-        rows.append(f)
+        rows.append(fault_labels.get(f, f))
         y = len(rows) - 1
         spans = [(w["start"] * scale, ((w["end"] if w["end"] is not None else t_end) - w["start"]) * scale)
                  for w in windows if w["fault"] == f]
@@ -83,7 +84,7 @@ def _event_lane(ax, sig, campaign, verdicts, t_end: float, scale: float):
 
 
 def plot_signals(trace: Trace, campaign=None, nominal: Optional[Trace] = None, fault: Optional[str] = None,
-                 verdicts=None, minutes: bool = True):
+                 verdicts=None, minutes: bool = True, fault_labels: Optional[Dict[str, str]] = None):
     """Synchronised signals of one run, with an event strip on top.
 
     The event strip shows when each fault was active, when a property was
@@ -118,7 +119,7 @@ def plot_signals(trace: Trace, campaign=None, nominal: Optional[Trace] = None, f
             ax.plot([t * scale for t in n["t"]], n["y"], "--", color=color, lw=0.8, alpha=0.6, drawstyle=drawstyle,
                     label=None)
 
-    _event_lane(ax_e, sig, campaign, verdicts, t_end, scale)
+    _event_lane(ax_e, sig, campaign, verdicts, t_end, scale, fault_labels)
     draw(ax_w, "water level, true [m]", "-", "tab:blue")
     draw(ax_w, "water level, sensed [m]", "", "tab:cyan", marker=".")
     draw(ax_m, "methane, true [%]", "-", "tab:red")
@@ -150,7 +151,7 @@ def plot_signals(trace: Trace, campaign=None, nominal: Optional[Trace] = None, f
             ax.axvspan(w["start"] * scale, end * scale, color="grey", alpha=0.08)
     extra = []
     if fault:
-        extra.append(Line2D([], [], ls="none", marker=".", color="red", label=f"carries fault {fault}"))
+        extra.append(Line2D([], [], ls="none", marker=".", color="red", label=f"carries {(fault_labels or {}).get(fault, 'fault ' + fault)}"))
     if nom is not None:
         extra.append(Line2D([], [], ls="--", color="grey", label="same seed without faults"))
     for ax in (ax_w, ax_m, ax_p):
@@ -163,15 +164,16 @@ def plot_signals(trace: Trace, campaign=None, nominal: Optional[Trace] = None, f
     return fig
 
 
-def plot_reach(stats: Dict[str, Any]):
+def plot_reach(stats: Dict[str, Any], fault_labels: Optional[Dict[str, str]] = None):
     """Probability that each fault's error reached each component, over the seeds of a multi-seed run."""
     faults = stats["faults"]
+    fault_labels = fault_labels or {}
     comps = list(next(iter(stats["reach_probability"].values())).keys()) if faults else []
     fig, ax = plt.subplots(figsize=(10, 2.6 + 0.4 * len(faults)))
     k = max(1, len(faults))
     for i, f in enumerate(faults):
         vals = [stats["reach_probability"][f][c] for c in comps]
-        ax.bar([x + i * 0.8 / k for x in range(len(comps))], vals, width=0.8 / k, label=f)
+        ax.bar([x + i * 0.8 / k for x in range(len(comps))], vals, width=0.8 / k, label=fault_labels.get(f, f))
     ax.set_xticks([x + 0.4 - 0.4 / k for x in range(len(comps))])
     ax.set_xticklabels([component_label(c) for c in comps], rotation=25, ha="right", fontsize=7)
     ax.set_ylim(0, 1.05); ax.set_ylabel("fraction of runs"); ax.grid(alpha=0.3, axis="y")

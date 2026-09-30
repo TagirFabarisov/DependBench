@@ -91,7 +91,7 @@ def test_experiment_tells_carried_from_changed_behaviour():
     assert stuck["reached_physical_state"] and stuck["status"]["controller"] == "affected"
     lines = exp.summary_lines()
     assert any("Methane sensor reading" in l and "different course" in l for l in lines)
-    assert any("Water level sensor reading" in l and "tolerated" in l for l in lines)
+    assert any("Water-level sensor reading" in l and "tolerated" in l for l in lines)
     assert any(l.startswith("Violated:") or l.startswith("All properties") for l in lines)
     rows = exp.verdict_rows()
     assert {r["property"] for r in rows} == {"Methane safety", "Flood protection", "Pump reactivity", "Fail-safe shutdown", "Controller not stuck"}

@@ -27,6 +27,12 @@ host / experiment ──► riskcps.station (wiring) ──► riskcps.core (clo
   reference runs (same seed without faults, and without each single fault)
   that tell a tolerated error from a changed behaviour. The simulator is not
   involved in that comparison: it is a reading of two traces.
+- **viewer_app** (PySide6) sits above the viewer layer and depends only on
+  it: `riskcps.viewer.presentation` turns experiments into plain strings and
+  rows, `riskcps.viewer.labels` names every identifier, and the desktop
+  application shows them. No Qt type reaches the simulator, the trace,
+  `FaultSpec`, the properties or FIBlock; the notebook is a second client of the
+  same layer.
 - **FIBlock** is attached, not imported. The hooks accept any object with
   `advance(t)` and `inject(point, value)` returning `value`, `missing`,
   `caused_by`.
