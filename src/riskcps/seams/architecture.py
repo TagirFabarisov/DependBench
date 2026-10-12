@@ -1,0 +1,111 @@
+"""G_x: the typed dependency graph of a candidate design, and the small
+structural analysis used to choose informative fault experiments.
+
+Nodes are the CPS elements the design instantiates (physical processes,
+sensors, links, controller, interlock, pump) plus the two functions the
+qualification requirements depend on. Edges are typed dependencies:
+``sensing`` (physical state → sensor), ``information`` (readings → link →
+controller/interlock), ``control`` (command → link → pump), ``actuation``
+(pump → sump), ``function`` (what a function depends on). Injectable nodes
+carry the name of their injection point.
+
+The analysis is deliberately structural: a path says propagation is
+*possible*, not that it happens; simulation decides that.
+"""
+from __future__ import annotations
+
+from typing import Dict, List, Set
+
+import networkx as nx
+
+from .design import Design
+
+CRITICAL_FUNCTIONS = ["fn:drainage", "fn:methane_protection"]
+
+
+def build_graph(design: Design) -> nx.DiGraph:
+    v = design.variants
+    g = nx.DiGraph(design_id=design.design_id, subspace_id=design.subspace_id)
+
+    def node(name, kind, **attrs):
+        g.add_node(name, kind=kind, **attrs)
+
+    node("sump", "physical")
+    node("methane", "physical")
+    node("water_sensor", "sensor", variant=v["water_sensor_model"], point="water_sensor.reading")
+    node("methane_sensor", "sensor", variant=v["methane_sensor_model"], point="methane_sensor.reading")
+    node("controller", "control", point="controller.command")
+    node("pump", "actuator", variant=v["pump_model"], point="pump.capacity")
+    for fn in CRITICAL_FUNCTIONS:
+        node(fn, "function")
+
+    g.add_edge("sump", "water_sensor", type="sensing")
+    g.add_edge("methane", "methane_sensor", type="sensing")
+    if v["comm_topology"] == "shared":
+        node("link.sensors->controller", "link", variant=v["link_model"], point="link.sensors->controller")
+        g.add_edge("water_sensor", "link.sensors->controller", type="information")
+        g.add_edge("methane_sensor", "link.sensors->controller", type="information")
+        g.add_edge("link.sensors->controller", "controller", type="information")
+    else:
+        node("link.water_sensor->controller", "link", variant=v["link_model"], point="link.water_sensor->controller")
+        node("link.methane_sensor->controller", "link", variant=v["link_model"], point="link.methane_sensor->controller")
+        g.add_edge("water_sensor", "link.water_sensor->controller", type="information")
+        g.add_edge("link.water_sensor->controller", "controller", type="information")
+        g.add_edge("methane_sensor", "link.methane_sensor->controller", type="information")
+        g.add_edge("link.methane_sensor->controller", "controller", type="information")
+    node("link.controller->pump", "link", variant=v["link_model"], point="link.controller->pump")
+    g.add_edge("controller", "link.controller->pump", type="control")
+    g.add_edge("link.controller->pump", "pump", type="control")
+    g.add_edge("pump", "sump", type="actuation")
+    # the functions: drainage needs the pump to act on the sump; methane protection
+    # needs the pump to be cut on methane, through the controller and/or the interlock
+    g.add_edge("pump", "fn:drainage", type="function")
+    g.add_edge("controller", "fn:methane_protection", type="function")
+    if v["methane_interlock"] == "local":
+        node("interlock_sensor", "sensor", variant=v["methane_sensor_model"], point="interlock_sensor.reading")
+        node("interlock", "control")
+        g.add_edge("methane", "interlock_sensor", type="sensing")
+        g.add_edge("interlock_sensor", "interlock", type="information")
+        g.add_edge("interlock", "pump", type="control")
+        g.add_edge("interlock", "fn:methane_protection", type="function")
+    return g
+
+
+def fault_locations(graph: nx.DiGraph) -> Dict[str, str]:
+    """Injection point -> node, for every injectable node of the design."""
+    return {d["point"]: n for n, d in graph.nodes(data=True) if "point" in d}
+
+
+def reach(graph: nx.DiGraph, point: str) -> Set[str]:
+    """Critical functions structurally reachable from the node that offers ``point``."""
+    node = fault_locations(graph)[point]
+    return {fn for fn in CRITICAL_FUNCTIONS if nx.has_path(graph, node, fn)}
+
+
+def shared_dependency(graph: nx.DiGraph, node: str) -> int:
+    """How many sensors' information reaches the controller or interlock through ``node``."""
+    count = 0
+    for s, d in graph.nodes(data=True):
+        if d["kind"] != "sensor":
+            continue
+        for target in ("controller", "interlock"):
+            if target in graph and nx.has_path(graph, s, target):
+                paths = nx.all_simple_paths(graph, s, target)
+                if any(node in p[1:-1] for p in paths):
+                    count += 1
+                    break
+    return count
+
+
+def rank_fault_locations(graph: nx.DiGraph) -> List[Dict[str, object]]:
+    """Injection points ordered by how informative a fault there may be: locations
+    whose reach touches both critical functions first, then shared dependencies.
+    A location with empty reach is still listed (last) because the graph may be
+    incomplete; it is deprioritised, not declared safe."""
+    rows = []
+    for point, node in fault_locations(graph).items():
+        r = reach(graph, point)
+        rows.append({"point": point, "node": node, "reach": sorted(r),
+                     "shared_dependency": shared_dependency(graph, node),
+                     "score": len(r) * 10 + shared_dependency(graph, node)})
+    return sorted(rows, key=lambda row: (-row["score"], row["point"]))

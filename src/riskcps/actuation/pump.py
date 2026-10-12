@@ -25,7 +25,8 @@ class Pump(Component):
 
     def __init__(self, sim, name: str, ctype: PumpType):
         super().__init__(sim, name, ctype)
-        self.on = False
+        self.on = False                     # commanded by the controller
+        self.enabled = True                 # gate of an independent protection (interlock); True = free to run
         self.tags: frozenset = frozenset()
         self.energy = 0.0           # kWh consumed
         self.running_time = 0.0     # seconds
@@ -40,10 +41,12 @@ class Pump(Component):
         """Flow delivered during a step of length ``dt`` and the tags it carries."""
         injected = self.sim.hooks.apply(self.point, self.ctype.capacity)
         capacity = 0.0 if injected.missing else float(injected.value)
-        q = capacity if self.on else 0.0
+        energized = self.on and self.enabled      # actually running: commanded on and not cut by a protection
+        q = capacity if energized else 0.0
         tags = self.tags | injected.tags          # the command's tags travel with the pump's state, on or off
-        if self.on:
+        if energized:
             self.energy += self.ctype.power * dt / 3600.0
             self.running_time += dt
+        self.record("energized", energized, tags)
         self.record("outflow", q, tags)
         return q, tags

@@ -1,0 +1,131 @@
+"""A candidate design x = (G_x, v_x, p_x).
+
+``v_x`` are categorical architecture and component choices, ``p_x`` numerical
+parameters, ``G_x`` the typed dependency graph derived from them
+(:mod:`.architecture`). Every choice below changes executable behaviour:
+structural choices change which components and connections exist, component
+variants change component parameters, numerical parameters change controller
+and protection thresholds.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass, field
+from typing import Any, Dict, List
+
+# ----------------------------------------------------------------- categorical choices (v_x)
+# Structural choices (define the architectural subspace) come first.
+VARIANTS: Dict[str, Dict[str, Dict[str, Any]]] = {
+    # how the two sensor readings reach the controller
+    "comm_topology": {
+        "independent": {"structural": True, "cost": 2.0, "description": "one link per sensor"},
+        "shared":      {"structural": True, "cost": 1.0, "description": "both sensors share one link (common dependency)"},
+    },
+    # an independent methane-protection path (own sensor + local interlock on the pump)
+    "methane_interlock": {
+        "none":  {"structural": True, "cost": 0.0, "description": "protection only through the controller"},
+        "local": {"structural": True, "cost": 1.5, "description": "own methane sensor and local interlock cut the pump"},
+    },
+    # component variants (parameters of existing component types)
+    "water_sensor_model": {
+        "basic":   {"structural": False, "cost": 0.5, "period": 10.0, "noise_std": 0.05},
+        "precise": {"structural": False, "cost": 1.5, "period": 5.0, "noise_std": 0.01},
+    },
+    "methane_sensor_model": {
+        "basic":   {"structural": False, "cost": 0.5, "period": 10.0, "noise_std": 0.05},
+        "precise": {"structural": False, "cost": 1.5, "period": 5.0, "noise_std": 0.01},
+    },
+    "link_model": {
+        "slow": {"structural": False, "cost": 0.5, "latency": 2.0},
+        "fast": {"structural": False, "cost": 1.0, "latency": 0.5},
+    },
+    "pump_model": {
+        "standard": {"structural": False, "cost": 2.0, "capacity": 0.02, "power": 5.0},
+        "large":    {"structural": False, "cost": 3.5, "capacity": 0.03, "power": 8.0},
+    },
+}
+STRUCTURAL = [k for k, opts in VARIANTS.items() if next(iter(opts.values()))["structural"]]
+
+# ----------------------------------------------------------------- numerical parameters (p_x)
+# Defaults are the existing RiskCPS values; ranges are what the search may use.
+PARAMETERS: Dict[str, Dict[str, Any]] = {
+    "water_high":        {"default": 2.0, "range": (1.5, 2.6), "unit": "m",  "description": "start pumping at or above"},
+    "water_low":         {"default": 1.0, "range": (0.5, 1.4), "unit": "m",  "description": "stop pumping at or below"},
+    "methane_inhibit":   {"default": 0.8, "range": (0.6, 0.95), "unit": "%", "description": "controller inhibits the pump at or above"},
+    "methane_release":   {"default": 0.6, "range": (0.3, 0.75), "unit": "%", "description": "controller allows the pump again at or below"},
+    "interlock_inhibit": {"default": 0.9, "range": (0.7, 0.95), "unit": "%", "description": "local interlock cuts the pump at or above (active only with methane_interlock=local)"},
+}
+
+
+@dataclass(frozen=True)
+class Design:
+    variants: Dict[str, str]
+    parameters: Dict[str, float]
+
+    def __post_init__(self):
+        for k, v in self.variants.items():
+            if k not in VARIANTS or v not in VARIANTS[k]:
+                raise ValueError(f"unknown variant {k}={v!r}")
+        for k in VARIANTS:
+            if k not in self.variants:
+                raise ValueError(f"missing variant {k}")
+        for k in PARAMETERS:
+            if k not in self.parameters:
+                raise ValueError(f"missing parameter {k}")
+        if self.parameters["water_low"] >= self.parameters["water_high"]:
+            raise ValueError("water_low must be below water_high")
+        if self.parameters["methane_release"] >= self.parameters["methane_inhibit"]:
+            raise ValueError("methane_release must be below methane_inhibit")
+
+    # ---- identities
+    def to_dict(self) -> Dict[str, Any]:
+        return {"variants": dict(self.variants), "parameters": dict(self.parameters)}
+
+    @property
+    def design_id(self) -> str:
+        return "d_" + hashlib.sha256(json.dumps(self.to_dict(), sort_keys=True).encode()).hexdigest()[:12]
+
+    @property
+    def subspace_id(self) -> str:
+        """Architectural subspace: the structural choices. The partitioning rule is a
+        placeholder for an established method to be adopted later."""
+        return "|".join(f"{k}={self.variants[k]}" for k in STRUCTURAL)
+
+    @property
+    def active_parameters(self) -> List[str]:
+        """Parameters that influence behaviour under the current structural choices."""
+        active = [k for k in PARAMETERS if k != "interlock_inhibit"]
+        if self.variants["methane_interlock"] == "local":
+            active.append("interlock_inhibit")
+        return active
+
+    def with_variant(self, name: str, value: str) -> "Design":
+        return Design({**self.variants, name: value}, dict(self.parameters))
+
+    def with_parameter(self, name: str, value: float) -> "Design":
+        return Design(dict(self.variants), {**self.parameters, name: float(value)})
+
+    def decisions(self) -> Dict[str, Any]:
+        """All design decisions as one flat mapping (the items a model sees)."""
+        return {**self.variants, **self.parameters}
+
+
+def default_design(**overrides) -> Design:
+    """The existing RiskCPS station: independent links, no interlock, basic components."""
+    variants = {"comm_topology": "independent", "methane_interlock": "none", "water_sensor_model": "basic",
+                "methane_sensor_model": "basic", "link_model": "fast", "pump_model": "standard"}
+    parameters = {k: spec["default"] for k, spec in PARAMETERS.items()}
+    for k, v in overrides.items():
+        if k in VARIANTS:
+            variants[k] = v
+        elif k in PARAMETERS:
+            parameters[k] = float(v)
+        else:
+            raise ValueError(f"unknown design decision {k}")
+    return Design(variants, parameters)
+
+
+def design_cost(design: Design) -> float:
+    """Provisional nonfunctional cost: the sum of the chosen variants' costs."""
+    return sum(VARIANTS[k][v]["cost"] for k, v in design.variants.items())
