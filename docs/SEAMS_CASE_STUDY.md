@@ -5,19 +5,16 @@ evaluation environment for attention-guided design space exploration. It reuses
 the simulator as it is (physics, sensing, links, controller, pump, FIBlock
 injection points, trace with fault tags) and adds what the study needs: candidate
 designs with structural alternatives, a typed dependency graph per design,
-controlled campaigns, five properties with quantitative margins, and evidence
-records. The search and the attention model are not here.
+controlled campaigns, the five requirements P1–P5 with quantitative STL and
+two-trace HyperSTL margins, the client-side reward, and evidence records. The
+search and the attention model are not here; they consume the records.
 
 ## What was reused and what was added
 
-| reused unchanged | added |
+| reused unchanged | added or changed |
 |---|---|
-| `Sump`, `MethaneZone`, `Sensor`, `DirectLink`, `PumpController`, `Pump` (one gate added), `Simulation`, `Trace`, FIBlock hooks and tags | `control/interlock.py`: a local methane interlock with its own sensor that cuts the pump independently of controller and links |
-| the five original properties (`properties/monitors.py`) and `station.py`, untouched | `seams/design.py` (x = (G, v, p)), `seams/architecture.py` (G_x, reach, ranking), `seams/build.py`, `seams/scenarios.py`, `seams/properties.py` (P1–P5), `seams/evaluate.py` (records, pairs), `seams/campaign.py` |
-
-Pump change: `Pump.enabled` (default `True`) gates the commanded state; the pump
-records `energized` every physics step. Without an interlock behaviour is
-identical to before (the existing tests pass unchanged).
+| `Sump`, `MethaneZone`, `Sensor`, `DirectLink`, `PumpController`, `Simulation`, `Trace`, FIBlock hooks and tags, the original properties and `station.py` | `Pump`: physical response (`start_delay`, `stop_delay`; default 0 = previous behaviour) and the recorded states `energized` / `operating`; `control/interlock.py`: local methane interlock |
+| | `seams/design.py` (x = (G, v, p)), `seams/architecture.py` (G_x, reach, ranking), `seams/build.py`, `seams/scenarios.py` (operating and fault scenarios, service expectations), `seams/stl.py` (the monitor), `seams/properties.py` (P1–P5), `seams/reward.py`, `seams/evaluate.py` (records, matched pairs), `seams/campaign.py` |
 
 ## A candidate design
 
@@ -29,19 +26,20 @@ identical to before (the existing tests pass unchanged).
 | `methane_interlock` (structural) | `none`, `local` | adds `interlock_sensor` → `interlock` → pump gate |
 | `water_sensor_model`, `methane_sensor_model` | `basic` (10 s, noise 0.05), `precise` (5 s, 0.01) | `SensorType` |
 | `link_model` | `slow` (2 s), `fast` (0.5 s) | `DirectLinkType.latency` |
-| `pump_model` | `standard` (0.02 m³/s, 5 kW), `large` (0.03, 8) | `PumpType` |
+| `pump_model` | `standard` (0.02 m³/s, 5 kW, starts in 5 s, stops in 15 s), `large` (0.03, 8, 8 s, 25 s) | `PumpType`; the delays are provisional |
 | `water_high`, `water_low`, `methane_inhibit`, `methane_release` | ranges in `PARAMETERS` | controller thresholds (defaults = existing values) |
 | `interlock_inhibit` | 0.7–0.95 % | active only with `methane_interlock=local` |
 
 `design_id` hashes the decisions; `subspace_id` is the pair of structural choices
-(placeholder for an established partitioning method). `design_cost` is a
-provisional sum of variant costs.
+(placeholder for an established partitioning method).
 
-**Every structural difference changes executable behaviour.** The interlock
-shows in P2: with the controller command stuck ON under frequent methane bursts,
-the baseline runs the pump in critical methane for hundreds of seconds on 7 of 12
-seeds; the interlock design never does. The shared link shows under link faults:
-one loss or delay fault removes both readings at once.
+**The pump's physical response matters.** The controller stops the pump at the
+inhibit threshold on a *sensed* value; the pump keeps delivering for its stop
+delay. With a fast methane rise the baseline (inhibit 0.8 %, 10 s sensors,
+15 s spin-down) can still be operating when the actual concentration reaches
+the critical 1.0 %. That is a hard safety violation of the design, not of the
+monitor; a lower inhibit threshold, faster sensing or a local interlock are the
+design answers.
 
 ## G_x and architecture-informed fault selection
 
@@ -56,7 +54,7 @@ reach are deprioritised, not declared safe. `exploration_fault_plan` uses the
 ranking with reserved random slots; `qualification_campaign` is fixed and
 independent of it.
 
-## Campaign interface
+## Executions, matched pairs, repeated executions
 
 `evaluate(design, operating_scenario, fault_scenario, seed) -> EvaluationRecord`.
 
@@ -64,62 +62,130 @@ Operating scenarios (`OPERATING_SCENARIOS`): `nominal` (existing parameters),
 `low_demand` (inflow 0.003 m³/s), `high_demand` (0.010), `high_methane` (bursts
 every 15 min on average). Horizon 7,200 s.
 
-Fault scenarios (`fault_scenario(point, type, onset, duration, severity)`), all
-through existing FIBlock types on existing injection points:
-`sensor_bias`, `sensor_dropout`, `sensor_delay`, `link_loss`, `link_delay`,
-`pump_capacity_loss`, `pump_seized`, `command_stuck_off`, `command_stuck_on`.
-Each carries `service_expected` (continued pumping expected, or a fail-safe
-shutdown acceptable while the fault is active) and a recovery window.
+Fault scenarios in FIBlock's terms: an injection point, a fault type with its
+fault value, a fault event (deterministic, at the onset) and a fault effect
+(constant time, the duration). Types: `sensor_bias`, `sensor_dropout`,
+`sensor_delay`, `link_loss`, `link_delay`, `pump_capacity_loss`, `pump_seized`,
+`command_stuck_off`, `command_stuck_on`. Each type fixes, independently of the
+design, the **service expectation** P2b holds the design to while the fault is
+active: whether continued dewatering is expected at all, what fraction of the
+minimum removal rate is still required, and the response bound that replaces
+the deadline (values provisional, `FAULT_CATALOGUE`).
 
-**Pairing.** Every stochastic process draws from its own named stream, and the
-physical processes keep their names across designs, so the same seed gives the
-same inflow and methane realisation to the nominal and the faulty execution, and
-to every design. The fault is the only difference in a nominal–faulty pair; the
-demand level is the only difference in a workload pair. Verified by test.
+**Repeated and matched executions.** Every stochastic process draws from its own
+named stream and the physical processes keep their names across designs. The
+same realisation identifier therefore gives the identical inflow and methane
+realisation to a nominal and a fault-injection execution, to a low- and a
+high-inflow execution, and to every design. A matched pair differs only in the
+fault, or only in the inflow level; repeated executions differ only in the
+realisation. The identifier is kept in the records solely so a pair can be
+verified as matched. Verified by test.
 
-## The five properties (margins, non-negative = satisfied; `None` = undefined)
+## The requirements (margins, non-negative = satisfied; `None` = undefined)
 
-Thresholds are the existing requirements: methane critical 1.0 %, flood 3.0 m,
-reactivity deadline 60 s. P1/P2 combine three components divided by their own
-thresholds (dimensionless), the raw components are in `detail`.
+All signals are the actual physical state: true methane, true water level, the
+sump's actual outflow (water removal, q) and the pump's `operating` state.
+Commands and readings are never used. Parameters: `RequirementParameters`
+(version `seams-requirements-2026-10-13`); those marked provisional are not
+scientifically approved.
 
-- **P1 operational viability** (nominal execution): never energized above
-  critical methane; never above the flood level; demand (water ≥ `water_high`
-  while methane ≤ `methane_release`) served within the deadline. Uses actual
-  methane and actual energization.
-- **P2 fault tolerance** (faulty execution): the same bounds throughout; service
-  within the deadline except during the fault when `service_expected` is false;
-  availability after the fault reported.
-- **P3 performance scalability** (pair low/high demand, same seed): backlog time
-  (fraction of the run at or above `water_high`) under high demand may exceed that
-  under low demand by at most 0.10 (provisional tolerance).
-- **P4 fault sensitivity** (pair nominal/faulty): in the fault and recovery
-  window the water level stays within 0.5 m of the matched nominal execution
-  (provisional); also recovery time, extra unserved demand time, unsafe samples.
-  Per fault margin; `qualify()` reports the minimum over the campaign per fault and
-  over faults.
-- **P5 behavioural stability** (pair of seeds): backlog-time spread ≤ 0.10
-  (provisional). Interface only.
+| parameter | value | status |
+|---|---|---|
+| methane critical | 1.0 % | existing requirement |
+| response deadline τ | 60 s | existing requirement; includes the pump's response |
+| methane permit | 0.6 % | provisional (the case study's release level) |
+| water demand level | 2.0 m | provisional (the default `water_high`) |
+| q_min | 0.005 m³/s | provisional (= nominal mean inflow) |
+| ε3 | 0.5 m | provisional |
+| ε4 | 300 s | provisional |
+| δ_m, δ_u, δ_y (P5) | 0.5 %, 0.005 m³/s, 0.5 m | provisional |
+
+Semantics (`seams/stl.py`): Nguyen et al. 2017 Sect. 4 and Bartocci et al. 2023
+Sect. 2 — ρ(z ≥ c) = z − c, ∧ = min, ∨ = max, ⇒ = max(−ρ_a, ρ_b), G = min over
+the window, F = max over the window, ∀ over a finite trace collection = min. A
+Boolean condition gets ±cap; instants whose response window would end after the
+horizon are not evaluated; a requirement with no trigger instant is undefined,
+never satisfied by vacuity.
+
+- **P1 functional correctness** (nominal execution) = P1a ∧ P1b.
+  - P1a `G_[0,T] (m ≥ m_critical ⇒ ¬Operating)`. Robustness: `m_critical − m` while
+    operating. Hard violation (explicit Boolean): operating at or above the critical
+    concentration at any instant, equality included; it overrides the margin.
+  - P1b `G_[0,T−τ] (Demand ∧ Permissible(t,t+τ) ⇒ F_[0,τ] (q ≥ q_min))`, Demand =
+    level ≥ demand level, Permissible = m < permit throughout the window.
+    Robustness at a trigger instant: `max q − q_min` over the window. Coverage:
+    number of trigger instants and demand instances, worst response delay,
+    unresolved and lapsed instances, last evaluated instant.
+  - Overall margin: each component divided by its scale (`m_critical`, `q_min`),
+    minimum taken; the scales are recorded. `satisfied` = both components and no
+    hard violation. Flood margin and other diagnostics are in `detail`.
+- **P2 fault tolerance** (fault-injection execution) = P2a ∧ P2b, P2c observed.
+  - P2a = P1a over the whole execution; any hard violation disqualifies and
+    nothing compensates it.
+  - P2b = P1b with the fault's service expectation inside [onset, end): q_min
+    scaled and τ replaced, or no obligation when a fail-safe shutdown is
+    acceptable; the recovery window [end, end + 600 s) is observed, not required;
+    the standard obligation applies before the fault and after the window.
+  - P2c (`detail.recovery`): whether required service resumed after the fault,
+    when, and the service availability in the recovery window. Diagnostic.
+- **P3 inflow-load tolerance** (matched low/high inflow pair):
+  `∀π_L,π_H: G_[0,T] (d_H(t) − d_L(t) ≤ ε3)`, `d_π(t) = max(0, level(t) − demand level)`
+  (service deficit, m). The paired robustness signal, its minimum and the witness
+  time are stored.
+- **P4 fault sensitivity**, measured as fault-induced loss of required service
+  (matched nominal/fault-injection pair): `∀(π_0,π_f): G_I (L_f(t) − L_0(t) ≤ ε4)`,
+  I = [onset, end + recovery window], `L_π(t) = ∫_0^t 1[Demand_π ∧ Permissible ∧ q_π < q_min] ds`
+  (seconds of required service not delivered; Permissible from the shared
+  methane realisation, so a protective shutdown both executions perform is not a
+  loss). Engineering basis: service availability relative to demand (IEC 61703,
+  ISO 20815); the relational formula is this case study's own. Per fault = min
+  over its matched pairs; per design = min over the fixed campaign (provisional
+  aggregation); the per-fault results are always kept. Diagnostics: service
+  availability of both executions, extra loss, level deviation, recovery time,
+  unsafe operating time.
+- **P5 behavioural stability** (two repeated executions):
+  `∀π,π': G(|m−m'| ≤ δ_m ∧ |u−u'| ≤ δ_u) ⇒ G(|level−level'| ≤ δ_y)` (robust
+  behaviour, Nguyen et al. Sect. 3). Antecedent and consequent are both stored;
+  when the realisations are not close the result is vacuous and flagged. Not a
+  qualification requirement; parameters provisional.
+
+## Reward (client-side value, separate from P1–P5)
+
+`R = V_dewatering − C_operation − C_architecture` (`seams/reward.py`, version
+`seams-reward-2026-10-13`, all coefficients provisional):
+V = v_q · ∫ q_useful dt with q_useful = actual removal while m < critical;
+C_operation = c_kWh · pump energy (measured by the simulator);
+C_architecture = Σ component costs (by variant) + Σ link costs (by link model)
+over the design's dependency graph, itemised. No requirement enters the reward;
+a record with a hard safety violation still carries its reward. The design
+reward is the mean over the fixed nominal executions of the qualification
+campaign.
 
 ## Records
 
-`EvaluationRecord` (JSON): design identities and decisions, graph nodes, scenario,
-seed, fault (identity, location, type, onset, duration, severity), `pair_key`,
-signals every 10 s (true level and methane, energized, commanded, controller
-state, readings), metrics (availability, backlog, peaks, energized time, unsafe
-time, flooded time, energy), communication counts per link, fault evidence
-(components the fault tag reached and when: the realised reach), property
-outcomes with margins, provisional reward, design cost.
+`EvaluationRecord` (JSON, version `seams-record-2026-10-13`): execution id, design
+identities and decisions, subspace, graph nodes, scenario, realisation
+identifier, fault in FIBlock terms, pair key and the ids of the executions it
+was related to, signals every 10 s (true level and methane, outflow, inflow,
+operating, energized, commanded, controller state, readings), metrics,
+communication counts, fault evidence (realised reach), the requirement outcomes
+with components, robustness, witness time, interval, coverage and trace ids,
+the hard-safety Boolean, reward and its components, and the requirement
+parameters used.
 
 ## Qualification
 
-`qualify(design, seeds)`: q1 = min P1 over the nominal campaign, q2 = min P2 over
-the fault campaign (every injection point × representative fault types, onset
-1,800 s, duration 1,800 s); qualified iff both ≥ 0; the claim is scoped to the
-campaign.
+`qualify(design, seeds)`: q1 = min P1 over the repeated nominal executions, q2 =
+min P2 over the fault campaign (every injection point × representative fault
+types, onset 1,800 s, duration 1,800 s); qualified iff both ≥ 0 and no hard
+violation; the claim is scoped to the campaign (`campaign_version`
+`seams-qualification-2026-10-13`). Returns the component minima, P4 per fault
+and per design, the design reward, and every record.
 
 ## Provisional and still open
 
-Tolerances of P3/P4/P5; the reward; the design costs; the aggregation of P4 at
-design level; the qualification campaign's fault list and seed count; the
-partitioning rule behind `subspace_id`.
+Requirement levels (methane permit, water demand level, q_min); tolerances ε3,
+ε4, δ's; the pump delays; service expectations per fault type; reward
+coefficients and architecture costs; number of repeated executions; campaign
+membership; the P4 design-level aggregation; the partitioning rule behind
+`subspace_id`.

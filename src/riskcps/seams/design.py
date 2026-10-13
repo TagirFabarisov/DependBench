@@ -15,34 +15,38 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List
 
 # ----------------------------------------------------------------- categorical choices (v_x)
-# Structural choices (define the architectural subspace) come first.
+# Structural choices (define the architectural subspace) come first. Costs of
+# components and links are not here: they belong to the client-side reward
+# (:mod:`.reward`, architecture cost over the dependency graph).
 VARIANTS: Dict[str, Dict[str, Dict[str, Any]]] = {
     # how the two sensor readings reach the controller
     "comm_topology": {
-        "independent": {"structural": True, "cost": 2.0, "description": "one link per sensor"},
-        "shared":      {"structural": True, "cost": 1.0, "description": "both sensors share one link (common dependency)"},
+        "independent": {"structural": True, "description": "one link per sensor"},
+        "shared":      {"structural": True, "description": "both sensors share one link (common dependency)"},
     },
     # an independent methane-protection path (own sensor + local interlock on the pump)
     "methane_interlock": {
-        "none":  {"structural": True, "cost": 0.0, "description": "protection only through the controller"},
-        "local": {"structural": True, "cost": 1.5, "description": "own methane sensor and local interlock cut the pump"},
+        "none":  {"structural": True, "description": "protection only through the controller"},
+        "local": {"structural": True, "description": "own methane sensor and local interlock cut the pump"},
     },
     # component variants (parameters of existing component types)
     "water_sensor_model": {
-        "basic":   {"structural": False, "cost": 0.5, "period": 10.0, "noise_std": 0.05},
-        "precise": {"structural": False, "cost": 1.5, "period": 5.0, "noise_std": 0.01},
+        "basic":   {"structural": False, "period": 10.0, "noise_std": 0.05},
+        "precise": {"structural": False, "period": 5.0, "noise_std": 0.01},
     },
     "methane_sensor_model": {
-        "basic":   {"structural": False, "cost": 0.5, "period": 10.0, "noise_std": 0.05},
-        "precise": {"structural": False, "cost": 1.5, "period": 5.0, "noise_std": 0.01},
+        "basic":   {"structural": False, "period": 10.0, "noise_std": 0.05},
+        "precise": {"structural": False, "period": 5.0, "noise_std": 0.01},
     },
     "link_model": {
-        "slow": {"structural": False, "cost": 0.5, "latency": 2.0},
-        "fast": {"structural": False, "cost": 1.0, "latency": 0.5},
+        "slow": {"structural": False, "latency": 2.0},
+        "fast": {"structural": False, "latency": 0.5},
     },
+    # start/stop delays are the physical response of the pump (PROVISIONAL values: a
+    # larger pump has more inertia); methane safety is judged on actual operation
     "pump_model": {
-        "standard": {"structural": False, "cost": 2.0, "capacity": 0.02, "power": 5.0},
-        "large":    {"structural": False, "cost": 3.5, "capacity": 0.03, "power": 8.0},
+        "standard": {"structural": False, "capacity": 0.02, "power": 5.0, "start_delay": 5.0, "stop_delay": 15.0},
+        "large":    {"structural": False, "capacity": 0.03, "power": 8.0, "start_delay": 8.0, "stop_delay": 25.0},
     },
 }
 STRUCTURAL = [k for k, opts in VARIANTS.items() if next(iter(opts.values()))["structural"]]
@@ -125,7 +129,3 @@ def default_design(**overrides) -> Design:
             raise ValueError(f"unknown design decision {k}")
     return Design(variants, parameters)
 
-
-def design_cost(design: Design) -> float:
-    """Provisional nonfunctional cost: the sum of the chosen variants' costs."""
-    return sum(VARIANTS[k][v]["cost"] for k, v in design.variants.items())

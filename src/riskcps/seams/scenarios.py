@@ -1,11 +1,19 @@
 """Operating scenarios and fault scenarios.
 
 An evaluation is parameterised by (design, operating scenario, fault scenario,
-seed). Operating scenarios set the environment's demand (water inflow) and
-methane conditions. Fault scenarios say where, what, when and how long, and are
-turned into FIBlock injectors on the design's injection points. Only fault
-types the simulator genuinely supports through its injection points are
+environmental realisation). Operating scenarios set the environment's demand
+(water inflow) and methane conditions. Fault scenarios say where, what, when
+and how long, in FIBlock's terms: an *injection point*, a *fault type* with its
+*fault value*, a *fault event* (when it activates: here deterministic, at the
+onset) and a *fault effect* (how long it lasts: here a constant time). Only
+fault types the simulator genuinely supports through its injection points are
 offered.
+
+Each fault scenario also carries the *service expectation* P2b holds the design
+to while the fault is active. It is fixed here, by the fault type, independent
+of the candidate design: whether continued dewatering is expected at all, what
+fraction of the minimum removal rate is still required, and how long a service
+interruption may last. The values are PROVISIONAL.
 """
 from __future__ import annotations
 
@@ -36,53 +44,72 @@ OPERATING_SCENARIOS: Dict[str, OperatingScenario] = {
 
 
 @dataclass(frozen=True)
+class ServiceExpectation:
+    """P2b's obligation while a fault is active (PROVISIONAL values, set per fault type)."""
+    expected: bool                   # continued dewatering expected; False = a fail-safe shutdown is acceptable
+    min_rate_fraction: float = 1.0   # fraction of the requirement's q_min still required
+    interruption_bound: float = 60.0  # s: response bound replacing τ while the fault is active
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {"expected": self.expected, "min_rate_fraction": self.min_rate_fraction,
+                "interruption_bound": self.interruption_bound, "provisional": True}
+
+
+@dataclass(frozen=True)
 class FaultScenario:
     fault_id: str
     point: str                    # injection point (a graph location)
     fault_type: str               # key of FAULT_CATALOGUE
-    onset: float                  # s
-    duration: float               # s
-    severity: Optional[float] = None
-    service_expected: bool = True  # continued pumping expected during the fault, or fail-safe shutdown acceptable
-    recovery_window: float = 600.0  # s after the fault ends in which consequences are still attributed to it
+    onset: float                  # s: the fault event (Deterministic)
+    duration: float               # s: the fault effect (ConstantTime)
+    fault_value: Optional[float] = None   # the fault type's value; None = the catalogue default
+    service: ServiceExpectation = ServiceExpectation(True)
+    recovery_window: float = 600.0  # s after the fault ends in which recovery is observed (P2c) and consequences attributed (P4)
 
     @property
     def end(self) -> float:
         return self.onset + self.duration
 
+    @property
+    def effective_value(self) -> float:
+        return self.fault_value if self.fault_value is not None else FAULT_CATALOGUE[self.fault_type]["default_value"]
+
     def to_dict(self) -> Dict[str, Any]:
-        return {"fault_id": self.fault_id, "point": self.point, "fault_type": self.fault_type, "onset": self.onset,
-                "duration": self.duration, "severity": self.severity, "service_expected": self.service_expected,
+        return {"fault_id": self.fault_id, "injection_point": self.point, "fault_type": self.fault_type,
+                "fault_value": self.effective_value,
+                "fault_event": {"kind": "Deterministic", "time": self.onset},
+                "fault_effect": {"kind": "ConstantTime", "duration": self.duration},
+                "onset": self.onset, "end": self.end, "service": self.service.to_dict(),
                 "recovery_window": self.recovery_window}
 
     def campaign(self, seed: int) -> Campaign:
         spec = FAULT_CATALOGUE[self.fault_type]
-        fault = spec["make"](self.severity if self.severity is not None else spec["default_severity"])
+        fault = spec["make"](self.effective_value)
         injector = FaultInjector(fault, Deterministic(self.onset), ConstantTime(self.duration), name=self.fault_id)
         return Campaign({self.point: injector}, seed=seed)
 
 
-# What each fault type does, which kind of location it applies to, and whether
-# continued service is physically expected while it is active.
+# What each fault type does, which kind of location it applies to, and what service
+# is expected of the design while it is active (PROVISIONAL expectations).
 FAULT_CATALOGUE: Dict[str, Dict[str, Any]] = {
-    "sensor_bias":    {"applies_to": "sensor", "default_severity": -0.3, "service_expected": True,
-                       "make": lambda s: Bias(s), "description": "reading offset by severity (units of the quantity)"},
-    "sensor_dropout": {"applies_to": "sensor", "default_severity": 1.0, "service_expected": False,
-                       "make": lambda s: PacketLoss(s), "description": "readings lost with probability severity; receiver keeps the last value"},
-    "sensor_delay":   {"applies_to": "sensor", "default_severity": 60.0, "service_expected": True,
-                       "make": lambda s: Delay(s, gap="hold"), "description": "readings arrive severity seconds late"},
-    "link_loss":      {"applies_to": "link", "default_severity": 1.0, "service_expected": False,
-                       "make": lambda s: PacketLoss(s), "description": "messages lost with probability severity"},
-    "link_delay":     {"applies_to": "link", "default_severity": 60.0, "service_expected": True,
-                       "make": lambda s: Delay(s, gap="missing"), "description": "messages delivered severity seconds late"},
-    "pump_capacity_loss": {"applies_to": "actuator", "default_severity": 0.5, "service_expected": True,
-                       "make": lambda s: Gain(1.0 - s), "description": "pump delivers (1 - severity) of its capacity"},
-    "pump_seized":    {"applies_to": "actuator", "default_severity": 1.0, "service_expected": False,
-                       "make": lambda s: Gain(0.0), "description": "pump delivers nothing"},
-    "command_stuck_off": {"applies_to": "control", "default_severity": 0.0, "service_expected": False,
-                       "make": lambda s: PacketLoss(1.0, substitute=0), "description": "command word forced to OFF"},
-    "command_stuck_on": {"applies_to": "control", "default_severity": 1.0, "service_expected": True,
-                       "make": lambda s: StuckAt(1), "description": "command word forced to ON (protection must come from elsewhere)"},
+    "sensor_bias":    {"applies_to": "sensor", "default_value": -0.3, "service": ServiceExpectation(True, 1.0, 60.0),
+                       "make": lambda v: Bias(v), "description": "reading offset by the fault value (units of the quantity)"},
+    "sensor_dropout": {"applies_to": "sensor", "default_value": 1.0, "service": ServiceExpectation(False),
+                       "make": lambda v: PacketLoss(v), "description": "readings lost with probability = fault value; receiver keeps the last value"},
+    "sensor_delay":   {"applies_to": "sensor", "default_value": 60.0, "service": ServiceExpectation(True, 1.0, 120.0),
+                       "make": lambda v: Delay(v, gap="hold"), "description": "readings arrive fault-value seconds late"},
+    "link_loss":      {"applies_to": "link", "default_value": 1.0, "service": ServiceExpectation(False),
+                       "make": lambda v: PacketLoss(v), "description": "messages lost with probability = fault value"},
+    "link_delay":     {"applies_to": "link", "default_value": 60.0, "service": ServiceExpectation(True, 1.0, 120.0),
+                       "make": lambda v: Delay(v, gap="missing"), "description": "messages delivered fault-value seconds late"},
+    "pump_capacity_loss": {"applies_to": "actuator", "default_value": 0.5, "service": ServiceExpectation(True, 0.5, 60.0),
+                       "make": lambda v: Gain(1.0 - v), "description": "pump delivers (1 − fault value) of its capacity"},
+    "pump_seized":    {"applies_to": "actuator", "default_value": 1.0, "service": ServiceExpectation(False),
+                       "make": lambda v: Gain(0.0), "description": "pump delivers nothing"},
+    "command_stuck_off": {"applies_to": "control", "default_value": 0.0, "service": ServiceExpectation(False),
+                       "make": lambda v: PacketLoss(1.0, substitute=0), "description": "command word forced to OFF"},
+    "command_stuck_on": {"applies_to": "control", "default_value": 1.0, "service": ServiceExpectation(True, 1.0, 60.0),
+                       "make": lambda v: StuckAt(1), "description": "command word forced to ON (protection must come from elsewhere)"},
 }
 
 _KIND_OF_POINT = {"reading": "sensor", "link": "link", "capacity": "actuator", "command": "control"}
@@ -94,11 +121,12 @@ def point_kind(point: str) -> str:
     return _KIND_OF_POINT[point.rsplit(".", 1)[-1]]
 
 
-def fault_scenario(point: str, fault_type: str, onset: float, duration: float, severity: Optional[float] = None,
-                   fault_id: Optional[str] = None, **kw) -> FaultScenario:
+def fault_scenario(point: str, fault_type: str, onset: float, duration: float, fault_value: Optional[float] = None,
+                   fault_id: Optional[str] = None, service: Optional[ServiceExpectation] = None,
+                   recovery_window: float = 600.0) -> FaultScenario:
     spec = FAULT_CATALOGUE[fault_type]
     if spec["applies_to"] != point_kind(point):
         raise ValueError(f"{fault_type} does not apply to {point}")
     fid = fault_id or f"{fault_type}@{point}@{onset:g}+{duration:g}"
-    return FaultScenario(fid, point, fault_type, float(onset), float(duration), severity,
-                         kw.pop("service_expected", spec["service_expected"]), **kw)
+    return FaultScenario(fid, point, fault_type, float(onset), float(duration), fault_value,
+                         service if service is not None else spec["service"], recovery_window)

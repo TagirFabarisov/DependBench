@@ -36,7 +36,8 @@ def component_types(design: Design, scenario: OperatingScenario) -> dict:
         "link": DirectLinkType(latency=lk["latency"]),
         "controller": PumpControllerType(water_high=p["water_high"], water_low=p["water_low"],
                                          methane_inhibit=p["methane_inhibit"], methane_release=p["methane_release"]),
-        "pump": PumpType(capacity=pm["capacity"], power=pm["power"]),
+        "pump": PumpType(capacity=pm["capacity"], power=pm["power"],
+                         start_delay=pm["start_delay"], stop_delay=pm["stop_delay"]),
         "interlock": MethaneInterlockType(inhibit=p["interlock_inhibit"],
                                           release=max(0.0, p["interlock_inhibit"] - 0.2)),
     }

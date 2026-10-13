@@ -1,14 +1,20 @@
-"""One evaluation = (design, operating scenario, fault scenario, seed) → record.
+"""One evaluation = (design, operating scenario, fault scenario, environmental
+realisation) → record.
 
 The record holds what a later online model needs: the design and its graph
-identities, the scenario and seed, the fault, down-sampled true and observed
-signals, controller and actuation states, communication counts, performance
-and recovery metrics, the property outcomes with margins, the provisional
-reward and the design cost, and the pairing key that relates executions of
-the same design, scenario and seed.
+identities, the scenario and the realisation identifier, the fault in FIBlock
+terms, down-sampled true and observed signals, controller and actuation states,
+communication counts, metrics, the requirement outcomes with margins and
+provenance, the hard methane-safety verdict, the reward with its three
+components, and the identifiers that relate executions of the same design and
+realisation (matched pairs).
+
+The realisation identifier (``seed``) is only how the simulator is told "same
+environmental realisation"; it is kept so that a pair can be verified as matched.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -19,39 +25,58 @@ import numpy as np
 from ..core import Trace
 from .architecture import build_graph
 from .build import build_system
-from .design import Design, design_cost
-from .properties import (FLOOD_LEVEL, METHANE_CRITICAL, P1, P2, P3, P4, P5, PropertyOutcome, Signals, availability,
-                         backlog, signals_of)
+from .design import Design
+from .properties import (REQUIREMENTS, P1, P2, P3, P4, P5, PropertyOutcome, RequirementParameters, Signals, demand,
+                         permissible_now, signals_of)
+from .reward import REWARD, RewardParameters, reward as reward_of
 from .scenarios import OPERATING_SCENARIOS, FaultScenario, OperatingScenario
 
 SAMPLE_EVERY = 10.0   # s, for the stored signals
+RECORD_VERSION = "seams-record-2026-10-13"
+
+
+def execution_id(design: Design, scenario: OperatingScenario, fault: Optional[FaultScenario], seed: int) -> str:
+    key = json.dumps([design.design_id, scenario.name, fault.fault_id if fault else None, int(seed)])
+    return "e_" + hashlib.sha256(key.encode()).hexdigest()[:12]
 
 
 @dataclass
 class EvaluationRecord:
+    record_version: str
+    execution_id: str
     design_id: str
     subspace_id: str
     design: Dict[str, Any]
     graph_nodes: List[str]
     scenario: str
-    seed: int
-    env_seed: int
-    fault: Optional[Dict[str, Any]]
-    pair_key: str                      # same design, scenario and seed -> eligible for P4 pairing
+    seed: int                          # environmental realisation identifier
+    fault: Optional[Dict[str, Any]]    # FIBlock terms: injection point, fault type, fault value, event, effect
+    pair_key: str                      # same design, scenario and realisation -> eligible for matching
+    paired_with: List[str]             # execution ids this one was related to by P3/P4/P5
     horizon: float
     signals: Dict[str, List[Any]]
     metrics: Dict[str, Any]
     communication: Dict[str, int]
     fault_evidence: Dict[str, Any]
     properties: Dict[str, Dict[str, Any]]
+    hard_safety_violation: bool
     reward: float
-    design_cost: float
+    reward_components: Dict[str, Any]
+    requirements: Dict[str, Any]       # requirement parameter version and values used
 
     def to_dict(self):
         return asdict(self)
 
     def save(self, path) -> None:
         Path(path).write_text(json.dumps(self.to_dict(), default=_json_default))
+
+    def relate(self, name: str, outcome: PropertyOutcome, other: "EvaluationRecord") -> None:
+        """Attach a relational outcome and record the partner execution."""
+        self.properties[name] = outcome.to_dict()
+        if other.execution_id not in self.paired_with:
+            self.paired_with.append(other.execution_id)
+        if self.execution_id not in other.paired_with:
+            other.paired_with.append(self.execution_id)
 
 
 def _json_default(o):
@@ -67,19 +92,25 @@ def _json_default(o):
 def _downsample(s: Signals, trace: Trace):
     idx = np.arange(0, len(s.t), max(1, int(round(SAMPLE_EVERY / s.dt))))
     return {"t": s.t[idx].tolist(), "level": s.level[idx].round(4).tolist(), "methane": s.methane[idx].round(4).tolist(),
-            "energized": s.energized[idx].astype(int).tolist(), "commanded": s.commanded[idx].astype(int).tolist(),
-            "controller_state": [s.state[i] for i in idx],
+            "outflow": s.outflow[idx].round(5).tolist(), "inflow": s.inflow[idx].round(5).tolist(),
+            "operating": s.operating[idx].astype(int).tolist(), "energized": s.energized[idx].astype(int).tolist(),
+            "commanded": s.commanded[idx].astype(int).tolist(), "controller_state": [s.state[i] for i in idx],
             "water_reading": [v for _, v in trace.series("water_sensor", "reading")][::2],
             "methane_reading": [v for _, v in trace.series("methane_sensor", "reading")][::2]}
 
 
-def _metrics(s: Signals, trace: Trace) -> Dict[str, Any]:
-    return {"availability": availability(s), "backlog": backlog(s), "peak_level": float(s.level.max()), "mean_level": float(s.level.mean()),
-            "peak_methane": float(s.methane.max()), "energized_time": float(s.energized.sum() * s.dt),
-            "time_above_water_high": float(np.sum(s.level >= s.water_high) * s.dt),
-            "time_methane_critical": float(np.sum(s.methane > METHANE_CRITICAL) * s.dt),
-            "unsafe_energized_time": float(np.sum(s.energized & (s.methane > METHANE_CRITICAL)) * s.dt),
-            "flooded_time": float(np.sum(s.level > FLOOD_LEVEL) * s.dt)}
+def _metrics(s: Signals, req: RequirementParameters) -> Dict[str, Any]:
+    need = demand(s, req) & permissible_now(s.methane, req)
+    served = s.outflow >= req.q_min
+    return {"service_availability": float(np.mean(served[need])) if need.any() else None,
+            "unmet_service_time": float(np.sum(need & ~served) * s.dt), "time_demand": float(need.sum() * s.dt),
+            "peak_level": float(s.level.max()), "mean_level": float(s.level.mean()), "peak_methane": float(s.methane.max()),
+            "operating_time": float(s.operating.sum() * s.dt), "energized_time": float(s.energized.sum() * s.dt),
+            "time_above_demand_level": float(np.sum(s.level >= req.water_demand_level) * s.dt),
+            "time_methane_critical": float(np.sum(s.methane >= req.methane_critical) * s.dt),
+            "unsafe_operating_time": float(np.sum(s.operating & (s.methane >= req.methane_critical)) * s.dt),
+            "flooded_time": float(np.sum(s.level > req.flood_level) * s.dt),
+            "removed_volume_m3": float(np.sum(s.outflow) * s.dt)}
 
 
 def _communication(trace: Trace) -> Dict[str, int]:
@@ -100,64 +131,67 @@ def _fault_evidence(trace: Trace, fault: Optional[FaultScenario]) -> Dict[str, A
             "realised_reach": sorted(first.keys())}
 
 
-def _reward(s: Signals, energy_kwh: float, cost: float) -> float:
-    """Provisional scalar: availability minus energy, flooding, unsafe operation and design cost penalties."""
-    av = availability(s)
-    return float((av if av is not None else 1.0) - 0.01 * energy_kwh - 1.0 * np.sum(s.level > FLOOD_LEVEL) * s.dt / 3600.0
-                 - 5.0 * np.sum(s.energized & (s.methane > METHANE_CRITICAL)) * s.dt / 3600.0 - 0.02 * cost)
-
-
 def evaluate(design: Design, scenario: OperatingScenario, fault: Optional[FaultScenario], seed: int,
-             until: Optional[float] = None) -> EvaluationRecord:
+             until: Optional[float] = None, req: RequirementParameters = REQUIREMENTS,
+             rp: RewardParameters = REWARD) -> EvaluationRecord:
     sim = build_system(design, scenario, seed)
     if fault is not None:
         sim.attach_injector(fault.campaign(seed))
     horizon = until if until is not None else scenario.horizon
     trace = sim.run(horizon)
-    s = signals_of(trace, design.parameters["water_high"], design.parameters["methane_release"])
+    eid = execution_id(design, scenario, fault, seed)
+    s = signals_of(trace, eid)
     props: Dict[str, PropertyOutcome] = {}
     if fault is None:
-        props["P1"] = P1(s)
+        props["P1"] = P1(s, req)
     else:
-        props["P2"] = P2(s, fault.onset, fault.end, fault.service_expected, fault.recovery_window)
+        props["P2"] = P2(s, fault, req)
     pump = sim.components["pump"]
-    cost = design_cost(design)
+    rw = reward_of(s, pump.energy, design, rp, req)
+    hard = bool(next(iter(props.values())).detail.get("hard_safety_violation", False))
     rec = EvaluationRecord(
+        record_version=RECORD_VERSION, execution_id=eid,
         design_id=design.design_id, subspace_id=design.subspace_id, design=design.to_dict(),
-        graph_nodes=list(build_graph(design).nodes), scenario=scenario.name, seed=int(seed), env_seed=int(seed),
-        fault=fault.to_dict() if fault else None, pair_key=f"{design.design_id}|{scenario.name}|{seed}",
+        graph_nodes=list(build_graph(design).nodes), scenario=scenario.name, seed=int(seed),
+        fault=fault.to_dict() if fault else None, pair_key=f"{design.design_id}|{scenario.name}|{seed}", paired_with=[],
         horizon=float(horizon), signals=_downsample(s, trace),
-        metrics={**_metrics(s, trace), "energy_kwh": float(pump.energy), "running_time": float(pump.running_time)},
+        metrics={**_metrics(s, req), "energy_kwh": float(pump.energy)},
         communication=_communication(trace), fault_evidence=_fault_evidence(trace, fault),
-        properties={k: v.to_dict() for k, v in props.items()},
-        reward=_reward(s, pump.energy, cost), design_cost=cost)
-    rec._signals = s          # kept in memory for pairing; not serialised
+        properties={k: v.to_dict() for k, v in props.items()}, hard_safety_violation=hard,
+        reward=rw["total"], reward_components=rw, requirements=req.to_dict())
+    rec._signals = s          # kept in memory for matching; not serialised
     return rec
 
 
-# ------------------------------------------------------------------ paired executions
-def nominal_faulty_pair(design: Design, scenario: OperatingScenario, fault: FaultScenario, seed: int):
-    """Matched pair for P4: same design, scenario and seed; the fault is the only difference."""
-    nominal = evaluate(design, scenario, None, seed)
-    faulty = evaluate(design, scenario, fault, seed)
-    outcome = P4(nominal._signals, faulty._signals, fault.onset, fault.end, fault.recovery_window)
-    faulty.properties["P4"] = outcome.to_dict()
-    return nominal, faulty, outcome
+# ------------------------------------------------------------------ matched and repeated executions
+def nominal_faulty_pair(design: Design, scenario: OperatingScenario, fault: FaultScenario, seed: int,
+                        nominal: Optional[EvaluationRecord] = None, req: RequirementParameters = REQUIREMENTS):
+    """Matched pair for P4: same design, scenario and environmental realisation; the
+    injected fault is the only difference. A nominal record already evaluated for
+    this realisation may be passed in."""
+    if nominal is None:
+        nominal = evaluate(design, scenario, None, seed, req=req)
+    injected = evaluate(design, scenario, fault, seed, req=req)
+    outcome = P4(nominal._signals, injected._signals, fault, req)
+    injected.relate("P4", outcome, nominal)
+    return nominal, injected, outcome
 
 
-def workload_pair(design: Design, low: OperatingScenario, high: OperatingScenario, seed: int):
-    """Matched pair for P3: same design and seed (same random innovations), different demand."""
-    lo = evaluate(design, low, None, seed)
-    hi = evaluate(design, high, None, seed)
-    outcome = P3(lo._signals, hi._signals)
-    hi.properties["P3"] = outcome.to_dict()
+def workload_pair(design: Design, low: OperatingScenario, high: OperatingScenario, seed: int,
+                  req: RequirementParameters = REQUIREMENTS):
+    """Matched pair for P3: same design and environmental realisation, different inflow level."""
+    lo = evaluate(design, low, None, seed, req=req)
+    hi = evaluate(design, high, None, seed, req=req)
+    outcome = P3(lo._signals, hi._signals, req)
+    hi.relate("P3", outcome, lo)
     return lo, hi, outcome
 
 
-def stability_pair(design: Design, scenario: OperatingScenario, seed_a: int, seed_b: int):
-    """Pair for P5: same design and scenario, different stochastic draws."""
-    a = evaluate(design, scenario, None, seed_a)
-    b = evaluate(design, scenario, None, seed_b)
-    outcome = P5(a._signals, b._signals)
-    b.properties["P5"] = outcome.to_dict()
+def stability_pair(design: Design, scenario: OperatingScenario, seed_a: int, seed_b: int,
+                   req: RequirementParameters = REQUIREMENTS):
+    """Pair of repeated executions for P5: same design and scenario, different realisations."""
+    a = evaluate(design, scenario, None, seed_a, req=req)
+    b = evaluate(design, scenario, None, seed_b, req=req)
+    outcome = P5(a._signals, b._signals, req)
+    b.relate("P5", outcome, a)
     return a, b, outcome

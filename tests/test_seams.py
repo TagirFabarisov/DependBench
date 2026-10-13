@@ -1,14 +1,17 @@
-"""SEAMS case-study layer: designs, graphs, instantiation, fault injection,
-paired executions, properties and records."""
+"""SEAMS case-study layer with the simulator: designs, graphs, instantiation, the
+pump's physical response, fault injection, matched executions, requirements,
+reward, records and campaigns."""
 import json
 
 import numpy as np
 import pytest
 
-from riskcps.seams import (FAULT_CATALOGUE, OPERATING_SCENARIOS, Design, build_graph, build_system, default_design,
-                           design_cost, evaluate, exploration_fault_plan, fault_locations, fault_scenario,
-                           nominal_faulty_pair, qualification_campaign, qualify, rank_fault_locations, reach,
-                           stability_pair, workload_pair)
+from riskcps.actuation import Pump, PumpType
+from riskcps.core import Message, Simulation
+from riskcps.seams import (FAULT_CATALOGUE, OPERATING_SCENARIOS, RECORD_VERSION, REQUIREMENTS, Design, architecture_cost,
+                           build_graph, build_system, default_design, evaluate, exploration_fault_plan, fault_locations,
+                           fault_scenario, nominal_faulty_pair, qualification_campaign, qualify, rank_fault_locations,
+                           reach, stability_pair, workload_pair)
 from riskcps.seams.properties import P4
 from riskcps.station import StationConfig, run_station
 
@@ -20,7 +23,27 @@ ALT = default_design(comm_topology="shared", methane_interlock="local")
 def test_original_station_still_runs():
     sim, trace, verdicts = run_station(StationConfig(), seed=1, until=600.0)
     assert len(trace) > 0 and len(verdicts) == 5
-    assert trace.series("pump", "energized")          # the pump now records whether it actually runs
+    en, op = trace.series("pump", "energized"), trace.series("pump", "operating")
+    assert en and [v for _, v in en] == [v for _, v in op]    # no response delay by default: operating = energized
+
+
+def test_pump_physical_response_lags_the_command():
+    sim = Simulation(seed=0)
+    pump = Pump(sim, "pump", PumpType(capacity=0.02, start_delay=5.0, stop_delay=15.0))
+    on, off = Message("command", "c", 1, 0.0), Message("command", "c", 0, 0.0)
+    pump.receive(on)
+    flows = []
+    for k in range(10):
+        sim.scheduler.run(k + 1.0)
+        flows.append(pump.outflow(1.0)[0])
+    assert flows[:5] == [0.0] * 5 and flows[5] == 0.02           # delivering 5 s after being energized
+    pump.receive(off)
+    flows = []
+    for k in range(10, 30):
+        sim.scheduler.run(k + 1.0)
+        flows.append(pump.outflow(1.0)[0])
+    assert flows[:15] == [0.02] * 15 and flows[15] == 0.0        # spin-down: 15 s of flow after de-energizing
+    assert pump.operating_time == 20.0 and pump.running_time == 10.0
 
 
 def test_designs_validate_and_identify():
@@ -31,7 +54,15 @@ def test_designs_validate_and_identify():
         BASE.with_parameter("water_low", 2.5)
     with pytest.raises(ValueError):
         default_design(comm_topology="mesh")
-    assert design_cost(ALT) > design_cost(BASE)
+
+
+def test_architecture_costs_follow_the_structure():
+    base, shared, interlock = architecture_cost(BASE), architecture_cost(default_design(comm_topology="shared")), architecture_cost(ALT)
+    assert shared["links"] < base["links"] and shared["components"] == base["components"]    # one link fewer
+    assert interlock["components"] > base["components"]                                       # interlock + its sensor
+    assert "interlock" in interlock["items"] and "interlock_sensor" in interlock["items"]
+    assert architecture_cost(default_design(water_sensor_model="precise"))["total"] > base["total"]
+    assert architecture_cost(default_design(link_model="slow"))["total"] < base["total"]
 
 
 def test_graphs_are_structurally_different_and_typed():
@@ -55,58 +86,92 @@ def test_graph_locations_exist_in_the_simulator():
 
 
 def test_fault_injected_at_graph_location_reaches_components():
-    f = fault_scenario("methane_sensor.reading", "sensor_bias", 600, 900, severity=-0.5)
+    f = fault_scenario("methane_sensor.reading", "sensor_bias", 600, 900, fault_value=-0.5)
     rec = evaluate(BASE, NOMINAL, f, seed=1, until=2400.0)
-    assert rec.fault["fault_id"] == f.fault_id
+    assert rec.fault["fault_id"] == f.fault_id and rec.fault["fault_type"] == "sensor_bias" and rec.fault["fault_value"] == -0.5
+    assert rec.fault["fault_event"] == {"kind": "Deterministic", "time": 600.0} and rec.fault["fault_effect"]["duration"] == 900.0
     assert rec.fault_evidence["reached"]["methane_sensor"] == 600.0
     assert {"controller", "pump", "sump"} <= set(rec.fault_evidence["realised_reach"])
     with pytest.raises(ValueError):
         fault_scenario("pump.capacity", "sensor_bias", 0, 10)
 
 
-def test_matched_pair_shares_the_environmental_realisation():
+def test_matched_pair_shares_the_environmental_realisation_and_the_grid():
     f = fault_scenario("water_sensor.reading", "sensor_dropout", 1000, 500)
-    nom, fau, p4 = nominal_faulty_pair(BASE, NOMINAL, f, seed=2)
-    assert np.array_equal(nom._signals.methane, fau._signals.methane)
-    assert np.array_equal(nom._signals.level[:1000], fau._signals.level[:1000])
-    assert nom.pair_key == fau.pair_key and p4.margin is not None
-    # the same seed also gives the same environment to a structurally different design
+    nom, inj, p4 = nominal_faulty_pair(BASE, NOMINAL, f, seed=2)
+    assert np.array_equal(nom._signals.t, inj._signals.t)
+    assert np.array_equal(nom._signals.methane, inj._signals.methane)
+    assert np.array_equal(nom._signals.inflow, inj._signals.inflow)
+    assert np.array_equal(nom._signals.level[:1000], inj._signals.level[:1000])
+    assert nom.pair_key == inj.pair_key and p4.margin is not None
+    assert p4.detail["traces"] == [nom.execution_id, inj.execution_id]
+    assert inj.paired_with == [nom.execution_id] and nom.paired_with == [inj.execution_id]
+    # the same realisation identifier also gives the same environment to a structurally different design
     other = evaluate(ALT, NOMINAL, None, seed=2)
     assert np.array_equal(nom._signals.methane, other._signals.methane)
+    # a pair from different realisations is not matched: P4 undefined
+    other_real = evaluate(BASE, NOMINAL, None, seed=3)
+    assert P4(other_real._signals, inj._signals, f).margin is None
 
 
-def test_p1_p2_have_margins_and_p2_sees_the_interlock():
-    nominal = evaluate(BASE, NOMINAL, None, seed=1)
-    p1 = nominal.properties["P1"]
-    assert p1["margin"] is not None and p1["detail"]["binding"] in ("safety", "flood", "reactivity")
+def test_safety_is_judged_on_physical_operation_in_the_simulator():
     stuck_on = fault_scenario("controller.command", "command_stuck_on", 1800, 3600)
     _, base_f, _ = nominal_faulty_pair(BASE, OPERATING_SCENARIOS["high_methane"], stuck_on, seed=1)
     _, alt_f, _ = nominal_faulty_pair(ALT, OPERATING_SCENARIOS["high_methane"], stuck_on, seed=1)
-    assert base_f.metrics["unsafe_energized_time"] > 100 and alt_f.metrics["unsafe_energized_time"] < 10
-    assert base_f.properties["P2"]["margin"] < alt_f.properties["P2"]["margin"]
+    s = base_f._signals
+    assert np.any(~s.energized & s.operating)                                # spin-down: operating after de-energizing
+    assert base_f.metrics["unsafe_operating_time"] > 100 and base_f.hard_safety_violation
+    assert base_f.properties["P2"]["detail"]["components"]["P2a"]["coverage"]["hard_violation"] is True
+    assert alt_f.metrics["unsafe_operating_time"] < base_f.metrics["unsafe_operating_time"]   # the interlock cuts the pump
+    assert alt_f.properties["P2"]["detail"]["components"]["P2a"]["value"] > base_f.properties["P2"]["detail"]["components"]["P2a"]["value"]
+    # P2a, P2b and the recovery observation are reported separately
+    d = base_f.properties["P2"]["detail"]
+    assert {"P2a", "P2b"} == set(d["components"]) and "recovery" in d and "service_expectation" in d
 
 
 def test_relational_properties_are_defined_on_eligible_pairs_only():
     lo, hi, p3 = workload_pair(BASE, OPERATING_SCENARIOS["low_demand"], OPERATING_SCENARIOS["high_demand"], seed=1)
-    assert p3.margin is not None and p3.detail["backlog_high"] >= p3.detail["backlog_low"]
+    assert p3.margin is not None and p3.detail["max_deficit_high"] >= p3.detail["max_deficit_low"]
+    assert p3.detail["robustness"]["witness_time"] is not None and "s1" in p3.detail["signal"]
+    assert hi.properties["P3"]["detail"]["traces"] == [lo.execution_id, hi.execution_id]
     a, b, p5 = stability_pair(BASE, NOMINAL, 1, 2)
-    assert p5.margin is not None and a.seed != b.seed
+    assert p5.margin is not None and a.seed != b.seed and "antecedent" in p5.detail and "consequent" in p5.detail
     s_a = a._signals
-    outside = P4(s_a, s_a, onset=1e6, end=1e6 + 1, recovery_window=0)
+    late = fault_scenario("pump.capacity", "pump_seized", 1e6, 1, recovery_window=0)
+    outside = P4(s_a, s_a, late)
     assert outside.margin is None and outside.satisfied is None
+
+
+def test_reward_is_separate_from_the_requirements():
+    rec = evaluate(BASE, NOMINAL, None, seed=1)
+    c = rec.reward_components
+    assert rec.reward == pytest.approx(c["service_value"] - c["operation_cost"] - c["architecture_cost"])
+    assert not any("penalt" in k or "violation" in k for k in c)
+    assert c["architecture_cost"] == architecture_cost(BASE)["total"] and c["energy_kwh"] == rec.metrics["energy_kwh"]
+    assert c["useful_volume_m3"] <= rec.metrics["removed_volume_m3"]
+    # a record with a hard safety violation still carries its reward (qualification is a separate output)
+    stuck_on = fault_scenario("controller.command", "command_stuck_on", 1800, 3600)
+    _, inj, _ = nominal_faulty_pair(BASE, OPERATING_SCENARIOS["high_methane"], stuck_on, seed=1)
+    assert inj.hard_safety_violation and inj.reward != 0.0
 
 
 def test_record_is_complete_and_serialisable(tmp_path):
     f = fault_scenario("link.controller->pump", "link_loss", 900, 600)
-    _, rec, _ = nominal_faulty_pair(ALT, NOMINAL, f, seed=3)
+    nom, rec, _ = nominal_faulty_pair(ALT, NOMINAL, f, seed=3)
     rec.save(tmp_path / "r.json")
     back = json.loads((tmp_path / "r.json").read_text())
-    for key in ("design_id", "subspace_id", "design", "graph_nodes", "scenario", "seed", "fault", "pair_key", "signals",
-                "metrics", "communication", "fault_evidence", "properties", "reward", "design_cost"):
+    for key in ("record_version", "execution_id", "design_id", "subspace_id", "design", "graph_nodes", "scenario", "seed",
+                "fault", "pair_key", "paired_with", "signals", "metrics", "communication", "fault_evidence", "properties",
+                "hard_safety_violation", "reward", "reward_components", "requirements"):
         assert key in back
-    assert {"P2", "P4"} <= set(back["properties"]) and "level" in back["signals"]
+    assert back["record_version"] == RECORD_VERSION and back["requirements"]["version"] == REQUIREMENTS.version
+    assert "methane_permit" in back["requirements"]["provisional"]
+    assert {"P2", "P4"} <= set(back["properties"]) and "outflow" in back["signals"] and "operating" in back["signals"]
+    assert back["properties"]["P4"]["detail"]["traces"] == [nom.execution_id, rec.execution_id]
+    assert back["properties"]["P4"]["detail"]["robustness"]["interval"][0] == 900.0
     assert back["communication"]["link.controller->pump"]["dropped"] > 0
-    assert back["fault"]["fault_id"] == f.fault_id and back["design"]["variants"]["comm_topology"] == "shared"
+    assert back["fault"]["injection_point"] == "link.controller->pump" and back["design"]["variants"]["comm_topology"] == "shared"
+    assert set(back["reward_components"]) >= {"total", "service_value", "operation_cost", "architecture_cost"}
 
 
 def test_campaigns():
@@ -115,6 +180,10 @@ def test_campaigns():
     plan = exploration_fault_plan(ALT, budget=3, reserve_random=1, seed=0)
     assert len(plan) == 3 and plan[0].point == "link.sensors->controller"
     result = qualify(BASE, seeds=[1])
-    assert set(result) >= {"q1", "q2", "qualified", "p4_per_fault", "p4_design", "records"}
+    assert set(result) >= {"campaign_version", "q1", "q2", "hard_safety_violation", "qualified", "p1_components",
+                           "p2_components", "p4_per_fault", "p4_design", "reward", "campaign", "requirements", "records"}
     assert len(result["records"]) == 1 + len(qualification_campaign(BASE))
-    assert result["qualified"] == (result["q1"] >= 0 and result["q2"] >= 0)
+    assert result["qualified"] == (result["q1"] >= 0 and result["q2"] >= 0 and not result["hard_safety_violation"])
+    assert set(result["p4_per_fault"]) == {f.fault_id for f in qualification_campaign(BASE)}
+    assert result["p4_design"]["value"] == min(v["value"] for v in result["p4_per_fault"].values())
+    assert set(result["reward"]) == {"service_value", "operation_cost", "architecture_cost", "total"}
