@@ -8,7 +8,7 @@ import pytest
 
 from riskcps.actuation import Pump, PumpType
 from riskcps.core import Message, Simulation
-from riskcps.seams import (FAULT_CATALOGUE, OPERATING_SCENARIOS, RECORD_VERSION, REQUIREMENTS, Design, architecture_cost,
+from riskcps.seams import (FAULT_CATALOGUE, OPERATING_SCENARIOS, RECORD_VERSION, REQUIREMENTS, VARIANTS, Design, architecture_cost,
                            build_graph, build_system, default_design, evaluate, exploration_fault_plan, fault_locations,
                            fault_scenario, nominal_faulty_pair, qualification_campaign, qualify, rank_fault_locations,
                            reach, stability_pair, workload_pair)
@@ -192,3 +192,26 @@ def test_campaigns():
     assert set(result["p4_per_fault"]) == {f.fault_id for f in qualification_campaign(BASE)}
     assert result["p4_design"]["value"] == min(v["value"] for v in result["p4_per_fault"].values())
     assert set(result["reward"]) == {"service_value", "operation_cost", "architecture_cost", "total"}
+
+
+def test_generic_adapter_exports_space_graph_contexts_and_runs():
+    from riskcps.seams import adapter
+    space = adapter.design_space()
+    names = {d["name"] for d in space["decisions"]}
+    assert names == set(VARIANTS) | {"water_high", "water_low", "methane_inhibit", "methane_release", "interlock_inhibit"}
+    assert next(d for d in space["decisions"] if d["name"] == "interlock_inhibit")["applicable_when"] == {"methane_interlock": "local"}
+    dec = {**ALT.variants, **ALT.parameters}
+    g = adapter.graph(dec)
+    assert {n["id"] for n in g["nodes"]} == set(build_graph(ALT).nodes) and all("type" in e for e in g["edges"])
+    assert set(g["decision_elements"]["methane_interlock"]) == {"interlock", "interlock_sensor"}
+    assert g["decision_elements"]["link_model"] == [n["id"] for n in g["nodes"] if n["kind"] == "link"]
+    assert adapter.is_feasible(dec) and not adapter.is_feasible({**dec, "water_low": 3.0})
+    q = adapter.contexts(dec, "qualification", seeds=[1])
+    assert q[0]["kind"] == "nominal" and len(q) == 1 + len(qualification_campaign(ALT)) and all("cost" in c for c in q)
+    assert len(adapter.contexts(dec, "exploration", seeds=[1])) > len(q)
+    runner = adapter.Runner(horizon=1200.0)
+    recs, n = runner.run(dec, q[0])
+    assert n == 1 and recs[0]["context"]["key"] == adapter.context_key(q[0]) and "graph" in recs[0]
+    recs, n = runner.run(dec, q[1])
+    assert n == 1 and len(recs) == 2 and recs[1]["properties"]["P4"]["detail"]["traces"][0] == recs[0]["execution_id"]
+    assert runner.executions == 2

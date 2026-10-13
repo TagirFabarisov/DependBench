@@ -71,6 +71,32 @@ def build_graph(design: Design) -> nx.DiGraph:
     return g
 
 
+# which architectural elements each design decision configures (for a method that
+# relates decision tokens to graph nodes); structural choices shape the graph itself
+DECISION_ELEMENTS = {
+    "comm_topology": lambda g: [n for n, d in g.nodes(data=True) if d["kind"] == "link" and "sensor" in n],
+    "methane_interlock": lambda g: [n for n in ("interlock", "interlock_sensor") if n in g],
+    "water_sensor_model": lambda g: ["water_sensor"],
+    "methane_sensor_model": lambda g: [n for n in ("methane_sensor", "interlock_sensor") if n in g],
+    "link_model": lambda g: [n for n, d in g.nodes(data=True) if d["kind"] == "link"],
+    "pump_model": lambda g: ["pump"],
+    "water_high": lambda g: ["controller"], "water_low": lambda g: ["controller"],
+    "methane_inhibit": lambda g: ["controller"], "methane_release": lambda g: ["controller"],
+    "interlock_inhibit": lambda g: ["interlock"] if "interlock" in g else [],
+}
+
+
+def export_graph(design: Design) -> Dict[str, object]:
+    """The typed dependency graph as plain data: nodes (id, kind, variant, injection
+    point), typed directed edges, and the graph elements each design decision
+    configures. This is what a general method consumes; it never rebuilds the graph."""
+    g = build_graph(design)
+    return {"nodes": [{"id": n, "kind": d["kind"], "variant": d.get("variant"), "point": d.get("point")} for n, d in g.nodes(data=True)],
+            "edges": [{"source": a, "target": b, "type": d["type"]} for a, b, d in g.edges(data=True)],
+            "critical_functions": list(CRITICAL_FUNCTIONS),
+            "decision_elements": {k: f(g) for k, f in DECISION_ELEMENTS.items()}}
+
+
 def fault_locations(graph: nx.DiGraph) -> Dict[str, str]:
     """Injection point -> node, for every injectable node of the design."""
     return {d["point"]: n for n, d in graph.nodes(data=True) if "point" in d}

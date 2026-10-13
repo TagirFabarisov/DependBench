@@ -23,7 +23,7 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 
 from ..core import Trace
-from .architecture import build_graph
+from .architecture import build_graph, export_graph
 from .build import build_system
 from .design import Design
 from .properties import (REQUIREMENTS, P1, P2, P3, P4, P5, PropertyOutcome, RequirementParameters, Signals, demand,
@@ -48,6 +48,7 @@ class EvaluationRecord:
     subspace_id: str
     design: Dict[str, Any]
     graph_nodes: List[str]
+    graph: Dict[str, Any]              # typed dependency graph export (nodes, edges, decision elements)
     scenario: str
     seed: int                          # environmental realisation identifier
     fault: Optional[Dict[str, Any]]    # FIBlock terms: injection point, fault type, fault value, event, effect
@@ -153,7 +154,7 @@ def evaluate(design: Design, scenario: OperatingScenario, fault: Optional[FaultS
     rec = EvaluationRecord(
         record_version=RECORD_VERSION, execution_id=eid,
         design_id=design.design_id, subspace_id=design.subspace_id, design=design.to_dict(),
-        graph_nodes=list(build_graph(design).nodes), scenario=scenario.name, seed=int(seed),
+        graph_nodes=list(build_graph(design).nodes), graph=export_graph(design), scenario=scenario.name, seed=int(seed),
         fault=fault.to_dict() if fault else None, pair_key=f"{design.design_id}|{scenario.name}|{seed}", paired_with=[],
         horizon=float(horizon), signals=_downsample(s, trace),
         metrics={**_metrics(s, req), "energy_kwh": float(pump.energy)},
