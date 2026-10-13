@@ -86,4 +86,5 @@ def reward(s: Signals, energy_kwh: float, design: Design, rp: RewardParameters =
     return {"total": float(v - c_op - c_arch["total"]), "service_value": v, "operation_cost": c_op,
             "architecture_cost": c_arch["total"], "architecture_items": c_arch["items"],
             "useful_volume_m3": float(np.sum(useful_removal(s, req)) * s.dt), "energy_kwh": float(energy_kwh),
+            "horizon_s": float(s.horizon + s.dt),   # service and energy accrue over this; the architecture cost is one-time (time basis undecided)
             "parameters_version": rp.version, "provisional": rp.provisional}

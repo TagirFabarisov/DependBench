@@ -29,7 +29,7 @@ def test_original_station_still_runs():
 
 def test_pump_physical_response_lags_the_command():
     sim = Simulation(seed=0)
-    pump = Pump(sim, "pump", PumpType(capacity=0.02, start_delay=5.0, stop_delay=15.0))
+    pump = Pump(sim, "pump", PumpType(capacity=0.02, spin_up_time=5.0, spin_down_time=15.0))
     on, off = Message("command", "c", 1, 0.0), Message("command", "c", 0, 0.0)
     pump.receive(on)
     flows = []
@@ -114,19 +114,24 @@ def test_matched_pair_shares_the_environmental_realisation_and_the_grid():
     assert P4(other_real._signals, inj._signals, f).margin is None
 
 
-def test_safety_is_judged_on_physical_operation_in_the_simulator():
+def test_safety_is_judged_on_the_motor_electrical_state_in_the_simulator():
     stuck_on = fault_scenario("controller.command", "command_stuck_on", 1800, 3600)
     _, base_f, _ = nominal_faulty_pair(BASE, OPERATING_SCENARIOS["high_methane"], stuck_on, seed=1)
     _, alt_f, _ = nominal_faulty_pair(ALT, OPERATING_SCENARIOS["high_methane"], stuck_on, seed=1)
     s = base_f._signals
-    assert np.any(~s.energized & s.operating)                                # spin-down: operating after de-energizing
-    assert base_f.metrics["unsafe_operating_time"] > 100 and base_f.hard_safety_violation
+    assert np.any(~s.energized & s.operating)                                # spin-down: flow after de-energization
+    assert base_f.metrics["unsafe_energized_time"] > 100 and base_f.hard_safety_violation
     assert base_f.properties["P2"]["detail"]["components"]["P2a"]["coverage"]["hard_violation"] is True
-    assert alt_f.metrics["unsafe_operating_time"] < base_f.metrics["unsafe_operating_time"]   # the interlock cuts the pump
+    assert alt_f.metrics["unsafe_energized_time"] < base_f.metrics["unsafe_energized_time"]   # the interlock cuts the motor
     assert alt_f.properties["P2"]["detail"]["components"]["P2a"]["value"] > base_f.properties["P2"]["detail"]["components"]["P2a"]["value"]
     # P2a, P2b and the recovery observation are reported separately
     d = base_f.properties["P2"]["detail"]
     assert {"P2a", "P2b"} == set(d["components"]) and "recovery" in d and "service_expectation" in d
+    # the baseline nominal execution: de-energized before the critical boundary, residual flow reported, no violation
+    nominal = evaluate(BASE, NOMINAL, None, seed=1)
+    c = nominal.properties["P1"]["detail"]["components"]["P1a"]["coverage"]
+    assert c["hard_violation"] is False and c["unsafe_energized_time"] == 0.0 and c["residual_flow_in_critical_time"] > 0
+    assert nominal.metrics["residual_flow_in_critical_time"] == c["residual_flow_in_critical_time"]
 
 
 def test_relational_properties_are_defined_on_eligible_pairs_only():

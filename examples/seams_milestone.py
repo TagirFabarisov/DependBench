@@ -25,9 +25,9 @@ out = Path("test_runs") / f"seams_requirements_{datetime.now(timezone.utc).strft
 (out / "machine").mkdir(parents=True)
 designs = {"baseline": default_design(),
            "shared_link_with_interlock": default_design(comm_topology="shared", methane_interlock="local"),
-           "precise_sensing_early_inhibit": default_design(water_sensor_model="precise", methane_sensor_model="precise",
+           "precise_sensing_stop_at_0.7": default_design(water_sensor_model="precise", methane_sensor_model="precise",
                                                            methane_inhibit=0.7, methane_release=0.6),
-           "interlock_precise_early_inhibit": default_design(methane_interlock="local", methane_sensor_model="precise",
+           "interlock_precise_stop_at_0.7": default_design(methane_interlock="local", methane_sensor_model="precise",
                                                              methane_inhibit=0.7, methane_release=0.6, interlock_inhibit=0.8)}
 SEEDS = [1, 2]
 

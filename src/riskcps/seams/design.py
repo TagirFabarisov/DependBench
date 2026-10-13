@@ -42,11 +42,12 @@ VARIANTS: Dict[str, Dict[str, Dict[str, Any]]] = {
         "slow": {"structural": False, "latency": 2.0},
         "fast": {"structural": False, "latency": 0.5},
     },
-    # start/stop delays are the physical response of the pump (PROVISIONAL values: a
-    # larger pump has more inertia); methane safety is judged on actual operation
+    # spin-up / spin-down are the pump's MECHANICAL response after electrical switching
+    # (ASSUMED values, no reviewed source; a larger pump has more inertia). They affect
+    # the hydraulic service (outflow), not the electrical safety state.
     "pump_model": {
-        "standard": {"structural": False, "capacity": 0.02, "power": 5.0, "start_delay": 5.0, "stop_delay": 15.0},
-        "large":    {"structural": False, "capacity": 0.03, "power": 8.0, "start_delay": 8.0, "stop_delay": 25.0},
+        "standard": {"structural": False, "capacity": 0.02, "power": 5.0, "spin_up_time": 5.0, "spin_down_time": 15.0},
+        "large":    {"structural": False, "capacity": 0.03, "power": 8.0, "spin_up_time": 8.0, "spin_down_time": 25.0},
     },
 }
 STRUCTURAL = [k for k, opts in VARIANTS.items() if next(iter(opts.values()))["structural"]]

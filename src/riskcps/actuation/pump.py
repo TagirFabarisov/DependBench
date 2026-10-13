@@ -7,16 +7,22 @@ its outflow carries those tags plus any capacity fault, into the sump.
 
 Three states are told apart and recorded every physics step:
 
-- ``on``: the command word last received from the controller;
-- ``energized``: electrically on (commanded on and not cut by a protection);
-- ``operating``: physically delivering flow. A pump does not start or stop
-  instantaneously: it begins delivering ``start_delay`` seconds after being
-  energized and keeps delivering for ``stop_delay`` seconds after being
-  de-energized (spin-down). With both delays at 0 (the default) ``operating``
+- ``on``: the command word last received from the controller (controller output
+  as it arrived; a command lost on the link never changes it);
+- ``energized``: the motor's actual electrical state: supplied with power when
+  the received command is ON and no independent protection (interlock) has cut
+  it. Electrical switching is immediate on receipt; the only delays before it
+  are sensing, controller period and link latency.
+- ``operating``: the hydraulic state, delivering flow. The mechanical response
+  lags the electrical state: flow begins ``spin_up_time`` seconds after
+  energization and residual rotation keeps delivering flow for
+  ``spin_down_time`` seconds after de-energization. Both are ASSUMED mechanical
+  parameters (no reviewed source); with both at 0 (the default) ``operating``
   equals ``energized`` and behaviour is as before.
 
-Methane-related safety is judged on ``operating`` (actual physical pump
-operation), never on the command or on ``energized``.
+Methane-related electrical safety is judged on ``energized`` (actual motor
+power), never on the command. Residual flow after de-energization is part of
+the hydraulic service model (outflow), not of the electrical safety state.
 """
 from __future__ import annotations
 
@@ -31,8 +37,8 @@ from ..control.pump_controller import ON
 class PumpType(ComponentType):
     capacity: float = 0.02      # m^3/s when operating
     power: float = 5.0          # kW when energized
-    start_delay: float = 0.0    # s from energized to delivering flow
-    stop_delay: float = 0.0     # s from de-energized to no flow (spin-down)
+    spin_up_time: float = 0.0   # s, mechanical: from energization to delivering flow (assumed)
+    spin_down_time: float = 0.0  # s, mechanical: residual flow after de-energization (assumed)
 
 
 class Pump(Component):
@@ -42,8 +48,8 @@ class Pump(Component):
         super().__init__(sim, name, ctype)
         self.on = False                     # commanded by the controller
         self.enabled = True                 # gate of an independent protection (interlock); True = free to run
-        self.operating = False              # physically delivering flow
-        self._transition_since: Optional[float] = None   # when the physical state began to follow a changed energization
+        self.operating = False              # hydraulic state: delivering flow
+        self._transition_since: Optional[float] = None   # when the hydraulic state began to follow a changed electrical state
         self.tags: frozenset = frozenset()
         self.energy = 0.0           # kWh consumed
         self.running_time = 0.0     # seconds energized
@@ -56,14 +62,14 @@ class Pump(Component):
         self.record("on", self.on, self.tags)
 
     def _physical_state(self, energized: bool, dt: float) -> bool:
-        """The physical state follows the electrical one after the respective delay."""
+        """The hydraulic state follows the electrical one after the mechanical delay."""
         if energized == self.operating:
             self._transition_since = None
             return self.operating
         if self._transition_since is None:
             self._transition_since = self.t               # first step at which the changed energization is seen
-        delay = self.ctype.start_delay if energized else self.ctype.stop_delay
-        if self.t - self._transition_since >= delay:      # the physical state changes ``delay`` seconds later
+        delay = self.ctype.spin_up_time if energized else self.ctype.spin_down_time
+        if self.t - self._transition_since >= delay:      # the hydraulic state changes ``delay`` seconds later
             self.operating = energized
             self._transition_since = None
         return self.operating
@@ -72,7 +78,7 @@ class Pump(Component):
         """Flow delivered during a step of length ``dt`` and the tags it carries."""
         injected = self.sim.hooks.apply(self.point, self.ctype.capacity)
         capacity = 0.0 if injected.missing else float(injected.value)
-        energized = self.on and self.enabled      # electrically on: commanded on and not cut by a protection
+        energized = self.on and self.enabled      # motor electrical state: received command ON and not cut by a protection
         operating = self._physical_state(energized, dt)
         q = capacity if operating else 0.0
         tags = self.tags | injected.tags          # the command's tags travel with the pump's state, on or off

@@ -13,7 +13,7 @@ search and the attention model are not here; they consume the records.
 
 | reused unchanged | added or changed |
 |---|---|
-| `Sump`, `MethaneZone`, `Sensor`, `DirectLink`, `PumpController`, `Simulation`, `Trace`, FIBlock hooks and tags, the original properties and `station.py` | `Pump`: physical response (`start_delay`, `stop_delay`; default 0 = previous behaviour) and the recorded states `energized` / `operating`; `control/interlock.py`: local methane interlock |
+| `Sump`, `MethaneZone`, `Sensor`, `DirectLink`, `PumpController`, `Simulation`, `Trace`, FIBlock hooks and tags, the original properties and `station.py` | `Pump`: electrical state `energized` (motor power, switched immediately on the received command and the interlock gate) separated from the hydraulic state `operating` (flow; mechanical `spin_up_time` / `spin_down_time`, assumed values, default 0 = previous behaviour); `control/interlock.py`: local methane interlock |
 | | `seams/design.py` (x = (G, v, p)), `seams/architecture.py` (G_x, reach, ranking), `seams/build.py`, `seams/scenarios.py` (operating and fault scenarios, service expectations), `seams/stl.py` (the monitor), `seams/properties.py` (P1–P5), `seams/reward.py`, `seams/evaluate.py` (records, matched pairs), `seams/campaign.py` |
 
 ## A candidate design
@@ -26,20 +26,25 @@ search and the attention model are not here; they consume the records.
 | `methane_interlock` (structural) | `none`, `local` | adds `interlock_sensor` → `interlock` → pump gate |
 | `water_sensor_model`, `methane_sensor_model` | `basic` (10 s, noise 0.05), `precise` (5 s, 0.01) | `SensorType` |
 | `link_model` | `slow` (2 s), `fast` (0.5 s) | `DirectLinkType.latency` |
-| `pump_model` | `standard` (0.02 m³/s, 5 kW, starts in 5 s, stops in 15 s), `large` (0.03, 8, 8 s, 25 s) | `PumpType`; the delays are provisional |
+| `pump_model` | `standard` (0.02 m³/s, 5 kW, spin-up 5 s, spin-down 15 s), `large` (0.03, 8, 8 s, 25 s) | `PumpType`; the mechanical delays are assumed values (no reviewed source) |
 | `water_high`, `water_low`, `methane_inhibit`, `methane_release` | ranges in `PARAMETERS` | controller thresholds (defaults = existing values) |
 | `interlock_inhibit` | 0.7–0.95 % | active only with `methane_interlock=local` |
 
 `design_id` hashes the decisions; `subspace_id` is the pair of structural choices
 (placeholder for an established partitioning method).
 
-**The pump's physical response matters.** The controller stops the pump at the
-inhibit threshold on a *sensed* value; the pump keeps delivering for its stop
-delay. With a fast methane rise the baseline (inhibit 0.8 %, 10 s sensors,
-15 s spin-down) can still be operating when the actual concentration reaches
-the critical 1.0 %. That is a hard safety violation of the design, not of the
-monitor; a lower inhibit threshold, faster sensing or a local interlock are the
-design answers.
+**Electrical state and hydraulic response are different signals.** The data
+flow is: controller output → command link (or the interlock's gate) → motor
+electrical state (`energized`, switched on receipt) → mechanical response
+(`operating`, lags by the spin-up / spin-down time) → sump discharge
+(`outflow`). Methane-related safety is the electrical obligation: the motor
+must be de-energized when the actual concentration reaches the critical 1.0 %
+(ILO 2009 §11.4; 30 CFR §75.323(b); an illustrative action level, not a claim of
+regulatory compliance). The delays that count against it are sensing, the
+controller period and the link latency, all of which act on a *sensed* value.
+Residual flow after de-energization belongs to the hydraulic service model and
+is reported separately (`residual_flow_in_critical_time`), never as a safety
+violation.
 
 ## G_x and architecture-informed fault selection
 
@@ -84,8 +89,8 @@ verified as matched. Verified by test.
 ## The requirements (margins, non-negative = satisfied; `None` = undefined)
 
 All signals are the actual physical state: true methane, true water level, the
-sump's actual outflow (water removal, q) and the pump's `operating` state.
-Commands and readings are never used. Parameters: `RequirementParameters`
+motor's electrical state (`energized`), the hydraulic state (`operating`) and the
+sump's actual outflow (water removal, q). Commands and readings are never used. Parameters: `RequirementParameters`
 (version `seams-requirements-2026-10-13`); those marked provisional are not
 scientifically approved.
 
@@ -108,9 +113,11 @@ horizon are not evaluated; a requirement with no trigger instant is undefined,
 never satisfied by vacuity.
 
 - **P1 functional correctness** (nominal execution) = P1a ∧ P1b.
-  - P1a `G_[0,T] (m ≥ m_critical ⇒ ¬Operating)`. Robustness: `m_critical − m` while
-    operating. Hard violation (explicit Boolean): operating at or above the critical
-    concentration at any instant, equality included; it overrides the margin.
+  - P1a `G_[0,T] (m ≥ m_critical ⇒ ¬E_motor)`. Robustness: `m_critical − m` while
+    the motor is energized. Hard violation (explicit Boolean): energized at or
+    above the critical concentration at any instant, equality included; it
+    overrides the margin. Residual flow in critical methane is reported, not
+    counted.
   - P1b `G_[0,T−τ] (Demand ∧ Permissible(t,t+τ) ⇒ F_[0,τ] (q ≥ q_min))`, Demand =
     level ≥ demand level, Permissible = m < permit throughout the window.
     Robustness at a trigger instant: `max q − q_min` over the window. Coverage:
@@ -142,7 +149,7 @@ never satisfied by vacuity.
   over its matched pairs; per design = min over the fixed campaign (provisional
   aggregation); the per-fault results are always kept. Diagnostics: service
   availability of both executions, extra loss, level deviation, recovery time,
-  unsafe operating time.
+  unsafe energized time.
 - **P5 behavioural stability** (two repeated executions):
   `∀π,π': G(|m−m'| ≤ δ_m ∧ |u−u'| ≤ δ_u) ⇒ G(|level−level'| ≤ δ_y)` (robust
   behaviour, Nguyen et al. Sect. 3). Antecedent and consequent are both stored;
@@ -185,7 +192,8 @@ and per design, the design reward, and every record.
 ## Provisional and still open
 
 Requirement levels (methane permit, water demand level, q_min); tolerances ε3,
-ε4, δ's; the pump delays; service expectations per fault type; reward
-coefficients and architecture costs; number of repeated executions; campaign
-membership; the P4 design-level aggregation; the partitioning rule behind
-`subspace_id`.
+ε4, δ's; the pump's mechanical spin-up / spin-down times; service expectations
+per fault type; reward coefficients, architecture costs and their time basis
+(service and energy accrue over the horizon, the architecture cost is one-time);
+number of repeated executions; campaign membership; the P4 design-level
+aggregation; the partitioning rule behind `subspace_id`.

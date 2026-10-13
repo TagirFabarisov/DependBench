@@ -108,7 +108,8 @@ def _metrics(s: Signals, req: RequirementParameters) -> Dict[str, Any]:
             "operating_time": float(s.operating.sum() * s.dt), "energized_time": float(s.energized.sum() * s.dt),
             "time_above_demand_level": float(np.sum(s.level >= req.water_demand_level) * s.dt),
             "time_methane_critical": float(np.sum(s.methane >= req.methane_critical) * s.dt),
-            "unsafe_operating_time": float(np.sum(s.operating & (s.methane >= req.methane_critical)) * s.dt),
+            "unsafe_energized_time": float(np.sum(s.energized & (s.methane >= req.methane_critical)) * s.dt),
+            "residual_flow_in_critical_time": float(np.sum(s.operating & ~s.energized & (s.methane >= req.methane_critical)) * s.dt),
             "flooded_time": float(np.sum(s.level > req.flood_level) * s.dt),
             "removed_volume_m3": float(np.sum(s.outflow) * s.dt)}
 

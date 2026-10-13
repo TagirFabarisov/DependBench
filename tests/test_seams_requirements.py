@@ -58,36 +58,40 @@ def test_minimum_over_reports_witness_and_forall_is_the_minimum():
 
 
 # ------------------------------------------------------------------ P1a / P2a
-def test_methane_safety_uses_actual_pump_operation_and_flags_the_boundary():
+def test_methane_safety_uses_the_motor_electrical_state_and_flags_the_boundary():
     m = np.full(T, 0.5)
     m[100:200] = np.linspace(0.5, 1.2, 100)          # a burst rising through the critical concentration
-    op = np.ones(T, dtype=bool)
-    op[150:] = False                                  # pump stops while m ≈ 0.85
-    res = methane_safety(signals(methane=m, operating=op), REQ)
+    en = np.ones(T, dtype=bool)
+    en[150:] = False                                  # motor de-energized while m ≈ 0.85
+    res = methane_safety(signals(methane=m, energized=en, operating=en), REQ)
     assert res.satisfied and res.coverage["hard_violation"] is False
-    assert res.value == pytest.approx(1.0 - m[149])  # headroom at the last operating instant
-    op[160:] = False; op[:160] = True                 # keeps operating until m ≈ 0.92
-    assert methane_safety(signals(methane=m, operating=op), REQ).value == pytest.approx(1.0 - m[159])
-    op[:175] = True                                   # operating until m ≈ 1.03: hard violation
-    res = methane_safety(signals(methane=m, operating=op), REQ)
-    assert res.value < 0 and res.coverage["hard_violation"] is True and res.coverage["unsafe_operating_time"] > 0
+    assert res.value == pytest.approx(1.0 - m[149])  # headroom at the last energized instant
+    en[:160] = True; en[160:] = False                 # energized until m ≈ 0.92
+    assert methane_safety(signals(methane=m, energized=en, operating=en), REQ).value == pytest.approx(1.0 - m[159])
+    en[:175] = True                                   # energized until m ≈ 1.03: hard violation
+    res = methane_safety(signals(methane=m, energized=en, operating=en), REQ)
+    assert res.value < 0 and res.coverage["hard_violation"] is True and res.coverage["unsafe_energized_time"] > 0
     # boundary equality is a violation even though the robustness is 0
     m_eq = np.full(T, 0.5); m_eq[300] = 1.0
-    res = methane_safety(signals(methane=m_eq, operating=True), REQ)
+    res = methane_safety(signals(methane=m_eq, energized=True, operating=True), REQ)
     assert res.value == 0.0 and res.coverage["hard_violation"] is True
-    assert P1(signals(methane=m_eq, operating=True, level=1.0), REQ).satisfied is None   # P1b undefined (no demand)...
-    out = P1(signals(methane=m_eq, operating=True, level=2.5, outflow=0.02), REQ)
+    assert P1(signals(methane=m_eq, energized=True, operating=True, level=1.0), REQ).satisfied is None   # P1b undefined (no demand)...
+    out = P1(signals(methane=m_eq, energized=True, operating=True, level=2.5, outflow=0.02), REQ)
     assert out.satisfied is False and out.detail["hard_safety_violation"] is True                 # ...and with demand: fails on the Boolean
 
 
-def test_a_shutdown_command_alone_is_not_safety():
+def test_a_stop_command_alone_is_not_safety_but_residual_flow_is_not_a_violation():
     m = np.full(T, 1.2)
-    # the controller commanded OFF and the pump is de-energized, yet it still delivers (spin-down)
-    s = signals(methane=m, operating=True, commanded=False, energized=False)
-    res = methane_safety(s, REQ)
+    # the controller commanded OFF, but the command never reached the motor: still energized
+    res = methane_safety(signals(methane=m, energized=True, operating=True, commanded=False), REQ)
     assert res.coverage["hard_violation"] is True and res.value == pytest.approx(-0.2)
-    # once the pump physically stops, the same commands are safe
-    assert methane_safety(signals(methane=m, operating=False, commanded=False, energized=False), REQ).vacuous
+    # the motor is de-energized; residual rotation still delivers flow: electrically safe, reported separately
+    res = methane_safety(signals(methane=m, energized=False, operating=True, outflow=0.02, commanded=False), REQ)
+    assert res.vacuous and res.coverage["hard_violation"] is False and res.coverage["residual_flow_in_critical_time"] == T
+    en = np.zeros(T, dtype=bool); en[:50] = True; m2 = np.full(T, 0.3); m2[100:] = 1.2
+    op = np.zeros(T, dtype=bool); op[:120] = True                 # spin-down overlaps the critical period
+    res = methane_safety(signals(methane=m2, energized=en, operating=op), REQ)
+    assert res.satisfied and res.coverage["hard_violation"] is False and res.coverage["residual_flow_in_critical_time"] == 20.0
 
 
 # ------------------------------------------------------------------ P1b / P2b
@@ -133,7 +137,7 @@ def test_p2_service_expectation_and_hard_safety_cannot_be_traded():
     assert P2(signals(level=level, outflow=q_half, operating=True), f_expected, REQ).satisfied
     # perfect service with one instant of operation in critical methane: P2 fails, whatever P2b says
     m = np.full(T, 0.3); m[250] = 1.0
-    out = P2(signals(level=level, methane=m, outflow=0.02, operating=True), f_expected, REQ)
+    out = P2(signals(level=level, methane=m, outflow=0.02, operating=True, energized=True), f_expected, REQ)
     assert out.detail["components"]["P2b"]["satisfied"] and out.detail["hard_safety_violation"] and out.satisfied is False
     assert out.detail["recovery"]["resumed_service"] is True and out.detail["recovery"]["recovery_time"] == 0.0
 

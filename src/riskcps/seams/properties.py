@@ -11,16 +11,17 @@ outcome is ``undefined``, never satisfied.
 All requirement parameters live in :class:`RequirementParameters`; those not
 inherited from the existing RiskCPS requirements are PROVISIONAL and listed as
 such. Signals are the actual physical state: true methane concentration, true
-water level, actual water removal (the sump's outflow) and actual pump
-operation (the pump's ``operating`` state, which lags the command by the
-pump's response delays). Controller commands and sensor readings are not used
-by any requirement.
+water level, the motor's actual electrical state (``energized``, E_motor), the
+hydraulic state (``operating``) and actual water removal (the sump's outflow,
+q). Controller commands and sensor readings are not used by any requirement.
 
 Formulas (T = horizon, τ = response deadline):
 
-  P1a  G_[0,T] ( m(t) ≥ m_critical ⇒ ¬Operating(t) )
-       robustness at t: m_critical − m(t) where operating, +cap otherwise;
-       hard violation: ∃t Operating(t) ∧ m(t) ≥ m_critical (equality counts).
+  P1a  G_[0,T] ( m(t) ≥ m_critical ⇒ ¬E_motor(t) )
+       robustness at t: m_critical − m(t) where the motor is energized, +cap
+       otherwise; hard violation: ∃t E_motor(t) ∧ m(t) ≥ m_critical (equality
+       counts). Residual flow after de-energization is not an electrical
+       violation; it is reported separately.
   P1b  G_[0,T−τ] ( Demand(t) ∧ Permissible(t,t+τ) ⇒ F_[0,τ] ( q(t) ≥ q_min ) )
        Demand(t) = level(t) ≥ water_demand_level; Permissible(t,t+τ) =
        ∀s∈[t,t+τ] m(s) < methane_permit; q = actual water removal.
@@ -112,8 +113,8 @@ class Signals:
     level: np.ndarray          # m, true water level
     methane: np.ndarray        # %, true concentration
     outflow: np.ndarray        # m^3/s, actual water removal from the sump
-    operating: np.ndarray      # bool, pump physically delivering flow
-    energized: np.ndarray      # bool, pump electrically on
+    operating: np.ndarray      # bool, hydraulic state: pump delivering flow
+    energized: np.ndarray      # bool, motor electrical state (E_motor): supplied with power
     commanded: np.ndarray      # bool, controller command ON as received by the pump
     inflow: np.ndarray         # m^3/s, environmental inflow (an input of the execution)
     state: List[str]           # controller state (step function)
@@ -178,15 +179,19 @@ def permissible_now(methane: np.ndarray, p: RequirementParameters = REQUIREMENTS
 
 # ------------------------------------------------------------------ P1a / P2a: methane-related safety
 def methane_safety(s: Signals, p: RequirementParameters = REQUIREMENTS) -> Robustness:
-    """G ( m ≥ m_critical ⇒ ¬Operating ), on actual methane and actual pump operation.
-    Robustness: m_critical − m(t) while operating (+cap when not operating).
-    ``coverage['hard_violation']`` is the explicit Boolean: operating at or above the
-    critical concentration at any instant, boundary equality included."""
-    r = stl.implies(stl.boolean(s.operating, CAP), stl.le(s.methane, p.methane_critical))
-    hard = bool(np.any(s.operating & (s.methane >= p.methane_critical)))
-    res = stl.minimum_over(r, s.t, operating_samples=int(s.operating.sum()), hard_violation=hard,
-                           unsafe_operating_time=float(np.sum(s.operating & (s.methane >= p.methane_critical)) * s.dt))
-    if res.value is not None and not s.operating.any():
+    """G ( m ≥ m_critical ⇒ ¬E_motor ), on actual methane and the motor's actual
+    electrical state. Robustness: m_critical − m(t) while energized (+cap when not).
+    ``coverage['hard_violation']`` is the explicit Boolean: energized at or above the
+    critical concentration at any instant, boundary equality included. Residual
+    hydraulic flow after de-energization in critical methane is reported in
+    ``coverage['residual_flow_in_critical_time']`` and is not a violation."""
+    r = stl.implies(stl.boolean(s.energized, CAP), stl.le(s.methane, p.methane_critical))
+    critical = s.methane >= p.methane_critical
+    hard = bool(np.any(s.energized & critical))
+    res = stl.minimum_over(r, s.t, energized_samples=int(s.energized.sum()), hard_violation=hard,
+                           unsafe_energized_time=float(np.sum(s.energized & critical) * s.dt),
+                           residual_flow_in_critical_time=float(np.sum(s.operating & ~s.energized & critical) * s.dt))
+    if res.value is not None and not s.energized.any():
         res.vacuous = True
     return res
 
@@ -325,7 +330,8 @@ def _diagnostics(s: Signals, p: RequirementParameters) -> Dict[str, Any]:
     return {"flood_margin": float(p.flood_level - s.level.max()), "peak_level": float(s.level.max()),
             "time_demand": float(need.sum() * s.dt), "unmet_service_time": float(np.sum(need & ~served) * s.dt),
             "service_availability": float(np.mean(served[need])) if need.any() else None,
-            "operating_time": float(s.operating.sum() * s.dt), "time_methane_critical": float(np.sum(s.methane >= p.methane_critical) * s.dt),
+            "operating_time": float(s.operating.sum() * s.dt), "energized_time": float(s.energized.sum() * s.dt),
+            "time_methane_critical": float(np.sum(s.methane >= p.methane_critical) * s.dt),
             "level_fell_while_operating": bool(np.any(np.diff(s.level)[s.operating[1:]] < 0)) if len(s.t) > 1 else None}
 
 
@@ -391,7 +397,7 @@ def P4(nominal: Signals, injected: Signals, fault, p: RequirementParameters = RE
                               service_availability_injected=(1.0 - lf[-1] / eligible) if eligible > 0 else None,
                               max_level_deviation=float(dev[w].max()) if w.any() else None,
                               recovery_time=float(t[recovered[0]] - fault.end) if recovered.size else None,
-                              unsafe_operating_time=float(np.sum(injected.operating & (injected.methane >= p.methane_critical) & w) * injected.dt),
+                              unsafe_energized_time=float(np.sum(injected.energized & (injected.methane >= p.methane_critical) & w) * injected.dt),
                               signal=_downsample(t, l0, lf, r))
 
 
