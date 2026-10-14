@@ -6,7 +6,7 @@ Scope: architecture-aware fault experimentation + multi-execution behavioural
 requirements + evaluation records for online attention-guided design exploration.
 The search and the attention model are not part of this package.
 """
-from .design import Design, VARIANTS, PARAMETERS, default_design
+from .design import Design, VARIANTS, PARAMETERS, PARAMETER_RANGES, default_design, parameter_ranges, random_design
 from .architecture import build_graph, fault_locations, reach, rank_fault_locations, CRITICAL_FUNCTIONS
 from .build import build_system
 from .scenarios import (OperatingScenario, FaultScenario, ServiceExpectation, OPERATING_SCENARIOS, FAULT_CATALOGUE,

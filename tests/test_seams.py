@@ -215,3 +215,21 @@ def test_generic_adapter_exports_space_graph_contexts_and_runs():
     recs, n = runner.run(dec, q[1])
     assert n == 1 and len(recs) == 2 and recs[1]["properties"]["P4"]["detail"]["traces"][0] == recs[0]["execution_id"]
     assert runner.executions == 2
+
+
+def test_versioned_design_spaces_and_random_designs():
+    import random
+    from riskcps.seams import PARAMETER_RANGES, parameter_ranges, random_design
+    from riskcps.seams import adapter
+    assert parameter_ranges("original")["water_high"] == (1.5, 2.6) and parameter_ranges("calibrated_v1")["water_high"] == (1.8, 2.05)
+    assert adapter.design_space()["space"] == "original" and adapter.design_space("calibrated_v1")["space"] == "calibrated_v1"
+    rng = random.Random(0)
+    for space in PARAMETER_RANGES:
+        for _ in range(20):
+            d = random_design(rng, space, fixed={"comm_topology": "shared"})
+            r = parameter_ranges(space)
+            assert d.variants["comm_topology"] == "shared"
+            assert all(r[k][0] <= d.parameters[k] <= r[k][1] for k in r)
+            assert d.parameters["methane_release"] < d.parameters["methane_inhibit"] and d.parameters["water_low"] < d.parameters["water_high"]
+    with pytest.raises(ValueError):
+        parameter_ranges("nope")

@@ -19,7 +19,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from .architecture import build_graph, export_graph, fault_locations, rank_fault_locations
 from .campaign import QUALIFICATION_DURATION, QUALIFICATION_ONSET, QUALIFICATION_FAULTS, qualification_campaign
-from .design import PARAMETERS, STRUCTURAL, VARIANTS, Design
+from .design import DEFAULT_SPACE, PARAMETERS, STRUCTURAL, VARIANTS, Design, parameter_ranges
 from .evaluate import EvaluationRecord, evaluate, nominal_faulty_pair, stability_pair, workload_pair
 from .scenarios import FAULT_CATALOGUE, OPERATING_SCENARIOS, fault_scenario, point_kind
 
@@ -28,16 +28,18 @@ CHARACTERISATION = {"workload": ("low_demand", "high_demand"), "stability_partne
 CASE_STUDY_VERSION = "riskcps-seams-adapter-2026-10-13"
 
 
-def design_space() -> Dict[str, Any]:
+def design_space(space: str = DEFAULT_SPACE) -> Dict[str, Any]:
+    """``space`` selects the versioned numerical ranges ("original" | "calibrated_v1")."""
+    ranges = parameter_ranges(space)
     decisions = []
     for name, opts in VARIANTS.items():
         decisions.append({"name": name, "kind": "categorical", "structural": name in STRUCTURAL, "options": list(opts),
                           "applicable_when": None, "presence": name == "methane_interlock"})
     for name, spec in PARAMETERS.items():
-        decisions.append({"name": name, "kind": "numerical", "structural": False, "range": list(spec["range"]),
+        decisions.append({"name": name, "kind": "numerical", "structural": False, "range": list(ranges[name]),
                           "default": spec["default"], "unit": spec["unit"],
                           "applicable_when": {"methane_interlock": "local"} if name == "interlock_inhibit" else None})
-    return {"version": CASE_STUDY_VERSION, "decisions": decisions,
+    return {"version": CASE_STUDY_VERSION, "space": space, "decisions": decisions,
             "constraints": ["water_low < water_high", "methane_release < methane_inhibit"],
             "outcomes": ["reward", "P1", "P2", "P3", "P4", "P5"],
             "objectives": ["reward", "P3", "P4"], "qualification": ["P1", "P2"], "hard_safety": "hard_safety_violation",

@@ -53,14 +53,47 @@ VARIANTS: Dict[str, Dict[str, Dict[str, Any]]] = {
 STRUCTURAL = [k for k, opts in VARIANTS.items() if next(iter(opts.values()))["structural"]]
 
 # ----------------------------------------------------------------- numerical parameters (p_x)
-# Defaults are the existing RiskCPS values; ranges are what the search may use.
-PARAMETERS: Dict[str, Dict[str, Any]] = {
-    "water_high":        {"default": 2.0, "range": (1.5, 2.6), "unit": "m",  "description": "start pumping at or above"},
-    "water_low":         {"default": 1.0, "range": (0.5, 1.4), "unit": "m",  "description": "stop pumping at or below"},
-    "methane_inhibit":   {"default": 0.8, "range": (0.6, 0.95), "unit": "%", "description": "controller inhibits the pump at or above"},
-    "methane_release":   {"default": 0.6, "range": (0.3, 0.75), "unit": "%", "description": "controller allows the pump again at or below"},
-    "interlock_inhibit": {"default": 0.9, "range": (0.7, 0.95), "unit": "%", "description": "local interlock cuts the pump at or above (active only with methane_interlock=local)"},
+# Defaults are the existing RiskCPS values. Ranges are versioned: "original" is the
+# space of the first experiments; "calibrated_v1" (PROVISIONAL, 14 Oct 2026, see
+# docs/SEAMS_DESIGN_SPACE_CALIBRATION.md) removes ranges that are incompatible with
+# the fixed requirement levels (demand level 2.0 m, permit 0.6 %, critical 1.0 %)
+# by construction, without touching the requirements themselves.
+PARAMETER_RANGES: Dict[str, Dict[str, tuple]] = {
+    "original": {"water_high": (1.5, 2.6), "water_low": (0.5, 1.4), "methane_inhibit": (0.6, 0.95),
+                 "methane_release": (0.3, 0.75), "interlock_inhibit": (0.7, 0.95)},
+    "calibrated_v1": {"water_high": (1.8, 2.05), "water_low": (0.5, 1.4), "methane_inhibit": (0.65, 0.85),
+                      "methane_release": (0.6, 0.8), "interlock_inhibit": (0.7, 0.85)},
 }
+DEFAULT_SPACE = "original"
+PARAMETERS: Dict[str, Dict[str, Any]] = {
+    "water_high":        {"default": 2.0, "range": PARAMETER_RANGES[DEFAULT_SPACE]["water_high"], "unit": "m",  "description": "start pumping at or above"},
+    "water_low":         {"default": 1.0, "range": PARAMETER_RANGES[DEFAULT_SPACE]["water_low"], "unit": "m",  "description": "stop pumping at or below"},
+    "methane_inhibit":   {"default": 0.8, "range": PARAMETER_RANGES[DEFAULT_SPACE]["methane_inhibit"], "unit": "%", "description": "controller inhibits the pump at or above"},
+    "methane_release":   {"default": 0.6, "range": PARAMETER_RANGES[DEFAULT_SPACE]["methane_release"], "unit": "%", "description": "controller allows the pump again at or below"},
+    "interlock_inhibit": {"default": 0.9, "range": PARAMETER_RANGES[DEFAULT_SPACE]["interlock_inhibit"], "unit": "%", "description": "local interlock cuts the pump at or above (active only with methane_interlock=local)"},
+}
+
+
+def parameter_ranges(space: str = DEFAULT_SPACE) -> Dict[str, tuple]:
+    if space not in PARAMETER_RANGES:
+        raise ValueError(f"unknown design-space version {space!r}; known: {sorted(PARAMETER_RANGES)}")
+    return dict(PARAMETER_RANGES[space])
+
+
+def random_design(rng, space: str = DEFAULT_SPACE, fixed: Dict[str, Any] = None, max_tries: int = 100) -> "Design":
+    """One feasible design drawn uniformly (categorical options uniform, numerical
+    uniform over the version's ranges; rejection for the ordering constraints).
+    ``fixed`` pins decisions, e.g. the structural choices of a subspace."""
+    ranges = parameter_ranges(space)
+    fixed = fixed or {}
+    for _ in range(max_tries):
+        v = {k: fixed.get(k, rng.choice(list(opts))) for k, opts in VARIANTS.items()}
+        p = {k: float(fixed.get(k, round(rng.uniform(*ranges[k]), 4))) for k in PARAMETERS}
+        try:
+            return Design(v, p)
+        except ValueError:
+            continue
+    raise RuntimeError("no feasible design found")
 
 
 @dataclass(frozen=True)
