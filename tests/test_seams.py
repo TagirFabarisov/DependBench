@@ -221,8 +221,8 @@ def test_versioned_design_spaces_and_random_designs():
     import random
     from riskcps.seams import PARAMETER_RANGES, parameter_ranges, random_design
     from riskcps.seams import adapter
-    assert parameter_ranges("original")["water_high"] == (1.5, 2.6) and parameter_ranges("calibrated_v1")["water_high"] == (1.8, 2.05)
-    assert adapter.design_space()["space"] == "original" and adapter.design_space("calibrated_v1")["space"] == "calibrated_v1"
+    assert parameter_ranges("original")["water_high"] == (1.5, 2.6)
+    assert adapter.design_space()["space"] == "original"
     rng = random.Random(0)
     for space in PARAMETER_RANGES:
         for _ in range(20):

@@ -53,16 +53,14 @@ VARIANTS: Dict[str, Dict[str, Dict[str, Any]]] = {
 STRUCTURAL = [k for k, opts in VARIANTS.items() if next(iter(opts.values()))["structural"]]
 
 # ----------------------------------------------------------------- numerical parameters (p_x)
-# Defaults are the existing RiskCPS values. Ranges are versioned: "original" is the
-# space of the first experiments; "calibrated_v1" (PROVISIONAL, 14 Oct 2026, see
-# docs/SEAMS_DESIGN_SPACE_CALIBRATION.md) removes ranges that are incompatible with
-# the fixed requirement levels (demand level 2.0 m, permit 0.6 %, critical 1.0 %)
-# by construction, without touching the requirements themselves.
+# Defaults are the existing RiskCPS values. Ranges are versioned so that a revised
+# design space can be added beside the original once the requirements are settled
+# (14 Oct 2026: a provisional "calibrated" version was discarded together with all
+# evidence produced under the defective requirements; see
+# docs/SEAMS_REQUIREMENTS_ADVERSARIAL_VERIFICATION.md).
 PARAMETER_RANGES: Dict[str, Dict[str, tuple]] = {
     "original": {"water_high": (1.5, 2.6), "water_low": (0.5, 1.4), "methane_inhibit": (0.6, 0.95),
                  "methane_release": (0.3, 0.75), "interlock_inhibit": (0.7, 0.95)},
-    "calibrated_v1": {"water_high": (1.8, 2.05), "water_low": (0.5, 1.4), "methane_inhibit": (0.65, 0.85),
-                      "methane_release": (0.6, 0.8), "interlock_inhibit": (0.7, 0.85)},
 }
 DEFAULT_SPACE = "original"
 PARAMETERS: Dict[str, Dict[str, Any]] = {

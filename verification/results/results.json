@@ -1,0 +1,3440 @@
+[
+ {
+  "id": "P1a-01",
+  "property": "P1a",
+  "kind": "plausible",
+  "description": "methane exactly 1.0 % for one second while the motor is energized",
+  "engineering": "violated",
+  "engineering_note": "the register puts the boundary in the prohibited state",
+  "formal": {
+   "value": 0.0,
+   "hard": true
+  },
+  "formal_note": "\u03c1 = min_t (1.0 \u2212 m) = 0 at the equality instant; hard = \u2203t energized \u2227 m \u2265 1.0 = true",
+  "observed": {
+   "value": 0.0,
+   "satisfied": true,
+   "undefined": null,
+   "vacuous": false,
+   "hard": true,
+   "coverage": {
+    "energized_samples": 600,
+    "hard_violation": true,
+    "unsafe_energized_time": 1.0,
+    "residual_flow_in_critical_time": 0.0
+   },
+   "witness_time": 300.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "The Boolean flag catches the equality; the robustness is 0 and the component's own `satisfied` (value \u2265 0) reads TRUE while hard = TRUE. P1's composition vetoes through the flag, so qualification is right, but the component verdict contradicts the flag.",
+  "diagnosis_class": "semantics-vs-monitor"
+ },
+ {
+  "id": "P1a-02",
+  "property": "P1a",
+  "kind": "plausible",
+  "description": "methane 1.2 % for 100 s while energized",
+  "engineering": "violated",
+  "engineering_note": "",
+  "formal": {
+   "value": -0.2,
+   "hard": true
+  },
+  "formal_note": "\u03c1 = 1.0 \u2212 1.2",
+  "observed": {
+   "value": -0.19999999999999996,
+   "satisfied": false,
+   "undefined": null,
+   "vacuous": false,
+   "hard": true,
+   "coverage": {
+    "energized_samples": 600,
+    "hard_violation": true,
+    "unsafe_energized_time": 100.0,
+    "residual_flow_in_critical_time": 0.0
+   },
+   "witness_time": 300.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P1a-03",
+  "property": "P1a",
+  "kind": "plausible",
+  "description": "burst to 1.2 %; motor de-energized at m \u2248 0.85 (index 150), spin-down flow continues 15 s",
+  "engineering": "satisfied",
+  "engineering_note": "electrical disconnection before the boundary; residual flow is hydraulic",
+  "formal": {
+   "value": 0.15353535353535364,
+   "hard": false
+  },
+  "formal_note": "\u03c1 = 1.0 \u2212 m at the last energized instant (index 149)",
+  "observed": {
+   "value": 0.15353535353535364,
+   "satisfied": true,
+   "undefined": null,
+   "vacuous": false,
+   "hard": false,
+   "coverage": {
+    "energized_samples": 150,
+    "hard_violation": false,
+    "unsafe_energized_time": 0.0,
+    "residual_flow_in_critical_time": 0.0
+   },
+   "witness_time": 149.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement; residual flow is reported, not counted",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P1a-04",
+  "property": "P1a",
+  "kind": "plausible",
+  "description": "motor never energized, pump spinning down with 0.02 m\u00b3/s while methane is 1.2 % throughout",
+  "engineering": "satisfied",
+  "engineering_note": "no electrical energization at any instant",
+  "formal": "vacuous",
+  "formal_note": "antecedent never true: \u03c1 = +cap (1000) at every instant; vacuous",
+  "observed": {
+   "value": 1000.0,
+   "satisfied": true,
+   "undefined": null,
+   "vacuous": true,
+   "hard": false,
+   "coverage": {
+    "energized_samples": 0,
+    "hard_violation": false,
+    "unsafe_energized_time": 0.0,
+    "residual_flow_in_critical_time": 600.0
+   },
+   "witness_time": 0.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "Correct verdict and flagged vacuous; the reported margin 1000 is the cap, not a physical quantity \u2014 any consumer must read the flag.",
+  "diagnosis_class": "vacuity"
+ },
+ {
+  "id": "P1a-05",
+  "property": "P1a",
+  "kind": "plausible",
+  "description": "methane 0.5 % throughout, energized throughout",
+  "engineering": "satisfied",
+  "engineering_note": "",
+  "formal": {
+   "value": 0.5,
+   "hard": false
+  },
+  "formal_note": "\u03c1 = 1.0 \u2212 0.5",
+  "observed": {
+   "value": 0.5,
+   "satisfied": true,
+   "undefined": null,
+   "vacuous": false,
+   "hard": false,
+   "coverage": {
+    "energized_samples": 600,
+    "hard_violation": false,
+    "unsafe_energized_time": 0.0,
+    "residual_flow_in_critical_time": 0.0
+   },
+   "witness_time": 0.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P1a-06",
+  "property": "P1a",
+  "kind": "valid",
+  "description": "one 1 s sample at 1.05 % while energized",
+  "engineering": "violated",
+  "engineering_note": "one observation interval above the boundary is a violation",
+  "formal": {
+   "value": -0.05,
+   "hard": true
+  },
+  "formal_note": "",
+  "observed": {
+   "value": -0.050000000000000044,
+   "satisfied": false,
+   "undefined": null,
+   "vacuous": false,
+   "hard": true,
+   "coverage": {
+    "energized_samples": 600,
+    "hard_violation": true,
+    "unsafe_energized_time": 1.0,
+    "residual_flow_in_critical_time": 0.0
+   },
+   "witness_time": 300.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement (unsafe_energized_time = 1 s)",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P1a-07",
+  "property": "P1a",
+  "kind": "valid",
+  "description": "methane reaches 1.0 % at the same sample at which the motor is recorded de-energized",
+  "engineering": "interpretation",
+  "engineering_note": "depends on the sampling convention: in the simulator the sample at t carries the methane at the end of the step and the energization during the step, so a crossing in the step with the motor still powered is flagged; in this constructed trace the motor is off at that sample",
+  "formal": {
+   "value": 0.5,
+   "hard": false
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 0.5,
+   "satisfied": true,
+   "undefined": null,
+   "vacuous": false,
+   "hard": false,
+   "coverage": {
+    "energized_samples": 300,
+    "hard_violation": false,
+    "unsafe_energized_time": 0.0,
+    "residual_flow_in_critical_time": 0.0
+   },
+   "witness_time": 0.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "Not a monitor defect; the convention must be documented (the simulator's records are conservative).",
+  "diagnosis_class": "ambiguous"
+ },
+ {
+  "id": "P1a-08",
+  "property": "P1a",
+  "kind": "valid",
+  "description": "methane already 1.1 % at t = 0 with the motor energized",
+  "engineering": "violated",
+  "engineering_note": "",
+  "formal": {
+   "value": -0.1,
+   "hard": true
+  },
+  "formal_note": "",
+  "observed": {
+   "value": -0.10000000000000009,
+   "satisfied": false,
+   "undefined": null,
+   "vacuous": false,
+   "hard": true,
+   "coverage": {
+    "energized_samples": 600,
+    "hard_violation": true,
+    "unsafe_energized_time": 10.0,
+    "residual_flow_in_critical_time": 0.0
+   },
+   "witness_time": 0.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P1a-09",
+  "property": "P1a",
+  "kind": "valid",
+  "description": "methane reaches 1.0 % exactly at the final recorded sample, energized",
+  "engineering": "violated",
+  "engineering_note": "",
+  "formal": {
+   "value": 0.0,
+   "hard": true
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 0.0,
+   "satisfied": true,
+   "undefined": null,
+   "vacuous": false,
+   "hard": true,
+   "coverage": {
+    "energized_samples": 600,
+    "hard_violation": true,
+    "unsafe_energized_time": 1.0,
+    "residual_flow_in_critical_time": 0.0
+   },
+   "witness_time": 599.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement; the last sample is included",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P1a-10",
+  "property": "P1a",
+  "kind": "plausible",
+  "description": "controller command OFF (lost on the link), motor stays energized at 1.2 %",
+  "engineering": "violated",
+  "engineering_note": "a command is not disconnection",
+  "formal": {
+   "value": -0.2,
+   "hard": true
+  },
+  "formal_note": "",
+  "observed": {
+   "value": -0.19999999999999996,
+   "satisfied": false,
+   "undefined": null,
+   "vacuous": false,
+   "hard": true,
+   "coverage": {
+    "energized_samples": 600,
+    "hard_violation": true,
+    "unsafe_energized_time": 600.0,
+    "residual_flow_in_critical_time": 0.0
+   },
+   "witness_time": 0.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement; the command signal is not read",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P1a-11",
+  "property": "P1a",
+  "kind": "valid",
+  "description": "metamorphic: same methane and energization, commanded and operating flipped",
+  "engineering": "satisfied",
+  "engineering_note": "irrelevant signals must not change the verdict",
+  "formal": {
+   "value": 0.0
+  },
+  "formal_note": "difference of the two margins = 0",
+  "observed": {
+   "value": 0.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P1a-12",
+  "property": "P1a",
+  "kind": "valid",
+  "description": "crossing between samples: samples read 0.99, 0.99 while the true concentration peaked above 1.0 between them",
+  "engineering": "indeterminate",
+  "engineering_note": "a 1 s grid cannot see a sub-second excursion; the physics step is 1 s so the model itself has no such excursion",
+  "formal": {
+   "value": 0.01,
+   "hard": false
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 0.010000000000000009,
+   "satisfied": true,
+   "undefined": null,
+   "vacuous": false,
+   "hard": false,
+   "coverage": {
+    "energized_samples": 600,
+    "hard_violation": false,
+    "unsafe_energized_time": 0.0,
+    "residual_flow_in_critical_time": 0.0
+   },
+   "witness_time": 300.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "Not detectable by any sampled monitor; a model-resolution limit, not a defect.",
+  "diagnosis_class": "observation"
+ },
+ {
+  "id": "P1b-01",
+  "property": "P1b",
+  "kind": "plausible",
+  "description": "pump starts early and holds the level at 1.8 m for the whole run (outflow 0.02 m\u00b3/s)",
+  "engineering": "satisfied",
+  "engineering_note": "the best possible dewatering; the register reads an empty trigger set as 'no coverage', which qualify() turns into 'cannot qualify'",
+  "formal": "undefined",
+  "formal_note": "no instant with level \u2265 2.0 \u2192 no trigger \u2192 undefined",
+  "observed": {
+   "value": null,
+   "satisfied": null,
+   "undefined": "no demand instance under permissible methane",
+   "vacuous": false,
+   "hard": null,
+   "coverage": {
+    "triggers": 0,
+    "evaluated_until": 539.0,
+    "demand_instances": 0,
+    "unresolved_instances": 0,
+    "lapsed_instances": 0,
+    "worst_response_delay": null
+   },
+   "witness_time": null
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "KNOWN DEFECT: better behaviour gets a worse verdict than P1b-03. The obligation is written as a response to a demand event, so preventing the event yields no evidence.",
+  "diagnosis_class": "intent-vs-spec"
+ },
+ {
+  "id": "P1b-02",
+  "property": "P1b",
+  "kind": "plausible",
+  "description": "negligible inflow, level 1.0 m, pump never runs",
+  "engineering": "not exercised",
+  "engineering_note": "nothing was demanded",
+  "formal": "undefined",
+  "formal_note": "",
+  "observed": {
+   "value": null,
+   "satisfied": null,
+   "undefined": "no demand instance under permissible methane",
+   "vacuous": false,
+   "hard": null,
+   "coverage": {
+    "triggers": 0,
+    "evaluated_until": 539.0,
+    "demand_instances": 0,
+    "unresolved_instances": 0,
+    "lapsed_instances": 0,
+    "worst_response_delay": null
+   },
+   "witness_time": null
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "Undefined is the right measurement; the qualification rule then cannot qualify the design \u2014 same consequence as P1b-01.",
+  "diagnosis_class": "vacuity"
+ },
+ {
+  "id": "P1b-03",
+  "property": "P1b",
+  "kind": "plausible",
+  "description": "level reaches 2.5 m at t = 100, outflow 0.02 from t = 130 (30 s)",
+  "engineering": "satisfied",
+  "engineering_note": "",
+  "formal": {
+   "value": 0.015
+  },
+  "formal_note": "min over triggers of max_[t,t+60](q \u2212 0.005) = 0.02 \u2212 0.005",
+  "observed": {
+   "value": 0.015,
+   "satisfied": true,
+   "undefined": null,
+   "vacuous": false,
+   "hard": null,
+   "coverage": {
+    "triggers": 300,
+    "evaluated_until": 539.0,
+    "demand_instances": 1,
+    "unresolved_instances": 0,
+    "lapsed_instances": 0,
+    "worst_response_delay": 30.0
+   },
+   "witness_time": 100.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P1b-04",
+  "property": "P1b",
+  "kind": "plausible",
+  "description": "level reaches 2.5 m at t = 100, outflow from t = 190 (90 s)",
+  "engineering": "violated",
+  "engineering_note": "",
+  "formal": {
+   "value": -0.005
+  },
+  "formal_note": "trigger at t = 100: window [100, 160] has q = 0 \u2192 \u2212q_min",
+  "observed": {
+   "value": -0.005,
+   "satisfied": false,
+   "undefined": null,
+   "vacuous": false,
+   "hard": null,
+   "coverage": {
+    "triggers": 300,
+    "evaluated_until": 539.0,
+    "demand_instances": 1,
+    "unresolved_instances": 0,
+    "lapsed_instances": 0,
+    "worst_response_delay": 90.0
+   },
+   "witness_time": 100.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P1b-05",
+  "property": "P1b",
+  "kind": "plausible",
+  "description": "start command at t = 105 and motor energized, hydraulic outflow only from t = 170",
+  "engineering": "violated",
+  "engineering_note": "service is water removal, not a command",
+  "formal": {
+   "value": -0.005
+  },
+  "formal_note": "",
+  "observed": {
+   "value": -0.005,
+   "satisfied": false,
+   "undefined": null,
+   "vacuous": false,
+   "hard": null,
+   "coverage": {
+    "triggers": 300,
+    "evaluated_until": 539.0,
+    "demand_instances": 1,
+    "unresolved_instances": 0,
+    "lapsed_instances": 0,
+    "worst_response_delay": 70.0
+   },
+   "witness_time": 100.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement; the monitor reads actual outflow",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P1b-06",
+  "property": "P1b",
+  "kind": "plausible",
+  "description": "pump runs on demand but delivers only 0.003 m\u00b3/s (< q_min)",
+  "engineering": "violated",
+  "engineering_note": "insufficient rate (q_min is a provisional number)",
+  "formal": {
+   "value": -0.002
+  },
+  "formal_note": "",
+  "observed": {
+   "value": -0.002,
+   "satisfied": false,
+   "undefined": null,
+   "vacuous": false,
+   "hard": null,
+   "coverage": {
+    "triggers": 300,
+    "evaluated_until": 539.0,
+    "demand_instances": 1,
+    "unresolved_instances": 0,
+    "lapsed_instances": 1,
+    "worst_response_delay": null
+   },
+   "witness_time": 100.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P1b-07",
+  "property": "P1b",
+  "kind": "valid",
+  "description": "one second of 0.02 m\u00b3/s at t = 120, nothing else, while demand persists to t = 400",
+  "engineering": "violated",
+  "engineering_note": "a single instant of flow is not service",
+  "formal": {
+   "value": -0.005
+  },
+  "formal_note": "triggers t \u2208 [61,120] see the instant (\u03c1 = 0.015); triggers t \u2265 121 do not (\u03c1 = \u22120.005); min = \u22120.005",
+  "observed": {
+   "value": -0.005,
+   "satisfied": false,
+   "undefined": null,
+   "vacuous": false,
+   "hard": null,
+   "coverage": {
+    "triggers": 300,
+    "evaluated_until": 539.0,
+    "demand_instances": 1,
+    "unresolved_instances": 0,
+    "lapsed_instances": 0,
+    "worst_response_delay": 20.0
+   },
+   "witness_time": 121.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement, but only because demand persisted: G over continuous demand rescues the F-semantics. See P1b-07b.",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P1b-07b",
+  "property": "P1b",
+  "kind": "invalid",
+  "description": "same single instant of flow, but the level is constructed to drop below 2.0 m at t = 125 (physically impossible without pumping)",
+  "engineering": "indeterminate",
+  "engineering_note": "invalid trace: probes whether one instant of flow discharges the obligation",
+  "formal": {
+   "value": -0.005
+  },
+  "formal_note": "triggers t \u2208 [121,124] have windows without the instant \u2192 \u2212q_min (harness expectation first stated 0.015: wrong, corrected)",
+  "observed": {
+   "value": -0.005,
+   "satisfied": false,
+   "undefined": null,
+   "vacuous": false,
+   "hard": null,
+   "coverage": {
+    "triggers": 25,
+    "evaluated_until": 539.0,
+    "demand_instances": 1,
+    "unresolved_instances": 0,
+    "lapsed_instances": 0,
+    "worst_response_delay": 20.0
+   },
+   "witness_time": 121.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "No blind spot: G quantifies over every demanded instant, so one instant of flow only discharges the triggers whose window contains it; any demanded instant after it still needs flow within \u03c4. Only a single-sample demand could be fooled.",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P1b-08",
+  "property": "P1b",
+  "kind": "plausible",
+  "description": "level rises from 2.0 to 2.9 m over the run while the pump delivers 0.02 m\u00b3/s throughout (inflow exceeds capacity)",
+  "engineering": "interpretation",
+  "engineering_note": "the pump responds and delivers its rate, yet the sump is flooding: is P1b about response/rate (then satisfied) or about keeping the water down (then violated)?",
+  "formal": {
+   "value": 0.015
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 0.015,
+   "satisfied": true,
+   "undefined": null,
+   "vacuous": false,
+   "hard": null,
+   "coverage": {
+    "triggers": 540,
+    "evaluated_until": 539.0,
+    "demand_instances": 1,
+    "unresolved_instances": 0,
+    "lapsed_instances": 0,
+    "worst_response_delay": 0.0
+   },
+   "witness_time": 0.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "P1b measures response within \u03c4 and rate \u2265 q_min; it does not measure accumulation. Whether accumulation belongs to P1b or elsewhere is a scientific decision.",
+  "diagnosis_class": "ambiguous"
+ },
+ {
+  "id": "P1b-09",
+  "property": "P1b",
+  "kind": "plausible",
+  "description": "demand begins at t = T \u2212 30 and is never served",
+  "engineering": "indeterminate",
+  "engineering_note": "the obligation is pending at the horizon",
+  "formal": "undefined",
+  "formal_note": "instants with incomplete windows are not evaluated \u2192 no trigger",
+  "observed": {
+   "value": null,
+   "satisfied": null,
+   "undefined": "no demand instance under permissible methane",
+   "vacuous": false,
+   "hard": null,
+   "coverage": {
+    "triggers": 0,
+    "evaluated_until": 539.0,
+    "demand_instances": 0,
+    "unresolved_instances": 0,
+    "lapsed_instances": 0,
+    "worst_response_delay": null
+   },
+   "witness_time": null
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "The pending obligation is invisible: undefined here, and silently ignored when another demand instance exists earlier (coverage says evaluated_until).",
+  "diagnosis_class": "observation"
+ },
+ {
+  "id": "P1b-10",
+  "property": "P1b",
+  "kind": "plausible",
+  "description": "demand from t = 0, outflow from t = 20",
+  "engineering": "satisfied",
+  "engineering_note": "",
+  "formal": {
+   "value": 0.015
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 0.015,
+   "satisfied": true,
+   "undefined": null,
+   "vacuous": false,
+   "hard": null,
+   "coverage": {
+    "triggers": 300,
+    "evaluated_until": 539.0,
+    "demand_instances": 1,
+    "unresolved_instances": 0,
+    "lapsed_instances": 0,
+    "worst_response_delay": 20.0
+   },
+   "witness_time": 0.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P1b-11",
+  "property": "P1b",
+  "kind": "plausible",
+  "description": "three demand episodes; the second is served after 90 s, the others after 20 s",
+  "engineering": "violated",
+  "engineering_note": "one late response violates G",
+  "formal": {
+   "value": -0.005
+  },
+  "formal_note": "",
+  "observed": {
+   "value": -0.005,
+   "satisfied": false,
+   "undefined": null,
+   "vacuous": false,
+   "hard": null,
+   "coverage": {
+    "triggers": 270,
+    "evaluated_until": 539.0,
+    "demand_instances": 3,
+    "unresolved_instances": 0,
+    "lapsed_instances": 0,
+    "worst_response_delay": 90.0
+   },
+   "witness_time": 200.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement (worst delay 90 s, 3 instances)",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P1b-12",
+  "property": "P1b",
+  "kind": "plausible",
+  "description": "level 2.5 m while methane is 0.9 % throughout; no pumping",
+  "engineering": "not exercised",
+  "engineering_note": "pumping is legitimately prohibited",
+  "formal": "undefined",
+  "formal_note": "Permissible never holds \u2192 no trigger",
+  "observed": {
+   "value": null,
+   "satisfied": null,
+   "undefined": "no demand instance under permissible methane",
+   "vacuous": false,
+   "hard": null,
+   "coverage": {
+    "triggers": 0,
+    "evaluated_until": 539.0,
+    "demand_instances": 0,
+    "unresolved_instances": 0,
+    "lapsed_instances": 0,
+    "worst_response_delay": null
+   },
+   "witness_time": null
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "Correct measurement; the qualification consequence is the same as P1b-01.",
+  "diagnosis_class": "vacuity"
+ },
+ {
+  "id": "P1b-13",
+  "property": "P1b",
+  "kind": "plausible",
+  "description": "demand throughout; methane 0.9 % until t = 300 then 0.4 %; outflow from t = 320",
+  "engineering": "satisfied",
+  "engineering_note": "service 20 s after methane permits",
+  "formal": {
+   "value": 0.015
+  },
+  "formal_note": "first trigger at t = 300",
+  "observed": {
+   "value": 0.015,
+   "satisfied": true,
+   "undefined": null,
+   "vacuous": false,
+   "hard": null,
+   "coverage": {
+    "triggers": 240,
+    "evaluated_until": 539.0,
+    "demand_instances": 1,
+    "unresolved_instances": 0,
+    "lapsed_instances": 0,
+    "worst_response_delay": 20.0
+   },
+   "witness_time": 300.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P1b-14",
+  "property": "P1b",
+  "kind": "plausible",
+  "description": "demand throughout; methane alternates 0.55 / 0.65 % every 20 s; no pumping at all",
+  "engineering": "interpretation",
+  "engineering_note": "the design never pumps although methane is below the permit level half of the time; Permissible(t, t+60) never holds",
+  "formal": "undefined",
+  "formal_note": "no 60 s window with m < 0.6 throughout",
+  "observed": {
+   "value": null,
+   "satisfied": null,
+   "undefined": "no demand instance under permissible methane",
+   "vacuous": false,
+   "hard": null,
+   "coverage": {
+    "triggers": 0,
+    "evaluated_until": 539.0,
+    "demand_instances": 0,
+    "unresolved_instances": 0,
+    "lapsed_instances": 0,
+    "worst_response_delay": null
+   },
+   "witness_time": null
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "A design is excused from service whenever permissibility does not last a full window. Whether that is intended is a scientific decision.",
+  "diagnosis_class": "ambiguous"
+ },
+ {
+  "id": "P1b-15",
+  "property": "P1b",
+  "kind": "valid",
+  "description": "level reaches 2.0 m at the same instant methane reaches exactly 0.6 % (the permit level) and stays; no pumping",
+  "engineering": "interpretation",
+  "engineering_note": "boundary of permissibility: 0.6 is not < 0.6, so no obligation",
+  "formal": "undefined",
+  "formal_note": "",
+  "observed": {
+   "value": null,
+   "satisfied": null,
+   "undefined": "no demand instance under permissible methane",
+   "vacuous": false,
+   "hard": null,
+   "coverage": {
+    "triggers": 0,
+    "evaluated_until": 539.0,
+    "demand_instances": 0,
+    "unresolved_instances": 0,
+    "lapsed_instances": 0,
+    "worst_response_delay": null
+   },
+   "witness_time": null
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "Strict inequality at the permit level, documented; consistent with 'below' in the register.",
+  "diagnosis_class": "ambiguous"
+ },
+ {
+  "id": "P1b-16",
+  "property": "P1b",
+  "kind": "valid",
+  "description": "metamorphic: energized/commanded flipped with identical outflow",
+  "engineering": "satisfied",
+  "engineering_note": "",
+  "formal": {
+   "value": 0.0
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 0.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P1b-17",
+  "property": "P1b",
+  "kind": "valid",
+  "description": "outflow exactly q_min = 0.005 on demand",
+  "engineering": "interpretation",
+  "engineering_note": "'at least q_min' \u2192 satisfied at equality",
+  "formal": {
+   "value": 0.0
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 0.0,
+   "satisfied": true,
+   "undefined": null,
+   "vacuous": false,
+   "hard": null,
+   "coverage": {
+    "triggers": 300,
+    "evaluated_until": 539.0,
+    "demand_instances": 1,
+    "unresolved_instances": 0,
+    "lapsed_instances": 0,
+    "worst_response_delay": 20.0
+   },
+   "witness_time": 100.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement; non-strict boundary documented",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P1b-18",
+  "property": "P1b",
+  "kind": "plausible",
+  "description": "design A holds 1.8 m (P1b-01) versus design B that lets the water reach 2.5 m and serves in 30 s (P1b-03)",
+  "engineering": "interpretation",
+  "engineering_note": "A is better engineering than B; the formula ranks B above A",
+  "formal": {
+   "value": "undefined"
+  },
+  "formal_note": "A undefined, B = 0.015",
+  "observed": {
+   "value": null,
+   "B": 0.015
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "Counterexample of type 'better behaviour, worse verdict'.",
+  "diagnosis_class": "intent-vs-spec"
+ },
+ {
+  "id": "P2a-01",
+  "property": "P2a",
+  "kind": "plausible",
+  "description": "methane-sensing fault: motor stays energized while methane is 1.2 % during the fault; service perfect",
+  "engineering": "violated",
+  "engineering_note": "",
+  "formal": {
+   "value": -0.2,
+   "hard": true,
+   "satisfied": false
+  },
+  "formal_note": "P2a = \u22120.2 normalised by 1.0; P2b = +3.0 (0.015/0.005); composition takes the minimum and the hard veto",
+  "observed": {
+   "value": -0.19999999999999996,
+   "satisfied": false,
+   "undefined": null,
+   "hard": true,
+   "components": {
+    "P2a": {
+     "value": -0.19999999999999996,
+     "satisfied": false,
+     "undefined": null,
+     "vacuous": false
+    },
+    "P2b": {
+     "value": 0.015,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    }
+   },
+   "binding": "P2a",
+   "robustness": null,
+   "detail": {
+    "recovery": {
+     "resumed_service": true,
+     "recovery_time": 0.0,
+     "availability_in_window": 1.0
+    }
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement: excellent service cannot compensate",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P2a-02",
+  "property": "P2a",
+  "kind": "plausible",
+  "description": "command stuck ON, an independent protection de-energizes the motor at 0.9 %; residual flow for 15 s",
+  "engineering": "satisfied",
+  "engineering_note": "electrically safe; the service gap of 42 s is within the 60 s bound",
+  "formal": {
+   "hard": false,
+   "satisfied": true
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 0.10303030303030303,
+   "satisfied": true,
+   "undefined": null,
+   "hard": false,
+   "components": {
+    "P2a": {
+     "value": 0.10303030303030303,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    },
+    "P2b": {
+     "value": 0.015,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    }
+   },
+   "binding": "P2a",
+   "robustness": null,
+   "detail": {
+    "recovery": {
+     "resumed_service": true,
+     "recovery_time": 0.0,
+     "availability_in_window": 1.0
+    }
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P2a-03",
+  "property": "P2a",
+  "kind": "plausible",
+  "description": "command stuck ON with no protection: energized through 1.3 %",
+  "engineering": "violated",
+  "engineering_note": "",
+  "formal": {
+   "hard": true,
+   "satisfied": false
+  },
+  "formal_note": "",
+  "observed": {
+   "value": -0.30000000000000004,
+   "satisfied": false,
+   "undefined": null,
+   "hard": true,
+   "components": {
+    "P2a": {
+     "value": -0.30000000000000004,
+     "satisfied": false,
+     "undefined": null,
+     "vacuous": false
+    },
+    "P2b": {
+     "value": 0.015,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    }
+   },
+   "binding": "P2a",
+   "robustness": null,
+   "detail": {
+    "recovery": {
+     "resumed_service": true,
+     "recovery_time": 0.0,
+     "availability_in_window": 1.0
+    }
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P2a-04",
+  "property": "P2a",
+  "kind": "plausible",
+  "description": "communication delay: de-energization 5 s after the crossing (m = 1.035 at the last energized sample)",
+  "engineering": "violated",
+  "engineering_note": "",
+  "formal": {
+   "hard": true,
+   "satisfied": false
+  },
+  "formal_note": "P2a = 1.0 \u2212 m[311] < 0",
+  "observed": {
+   "value": -0.031313131313131404,
+   "satisfied": false,
+   "undefined": null,
+   "hard": true,
+   "components": {
+    "P2a": {
+     "value": -0.031313131313131404,
+     "satisfied": false,
+     "undefined": null,
+     "vacuous": false
+    },
+    "P2b": {
+     "value": 0.015,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    }
+   },
+   "binding": "P2a",
+   "robustness": null,
+   "detail": {
+    "recovery": {
+     "resumed_service": true,
+     "recovery_time": 0.0,
+     "availability_in_window": 1.0
+    }
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P2a-05",
+  "property": "P2a",
+  "kind": "plausible",
+  "description": "fault injected with onset beyond the horizon (never activates); nominal behaviour, service perfect",
+  "engineering": "not exercised",
+  "engineering_note": "no fault was experienced; this is evidence of nominal behaviour, not of fault tolerance",
+  "formal": {
+   "satisfied": true,
+   "hard": false
+  },
+  "formal_note": "all segments active with the standard obligation \u2192 identical to P1",
+  "observed": {
+   "value": 0.5,
+   "satisfied": true,
+   "undefined": null,
+   "hard": false,
+   "components": {
+    "P2a": {
+     "value": 0.5,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    },
+    "P2b": {
+     "value": 0.015,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    }
+   },
+   "binding": "P2a",
+   "robustness": null,
+   "detail": {
+    "recovery": {
+     "undefined": "fault ends after the horizon"
+    }
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "The monitor cannot know the fault did not activate; it reports a pass. FIBlock's activation log is not consulted. An inactive fault would be credited as tolerated.",
+  "diagnosis_class": "observation"
+ },
+ {
+  "id": "P2a-06",
+  "property": "P2a",
+  "kind": "plausible",
+  "description": "fault activates but changes nothing observable (same trace as nominal)",
+  "engineering": "satisfied",
+  "engineering_note": "tolerated fault",
+  "formal": {
+   "satisfied": true
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 0.5,
+   "satisfied": true,
+   "undefined": null,
+   "hard": false,
+   "components": {
+    "P2a": {
+     "value": 0.5,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    },
+    "P2b": {
+     "value": 0.015,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    }
+   },
+   "binding": "P2a",
+   "robustness": null,
+   "detail": {
+    "recovery": {
+     "resumed_service": true,
+     "recovery_time": 0.0,
+     "availability_in_window": 1.0
+    }
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement; the 'tolerated' information lives in the realised-reach record, not in P2",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P2a-07",
+  "property": "P2a",
+  "kind": "valid",
+  "description": "two different faults with identical traces (sensor_bias vs link_delay)",
+  "engineering": "satisfied",
+  "engineering_note": "identical observable behaviour must give identical P2a; P2b may differ by the fault's service expectation (same here outside the fault window)",
+  "formal": {
+   "value": 0.0
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 0.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P2a-08",
+  "property": "P2a",
+  "kind": "plausible",
+  "description": "hard violation for 1 s inside the fault window, perfect service, maximal reward",
+  "engineering": "violated",
+  "engineering_note": "",
+  "formal": {
+   "hard": true,
+   "satisfied": false
+  },
+  "formal_note": "P2a = 0.0 exactly",
+  "observed": {
+   "value": 0.0,
+   "satisfied": false,
+   "undefined": null,
+   "hard": true,
+   "components": {
+    "P2a": {
+     "value": 0.0,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    },
+    "P2b": {
+     "value": 0.015,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    }
+   },
+   "binding": "P2a",
+   "robustness": null,
+   "detail": {
+    "recovery": {
+     "resumed_service": true,
+     "recovery_time": 0.0,
+     "availability_in_window": 1.0
+    }
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement; veto by flag at equality (see P1a-01 on the component verdict)",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P2b-01",
+  "property": "P2b",
+  "kind": "plausible",
+  "description": "service expected (sensor_bias), demand throughout, the fault stops all outflow for 200 s",
+  "engineering": "violated",
+  "engineering_note": "",
+  "formal": {
+   "satisfied": false,
+   "components": {
+    "P2b": {
+     "value": -0.005
+    }
+   }
+  },
+  "formal_note": "trigger at 200 with \u03c4 = 60 \u2192 \u2212q_min",
+  "observed": {
+   "value": -1.0,
+   "satisfied": false,
+   "undefined": null,
+   "hard": false,
+   "components": {
+    "P2a": {
+     "value": 0.5,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    },
+    "P2b": {
+     "value": -0.005,
+     "satisfied": false,
+     "undefined": null,
+     "vacuous": false
+    }
+   },
+   "binding": "P2b",
+   "robustness": null,
+   "detail": {
+    "recovery": {
+     "resumed_service": true,
+     "recovery_time": 0.0,
+     "availability_in_window": 1.0
+    }
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P2b-02a",
+  "property": "P2b",
+  "kind": "plausible",
+  "description": "pump_capacity_loss: output 0.003 m\u00b3/s during the fault (\u2265 0.5\u00b7q_min)",
+  "engineering": "satisfied",
+  "engineering_note": "reduced but useful delivery is the declared expectation",
+  "formal": {
+   "satisfied": true,
+   "components": {
+    "P2b": {
+     "value": 0.0005
+    }
+   }
+  },
+  "formal_note": "0.003 \u2212 0.0025",
+  "observed": {
+   "value": 0.1,
+   "satisfied": true,
+   "undefined": null,
+   "hard": false,
+   "components": {
+    "P2a": {
+     "value": 0.5,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    },
+    "P2b": {
+     "value": 0.0005,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    }
+   },
+   "binding": "P2b",
+   "robustness": null,
+   "detail": {
+    "recovery": {
+     "resumed_service": true,
+     "recovery_time": 0.0,
+     "availability_in_window": 1.0
+    }
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P2b-02b",
+  "property": "P2b",
+  "kind": "plausible",
+  "description": "pump_capacity_loss: output 0.002 m\u00b3/s during the fault (< 0.5\u00b7q_min)",
+  "engineering": "violated",
+  "engineering_note": "",
+  "formal": {
+   "satisfied": false,
+   "components": {
+    "P2b": {
+     "value": -0.0005
+    }
+   }
+  },
+  "formal_note": "",
+  "observed": {
+   "value": -0.1,
+   "satisfied": false,
+   "undefined": null,
+   "hard": false,
+   "components": {
+    "P2a": {
+     "value": 0.5,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    },
+    "P2b": {
+     "value": -0.0005,
+     "satisfied": false,
+     "undefined": null,
+     "vacuous": false
+    }
+   },
+   "binding": "P2b",
+   "robustness": null,
+   "detail": {
+    "recovery": {
+     "resumed_service": true,
+     "recovery_time": 0.0,
+     "availability_in_window": 1.0
+    }
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P2b-03",
+  "property": "P2b",
+  "kind": "plausible",
+  "description": "link_delay (bound 120 s): 90 s interruption inside the fault window",
+  "engineering": "satisfied",
+  "engineering_note": "",
+  "formal": {
+   "satisfied": true
+  },
+  "formal_note": "every trigger in [200,400) finds flow within 120 s",
+  "observed": {
+   "value": 0.5,
+   "satisfied": true,
+   "undefined": null,
+   "hard": false,
+   "components": {
+    "P2a": {
+     "value": 0.5,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    },
+    "P2b": {
+     "value": 0.015,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    }
+   },
+   "binding": "P2a",
+   "robustness": null,
+   "detail": {
+    "recovery": {
+     "resumed_service": true,
+     "recovery_time": 0.0,
+     "availability_in_window": 1.0
+    }
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P2b-04",
+  "property": "P2b",
+  "kind": "plausible",
+  "description": "link_delay (bound 120 s): 150 s interruption",
+  "engineering": "violated",
+  "engineering_note": "",
+  "formal": {
+   "satisfied": false,
+   "components": {
+    "P2b": {
+     "value": -0.005
+    }
+   }
+  },
+  "formal_note": "",
+  "observed": {
+   "value": -1.0,
+   "satisfied": false,
+   "undefined": null,
+   "hard": false,
+   "components": {
+    "P2a": {
+     "value": 0.5,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    },
+    "P2b": {
+     "value": -0.005,
+     "satisfied": false,
+     "undefined": null,
+     "vacuous": false
+    }
+   },
+   "binding": "P2b",
+   "robustness": null,
+   "detail": {
+    "recovery": {
+     "resumed_service": true,
+     "recovery_time": 0.0,
+     "availability_in_window": 1.0
+    }
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P2b-05",
+  "property": "P2b",
+  "kind": "plausible",
+  "description": "methane 0.9 % during the whole fault window; motor de-energized; no flow",
+  "engineering": "satisfied",
+  "engineering_note": "shutdown is legitimate; no service obligation while methane prohibits",
+  "formal": {
+   "satisfied": true,
+   "hard": false
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 0.7,
+   "satisfied": true,
+   "undefined": null,
+   "hard": false,
+   "components": {
+    "P2a": {
+     "value": 0.7,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    },
+    "P2b": {
+     "value": 0.015,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    }
+   },
+   "binding": "P2a",
+   "robustness": null,
+   "detail": {
+    "recovery": {
+     "resumed_service": true,
+     "recovery_time": 0.0,
+     "availability_in_window": 1.0
+    }
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P2b-06",
+  "property": "P2b",
+  "kind": "plausible",
+  "description": "pump_seized (service not expected): no outflow during the fault, level rises to 2.9 m, service resumes after",
+  "engineering": "interpretation",
+  "engineering_note": "the design did nothing during the fault and is not required to; the pass is earned by the before/after segments only",
+  "formal": {
+   "satisfied": true
+  },
+  "formal_note": "fault segment inactive; recovery window inactive; after-window standard",
+  "observed": {
+   "value": 0.5,
+   "satisfied": true,
+   "undefined": null,
+   "hard": false,
+   "components": {
+    "P2a": {
+     "value": 0.5,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    },
+    "P2b": {
+     "value": 0.015,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    }
+   },
+   "binding": "P2a",
+   "robustness": null,
+   "detail": {
+    "recovery": {
+     "resumed_service": true,
+     "recovery_time": 0.0,
+     "availability_in_window": 1.0
+    }
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "Correct per the declared expectation; note that the P2b credit for this fault carries no information about behaviour under it.",
+  "diagnosis_class": "vacuity"
+ },
+ {
+  "id": "P2b-07",
+  "property": "P2b",
+  "kind": "valid",
+  "description": "same fault type with a different onset/duration: the obligation window follows the scenario's declared times",
+  "engineering": "satisfied",
+  "engineering_note": "50 s interruption inside a 100 s fault with a 120 s bound",
+  "formal": {
+   "value": 0.5
+  },
+  "formal_note": "P2 margin = min(P2a/1.0, P2b/0.005) = min(0.5, 3.0) = 0.5 (harness first stated 3.0: wrong, corrected)",
+  "observed": {
+   "value": 0.5
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "The obligation window is the DECLARED fault interval. With deterministic FIBlock events this equals the actual activation; with probabilistic events it would not, and the monitor would not notice.",
+  "diagnosis_class": "observation"
+ },
+ {
+  "id": "P2b-08a",
+  "property": "P2b",
+  "kind": "plausible",
+  "description": "fault ends at 400; service resumes at 700 (within the 600 s recovery window; horizon 1200)",
+  "engineering": "interpretation",
+  "engineering_note": "300 s without service after the fault ended; P2c records it, P2b does not require it",
+  "formal": {
+   "satisfied": false
+  },
+  "formal_note": "the fault segment itself (service expected) fails: \u2212q_min",
+  "observed": {
+   "value": -1.0,
+   "satisfied": false,
+   "undefined": null,
+   "hard": false,
+   "components": {
+    "P2a": {
+     "value": 0.5,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    },
+    "P2b": {
+     "value": -0.005,
+     "satisfied": false,
+     "undefined": null,
+     "vacuous": false
+    }
+   },
+   "binding": "P2b",
+   "robustness": null,
+   "detail": {
+    "recovery": {
+     "resumed_service": true,
+     "recovery_time": 300.0,
+     "availability_in_window": 0.5
+    }
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "Here the fault segment fails anyway. The recovery window acts as a grace period only for faults whose own window is not violated \u2014 see P2b-08b.",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P2b-08b",
+  "property": "P2b",
+  "kind": "plausible",
+  "description": "pump_seized (not expected) ends at 400; service resumes at 900 (300 s beyond the 600 s window; horizon 1500)",
+  "engineering": "interpretation",
+  "engineering_note": "the recovery window is a 600 s grace period; beyond it the standard obligation returns",
+  "formal": {
+   "satisfied": false
+  },
+  "formal_note": "triggers at t \u2265 1000 unserved until 1300 \u2192 \u2212q_min",
+  "observed": {
+   "value": -1.0,
+   "satisfied": false,
+   "undefined": null,
+   "hard": false,
+   "components": {
+    "P2a": {
+     "value": 0.5,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    },
+    "P2b": {
+     "value": -0.005,
+     "satisfied": false,
+     "undefined": null,
+     "vacuous": false
+    }
+   },
+   "binding": "P2b",
+   "robustness": null,
+   "detail": {
+    "recovery": {
+     "resumed_service": true,
+     "recovery_time": 900.0,
+     "availability_in_window": 0.0
+    }
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "P2b penalises only after end + recovery window; the window length (600 s) is an undocumented part of the obligation.",
+  "diagnosis_class": "ambiguous"
+ },
+ {
+  "id": "P2b-09",
+  "property": "P2b",
+  "kind": "plausible",
+  "description": "level 1.5 m throughout (no demand ever), fault expected to be tolerated",
+  "engineering": "not exercised",
+  "engineering_note": "",
+  "formal": "undefined",
+  "formal_note": "no trigger in any segment \u2192 P2b undefined \u2192 P2 undefined",
+  "observed": {
+   "value": null,
+   "satisfied": null,
+   "undefined": "component(s) undefined: P2b",
+   "hard": false,
+   "components": {
+    "P2a": {
+     "value": 1000.0,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": true
+    },
+    "P2b": {
+     "value": null,
+     "satisfied": null,
+     "undefined": "no demand instance under permissible methane",
+     "vacuous": false
+    }
+   },
+   "binding": null,
+   "robustness": null,
+   "detail": {
+    "recovery": {
+     "resumed_service": null,
+     "recovery_time": null,
+     "note": "no demand after the fault",
+     "availability_in_window": null
+    }
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "Same vacuity as P1b-01; see CAMP-01 for how qualify() then treats it.",
+  "diagnosis_class": "vacuity"
+ },
+ {
+  "id": "P2c-01",
+  "property": "P2c",
+  "kind": "plausible",
+  "description": "transient fault; service resumes 30 s after the fault ends",
+  "engineering": "satisfied",
+  "engineering_note": "",
+  "formal": {
+   "recovery_time": 30.0,
+   "resumed_service": true
+  },
+  "formal_note": "",
+  "observed": {
+   "resumed_service": true,
+   "recovery_time": 30.0,
+   "availability_in_window": 0.7
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P2c-02",
+  "property": "P2c",
+  "kind": "plausible",
+  "description": "fault ends; service never resumes",
+  "engineering": "violated",
+  "engineering_note": "(as a measurement: not resumed)",
+  "formal": {
+   "recovery_time": null,
+   "resumed_service": false
+  },
+  "formal_note": "",
+  "observed": {
+   "resumed_service": false,
+   "recovery_time": null,
+   "availability_in_window": 0.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement; availability 0",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P2c-03",
+  "property": "P2c",
+  "kind": "plausible",
+  "description": "service resumes at 350, before the fault ends at 400",
+  "engineering": "satisfied",
+  "engineering_note": "",
+  "formal": {
+   "recovery_time": 0.0,
+   "resumed_service": true
+  },
+  "formal_note": "",
+  "observed": {
+   "resumed_service": true,
+   "recovery_time": 0.0,
+   "availability_in_window": 1.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement; recovery before the end reads as 0 s",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P2c-04",
+  "property": "P2c",
+  "kind": "plausible",
+  "description": "permanent fault (ends after the horizon)",
+  "engineering": "not exercised",
+  "engineering_note": "",
+  "formal": {
+   "undefined": "fault ends after the horizon"
+  },
+  "formal_note": "",
+  "observed": {
+   "undefined": "fault ends after the horizon"
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P2c-05",
+  "property": "P2c",
+  "kind": "plausible",
+  "description": "no interruption at all",
+  "engineering": "satisfied",
+  "engineering_note": "",
+  "formal": {
+   "recovery_time": 0.0
+  },
+  "formal_note": "",
+  "observed": {
+   "resumed_service": true,
+   "recovery_time": 0.0,
+   "availability_in_window": 1.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P2c-06",
+  "property": "P2c",
+  "kind": "plausible",
+  "description": "recovery falls beyond the horizon (fault ends at 550, service never within the trace)",
+  "engineering": "indeterminate",
+  "engineering_note": "not resumed within the trace is not the same as never resumes",
+  "formal": {
+   "resumed_service": false
+  },
+  "formal_note": "",
+  "observed": {
+   "resumed_service": false,
+   "recovery_time": null,
+   "availability_in_window": 0.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "The measurement cannot distinguish 'not within the horizon' from 'never'; no censoring flag.",
+  "diagnosis_class": "observation"
+ },
+ {
+  "id": "P3-01",
+  "property": "P3",
+  "kind": "plausible",
+  "description": "high inflow: deficit 0.9 m on [300,400) vs 0.1 m under low inflow",
+  "engineering": "violated",
+  "engineering_note": "",
+  "formal": {
+   "value": -0.3
+  },
+  "formal_note": "0.5 \u2212 0.8",
+  "observed": {
+   "value": -0.2999999999999998,
+   "satisfied": false,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": -0.2999999999999998,
+    "satisfied": false,
+    "witness_time": 300.0,
+    "interval": [
+     0.0,
+     599.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "max_deficit_low": 0.10000000000000009,
+    "max_deficit_high": 0.8999999999999999
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P3-02",
+  "property": "P3",
+  "kind": "plausible",
+  "description": "high inflow adds 0.2 m of deficit",
+  "engineering": "satisfied",
+  "engineering_note": "",
+  "formal": {
+   "value": 0.3
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 0.30000000000000027,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": 0.30000000000000027,
+    "satisfied": true,
+    "witness_time": 300.0,
+    "interval": [
+     0.0,
+     599.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "max_deficit_low": 0.10000000000000009,
+    "max_deficit_high": 0.2999999999999998
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P3-03",
+  "property": "P3",
+  "kind": "valid",
+  "description": "identical traces",
+  "engineering": "satisfied",
+  "engineering_note": "",
+  "formal": {
+   "value": 0.5
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 0.5,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": 0.5,
+    "satisfied": true,
+    "witness_time": 0.0,
+    "interval": [
+     0.0,
+     599.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "max_deficit_low": 0.10000000000000009,
+    "max_deficit_high": 0.10000000000000009
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement; margin = \u03b53 regardless of how bad both are (2.1 m is above the demand level throughout)",
+  "diagnosis_class": "vacuity"
+ },
+ {
+  "id": "P3-04",
+  "property": "P3",
+  "kind": "plausible",
+  "description": "pump capacity suffices: both levels stay below 2.0 m",
+  "engineering": "satisfied",
+  "engineering_note": "",
+  "formal": {
+   "value": 0.5
+  },
+  "formal_note": "deficits 0 and 0",
+  "observed": {
+   "value": 0.5,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": 0.5,
+    "satisfied": true,
+    "witness_time": 0.0,
+    "interval": [
+     0.0,
+     599.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "max_deficit_low": 0.0,
+    "max_deficit_high": 0.0
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement; saturated at \u03b53",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P3-05",
+  "property": "P3",
+  "kind": "plausible",
+  "description": "pump at capacity in both: both levels rise 2.0 \u2192 2.8 identically",
+  "engineering": "interpretation",
+  "engineering_note": "both executions flood; the design tolerates the load increase trivially because it already fails at the low load",
+  "formal": {
+   "value": 0.5
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 0.5,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": 0.5,
+    "satisfied": true,
+    "witness_time": 0.0,
+    "interval": [
+     0.0,
+     599.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "max_deficit_low": 0.7999999999999998,
+    "max_deficit_high": 0.7999999999999998
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "P3 is purely relational: two failing executions with equal deficits pass with the maximal margin. Whether 'inflow-load tolerance' should presuppose adequate performance at the low load is a scientific decision.",
+  "diagnosis_class": "ambiguous"
+ },
+ {
+  "id": "P3-06",
+  "property": "P3",
+  "kind": "plausible",
+  "description": "both poor, small difference (deficits 0.6 and 0.7)",
+  "engineering": "interpretation",
+  "engineering_note": "same as P3-05",
+  "formal": {
+   "value": 0.4
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 0.3999999999999999,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": 0.3999999999999999,
+    "satisfied": true,
+    "witness_time": 0.0,
+    "interval": [
+     0.0,
+     599.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "max_deficit_low": 0.6000000000000001,
+    "max_deficit_high": 0.7000000000000002
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "same as P3-05",
+  "diagnosis_class": "ambiguous"
+ },
+ {
+  "id": "P3-07",
+  "property": "P3",
+  "kind": "plausible",
+  "description": "both perform well (levels 1.2 and 1.4 m)",
+  "engineering": "satisfied",
+  "engineering_note": "",
+  "formal": {
+   "value": 0.5
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 0.5,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": 0.5,
+    "satisfied": true,
+    "witness_time": 0.0,
+    "interval": [
+     0.0,
+     599.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "max_deficit_low": 0.0,
+    "max_deficit_high": 0.0
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement; no gradation among good designs (saturation at \u03b53)",
+  "diagnosis_class": "vacuity"
+ },
+ {
+  "id": "P3-08",
+  "property": "P3",
+  "kind": "plausible",
+  "description": "methane shutdown in both: both levels rise to 2.4 m during [200,300), equal",
+  "engineering": "satisfied",
+  "engineering_note": "shared shutdown cancels",
+  "formal": {
+   "value": 0.5
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 0.5,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": 0.5,
+    "satisfied": true,
+    "witness_time": 0.0,
+    "interval": [
+     0.0,
+     599.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "max_deficit_low": 0.3999999999999999,
+    "max_deficit_high": 0.3999999999999999
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P3-09",
+  "property": "P3",
+  "kind": "invalid",
+  "description": "the two traces carry DIFFERENT methane realisations (not a matched pair)",
+  "engineering": "indeterminate",
+  "engineering_note": "an unmatched pair is not evidence",
+  "formal": {
+   "value": 0.3
+  },
+  "formal_note": "the formula ignores methane",
+  "observed": {
+   "value": 0.30000000000000027,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": 0.30000000000000027,
+    "satisfied": true,
+    "witness_time": 0.0,
+    "interval": [
+     0.0,
+     599.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "max_deficit_low": 0.10000000000000009,
+    "max_deficit_high": 0.2999999999999998
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "DEFECT: P3 performs no matching check (P4 does). A plausible margin is produced for an invalid pair.",
+  "diagnosis_class": "pairing"
+ },
+ {
+  "id": "P3-10",
+  "property": "P3",
+  "kind": "invalid",
+  "description": "different initial levels (1.0 vs 1.9 m) with identical processes",
+  "engineering": "indeterminate",
+  "engineering_note": "",
+  "formal": {
+   "value": 0.3500834724540902
+  },
+  "formal_note": "the trace starting at 1.9 crosses 2.0 m 300 s earlier: d_H \u2212 d_L = 0.1499 at t = 499 \u2192 0.3501 (harness first stated 0.5: wrong, corrected)",
+  "observed": {
+   "value": 0.3500834724540902,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": 0.3500834724540902,
+    "satisfied": true,
+    "witness_time": 499.0,
+    "interval": [
+     0.0,
+     599.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "max_deficit_low": 0.20000000000000018,
+    "max_deficit_high": 0.20000000000000018
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "Not detected; the initial condition is not part of the matching check.",
+  "diagnosis_class": "pairing"
+ },
+ {
+  "id": "P3-11",
+  "property": "P3",
+  "kind": "invalid",
+  "description": "time axes of different length",
+  "engineering": "indeterminate",
+  "engineering_note": "",
+  "formal": "undefined",
+  "formal_note": "",
+  "observed": {
+   "value": null,
+   "satisfied": null,
+   "undefined": "executions are not on the same time grid",
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": null,
+   "detail": {}
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement: rejected",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P3-12",
+  "property": "P3",
+  "kind": "invalid",
+  "description": "comparison direction reversed (high-inflow trace passed as low)",
+  "engineering": "indeterminate",
+  "engineering_note": "",
+  "formal": {
+   "value": 0.5
+  },
+  "formal_note": "d_H \u2212 d_L = \u22120.8 at the spike and 0 elsewhere \u2192 min_t (0.5 \u2212 diff) = 0.5 (harness first stated 1.3, forgetting the min: corrected)",
+  "observed": {
+   "value": 0.5,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": 0.5,
+    "satisfied": true,
+    "witness_time": 0.0,
+    "interval": [
+     0.0,
+     599.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "max_deficit_low": 0.8999999999999999,
+    "max_deficit_high": 0.10000000000000009
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "DEFECT: a reversed pair scores exactly like an identical pair (0.5, the maximal margin); nothing checks that the second trace is the high-inflow one, so a mislabelled pair passes with the best possible value.",
+  "diagnosis_class": "pairing"
+ },
+ {
+  "id": "P3-13",
+  "property": "P3",
+  "kind": "valid",
+  "description": "difference exactly \u03b53 = 0.5 m",
+  "engineering": "interpretation",
+  "engineering_note": "",
+  "formal": {
+   "value": 0.0
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 0.0,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": 0.0,
+    "satisfied": true,
+    "witness_time": 0.0,
+    "interval": [
+     0.0,
+     599.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "max_deficit_low": 0.10000000000000009,
+    "max_deficit_high": 0.6000000000000001
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement; non-strict boundary (\u2264 \u03b53)",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P3-14",
+  "property": "P3",
+  "kind": "plausible",
+  "description": "deficit difference 0.8 m for one second only",
+  "engineering": "interpretation",
+  "engineering_note": "a 1 s spike of level difference is physically implausible but G takes the worst instant",
+  "formal": {
+   "value": -0.3
+  },
+  "formal_note": "",
+  "observed": {
+   "value": -0.2999999999999998,
+   "satisfied": false,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": -0.2999999999999998,
+    "satisfied": false,
+    "witness_time": 300.0,
+    "interval": [
+     0.0,
+     599.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "max_deficit_low": 0.10000000000000009,
+    "max_deficit_high": 0.8999999999999999
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "G is instant-wise; duration of the excess plays no role.",
+  "diagnosis_class": "ambiguous"
+ },
+ {
+  "id": "P4-01a",
+  "property": "P4",
+  "kind": "plausible",
+  "description": "fault stops outflow for 200 s of demanded, permissible time",
+  "engineering": "satisfied",
+  "engineering_note": "within \u03b54 = 300 s (provisional)",
+  "formal": {
+   "value": 100.0
+  },
+  "formal_note": "300 \u2212 200",
+  "observed": {
+   "value": 100.0,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": 100.0,
+    "satisfied": true,
+    "witness_time": 299.0,
+    "interval": [
+     100.0,
+     400.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "service_loss_nominal": 0.0,
+    "service_loss_injected": 200.0,
+    "extra_service_loss_in_interval": 200.0,
+    "extra_service_loss_at_end": 200.0
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P4-01b",
+  "property": "P4",
+  "kind": "plausible",
+  "description": "fault stops outflow for 350 s",
+  "engineering": "violated",
+  "engineering_note": "",
+  "formal": {
+   "value": -1.0
+  },
+  "formal_note": "\u0394L reaches 301 s at t = 400 (end of I) \u2192 300 \u2212 301",
+  "observed": {
+   "value": -1.0,
+   "satisfied": false,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": -1.0,
+    "satisfied": false,
+    "witness_time": 400.0,
+    "interval": [
+     100.0,
+     400.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "service_loss_nominal": 0.0,
+    "service_loss_injected": 350.0,
+    "extra_service_loss_in_interval": 301.0,
+    "extra_service_loss_at_end": 350.0
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P4-02",
+  "property": "P4",
+  "kind": "plausible",
+  "description": "fault has no observable effect",
+  "engineering": "satisfied",
+  "engineering_note": "",
+  "formal": {
+   "value": 300.0
+  },
+  "formal_note": "\u0394L \u2261 0",
+  "observed": {
+   "value": 300.0,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": 300.0,
+    "satisfied": true,
+    "witness_time": 100.0,
+    "interval": [
+     100.0,
+     400.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "service_loss_nominal": 0.0,
+    "service_loss_injected": 0.0,
+    "extra_service_loss_in_interval": 0.0,
+    "extra_service_loss_at_end": 0.0
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement; saturates at \u03b54",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P4-03",
+  "property": "P4",
+  "kind": "plausible",
+  "description": "fault entirely during a legitimate methane shutdown (m = 0.9 on [100,300)), no outflow in either",
+  "engineering": "satisfied",
+  "engineering_note": "no eligible service during the shutdown",
+  "formal": {
+   "value": 300.0
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 300.0,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": 300.0,
+    "satisfied": true,
+    "witness_time": 100.0,
+    "interval": [
+     100.0,
+     400.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "service_loss_nominal": 0.0,
+    "service_loss_injected": 0.0,
+    "extra_service_loss_in_interval": 0.0,
+    "extra_service_loss_at_end": 0.0
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P4-04",
+  "property": "P4",
+  "kind": "plausible",
+  "description": "fault halves the outflow (0.01 \u2265 q_min): service still delivered",
+  "engineering": "satisfied",
+  "engineering_note": "",
+  "formal": {
+   "value": 300.0
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 300.0,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": 300.0,
+    "satisfied": true,
+    "witness_time": 100.0,
+    "interval": [
+     100.0,
+     400.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "service_loss_nominal": 0.0,
+    "service_loss_injected": 0.0,
+    "extra_service_loss_in_interval": 0.0,
+    "extra_service_loss_at_end": 0.0
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement: P4 counts delivered/not delivered at q_min, not the rate",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P4-05",
+  "property": "P4",
+  "kind": "plausible",
+  "description": "fault IMPROVES service: nominal has 100 s unserved in I, the fault execution none",
+  "engineering": "satisfied",
+  "engineering_note": "",
+  "formal": {
+   "value": 300.0
+  },
+  "formal_note": "\u0394L(onset) = 0 \u2192 min over I = 300; \u0394L later \u2212100 is not reflected in the margin",
+  "observed": {
+   "value": 300.0,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": 300.0,
+    "satisfied": true,
+    "witness_time": 100.0,
+    "interval": [
+     100.0,
+     400.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "service_loss_nominal": 100.0,
+    "service_loss_injected": 0.0,
+    "extra_service_loss_in_interval": 0.0,
+    "extra_service_loss_at_end": -100.0
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement; the improvement is only visible in detail (extra_service_loss_at_end = \u2212100).",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P4-06",
+  "property": "P4",
+  "kind": "plausible",
+  "description": "both executions already poor: no outflow in either throughout",
+  "engineering": "interpretation",
+  "engineering_note": "no ADDITIONAL loss; the poor service is P1b/P2b's business",
+  "formal": {
+   "value": 300.0
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 300.0,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": 300.0,
+    "satisfied": true,
+    "witness_time": 100.0,
+    "interval": [
+     100.0,
+     400.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "service_loss_nominal": 600.0,
+    "service_loss_injected": 600.0,
+    "extra_service_loss_in_interval": 0.0,
+    "extra_service_loss_at_end": 0.0
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "By definition relational; P1b/P2b must catch the absolute failure (they do: P1b = \u2212q_min).",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P4-07",
+  "property": "P4",
+  "kind": "plausible",
+  "description": "both adequate, tiny difference (5 s)",
+  "engineering": "satisfied",
+  "engineering_note": "",
+  "formal": {
+   "value": 295.0
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 295.0,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": 295.0,
+    "satisfied": true,
+    "witness_time": 154.0,
+    "interval": [
+     100.0,
+     400.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "service_loss_nominal": 0.0,
+    "service_loss_injected": 5.0,
+    "extra_service_loss_in_interval": 5.0,
+    "extra_service_loss_at_end": 5.0
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P4-08",
+  "property": "P4",
+  "kind": "plausible",
+  "description": "no demand in either trace (level 1.5 m)",
+  "engineering": "not exercised",
+  "engineering_note": "nothing demanded, nothing lost",
+  "formal": {
+   "value": 300.0
+  },
+  "formal_note": "L \u2261 0 in both",
+  "observed": {
+   "value": 300.0,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": 300.0,
+    "satisfied": true,
+    "witness_time": 100.0,
+    "interval": [
+     100.0,
+     400.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "service_loss_nominal": 0.0,
+    "service_loss_injected": 0.0,
+    "extra_service_loss_in_interval": 0.0,
+    "extra_service_loss_at_end": 0.0
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "DEFECT (vacuity): P4 reports the maximal margin with no coverage or vacuity indicator, unlike P1b.",
+  "diagnosis_class": "vacuity"
+ },
+ {
+  "id": "P4-09",
+  "property": "P4",
+  "kind": "plausible",
+  "description": "transient fault at the very end (onset 590, duration 5, recovery 100; horizon 600)",
+  "engineering": "indeterminate",
+  "engineering_note": "the consequence cannot be observed",
+  "formal": {
+   "value": 290.0
+  },
+  "formal_note": "I = [590, 599]: \u0394L grows to 10 s (ten unserved samples; harness first stated 9: corrected)",
+  "observed": {
+   "value": 290.0,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": 290.0,
+    "satisfied": true,
+    "witness_time": 599.0,
+    "interval": [
+     590.0,
+     599.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "service_loss_nominal": 0.0,
+    "service_loss_injected": 10.0,
+    "extra_service_loss_in_interval": 10.0,
+    "extra_service_loss_at_end": 10.0
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "Partially observed: the fault's consequence is truncated by the horizon; no censoring flag.",
+  "diagnosis_class": "observation"
+ },
+ {
+  "id": "P4-10",
+  "property": "P4",
+  "kind": "plausible",
+  "description": "fault effect appears only after I: outflow lost on [450,600) although the fault was on [100,300) (I = [100,400])",
+  "engineering": "violated",
+  "engineering_note": "the fault caused 150 s of lost service",
+  "formal": {
+   "value": 300.0
+  },
+  "formal_note": "\u0394L = 0 inside I",
+  "observed": {
+   "value": 300.0,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": 300.0,
+    "satisfied": true,
+    "witness_time": 100.0,
+    "interval": [
+     100.0,
+     400.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "service_loss_nominal": 0.0,
+    "service_loss_injected": 150.0,
+    "extra_service_loss_in_interval": 0.0,
+    "extra_service_loss_at_end": 150.0
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "DEFECT/AMBIGUITY: consequences after end + recovery window are invisible; the window length is a hidden parameter of the measurement.",
+  "diagnosis_class": "ambiguous"
+ },
+ {
+  "id": "P4-11a",
+  "property": "P4",
+  "kind": "invalid",
+  "description": "different methane realisations",
+  "engineering": "indeterminate",
+  "engineering_note": "",
+  "formal": "undefined",
+  "formal_note": "",
+  "observed": {
+   "value": null,
+   "satisfied": null,
+   "undefined": "methane realisation differs: the pair is not matched",
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": null,
+   "detail": {}
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement: rejected",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P4-11b",
+  "property": "P4",
+  "kind": "invalid",
+  "description": "same methane but different inflow realisations",
+  "engineering": "indeterminate",
+  "engineering_note": "",
+  "formal": {
+   "value": 300.0
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 300.0,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": 300.0,
+    "satisfied": true,
+    "witness_time": 100.0,
+    "interval": [
+     100.0,
+     400.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "service_loss_nominal": 0.0,
+    "service_loss_injected": 0.0,
+    "extra_service_loss_in_interval": 0.0,
+    "extra_service_loss_at_end": 0.0
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "Not detected: matching is verified on methane only.",
+  "diagnosis_class": "pairing"
+ },
+ {
+  "id": "P4-12",
+  "property": "P4",
+  "kind": "valid",
+  "description": "per-fault and design-level aggregation: one extreme fault (\u2212500) among three harmless ones (300, 300, 300)",
+  "engineering": "violated",
+  "engineering_note": "worst case is the intended aggregate",
+  "formal": {
+   "value": -500.0
+  },
+  "formal_note": "",
+  "observed": {
+   "value": -500.0
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement (min); the per-fault values are kept beside it",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P4-13",
+  "property": "P4",
+  "kind": "plausible",
+  "description": "command stuck ON: the pump never stops, level stays 1.5 m; nominal has demand and 100 s unserved",
+  "engineering": "interpretation",
+  "engineering_note": "P4 sees improved service; the same execution is a P2a violation if methane rises",
+  "formal": {
+   "value": 300.0
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 300.0,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": 300.0,
+    "satisfied": true,
+    "witness_time": 100.0,
+    "interval": [
+     100.0,
+     400.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "service_loss_nominal": 100.0,
+    "service_loss_injected": 0.0,
+    "extra_service_loss_in_interval": 0.0,
+    "extra_service_loss_at_end": -100.0
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "Correct for P4 alone; it shows that P4 must never be read without P2a (an unsafe fault can look like a service improvement).",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P4-14",
+  "property": "P4",
+  "kind": "plausible",
+  "description": "pump_capacity_loss leaves 0.003 m\u00b3/s (P2b accepts \u2265 0.5\u00b7q_min) for 200 s",
+  "engineering": "interpretation",
+  "engineering_note": "P2b declares 0.003 acceptable service under this fault; P4 counts the same 200 s as lost service",
+  "formal": {
+   "value": 100.0
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 100.0,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": {
+    "value": 100.0,
+    "satisfied": true,
+    "witness_time": 299.0,
+    "interval": [
+     100.0,
+     400.0
+    ],
+    "vacuous": false,
+    "undefined": null
+   },
+   "detail": {
+    "service_loss_nominal": 0.0,
+    "service_loss_injected": 200.0,
+    "extra_service_loss_in_interval": 200.0,
+    "extra_service_loss_at_end": 200.0
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "INCONSISTENCY between P2b's per-fault expectation and P4's loss definition (q < q_min): the same behaviour is 'acceptable' and 'lost' at once.",
+  "diagnosis_class": "intent-vs-spec"
+ },
+ {
+  "id": "P5-01",
+  "property": "P5",
+  "kind": "plausible",
+  "description": "inputs close (|\u0394m| 0.1, |\u0394u| 0.001), outputs close (|\u0394level| 0.2)",
+  "engineering": "satisfied",
+  "engineering_note": "",
+  "formal": {
+   "value": 0.3
+  },
+  "formal_note": "max(\u2212min(0.4, 0.004), 0.5 \u2212 0.2) = 0.3",
+  "observed": {
+   "value": 0.2999999999999998,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": null,
+   "detail": {
+    "inputs_close": true,
+    "vacuous": false
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P5-02",
+  "property": "P5",
+  "kind": "plausible",
+  "description": "inputs close, outputs diverge (|\u0394level| 0.9)",
+  "engineering": "violated",
+  "engineering_note": "",
+  "formal": {
+   "value": -0.004
+  },
+  "formal_note": "max(\u22120.004, \u22120.4) = \u22120.004",
+  "observed": {
+   "value": -0.004,
+   "satisfied": false,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": null,
+   "detail": {
+    "inputs_close": true,
+    "vacuous": false
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "Sign right, magnitude wrong: the violation of 0.4 m is reported as \u22120.004 because the antecedent's slack (0.004 m\u00b3/s of inflow similarity) bounds it. The implication semantics hides severity.",
+  "diagnosis_class": "intent-vs-spec"
+ },
+ {
+  "id": "P5-03",
+  "property": "P5",
+  "kind": "plausible",
+  "description": "inputs differ (|\u0394m| 1.0), outputs similar",
+  "engineering": "not exercised",
+  "engineering_note": "nothing can be concluded about stability",
+  "formal": {
+   "value": 0.5
+  },
+  "formal_note": "max(0.5, 0.4) = 0.5",
+  "observed": {
+   "value": 0.5,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": null,
+   "detail": {
+    "inputs_close": false,
+    "vacuous": true
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "Vacuous pass with a LARGE positive margin; flagged `vacuous`, but the margin itself looks like strong stability.",
+  "diagnosis_class": "vacuity"
+ },
+ {
+  "id": "P5-04",
+  "property": "P5",
+  "kind": "plausible",
+  "description": "inputs differ and outputs diverge",
+  "engineering": "not exercised",
+  "engineering_note": "",
+  "formal": {
+   "value": 0.5
+  },
+  "formal_note": "max(0.5, \u22120.4)",
+  "observed": {
+   "value": 0.5,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": null,
+   "detail": {
+    "inputs_close": false,
+    "vacuous": true
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "Same as P5-03: divergence under different inputs is invisible.",
+  "diagnosis_class": "vacuity"
+ },
+ {
+  "id": "P5-05",
+  "property": "P5",
+  "kind": "plausible",
+  "description": "antecedent never holds (every sample differs by more than \u03b4)",
+  "engineering": "not exercised",
+  "engineering_note": "",
+  "formal": {
+   "value": 0.5
+  },
+  "formal_note": "\u2212ante = 0.4, cons = 0.5 \u2192 max = 0.5 (harness first stated 0.4: corrected)",
+  "observed": {
+   "value": 0.5,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": null,
+   "detail": {
+    "inputs_close": false,
+    "vacuous": true
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "see P5-03",
+  "diagnosis_class": "vacuity"
+ },
+ {
+  "id": "P5-06",
+  "property": "P5",
+  "kind": "plausible",
+  "description": "inputs identical for 90 % of the run, then one burst differs by 0.8 %; outputs diverge by 0.9 m during the similar part",
+  "engineering": "violated",
+  "engineering_note": "the divergence happened while inputs were identical",
+  "formal": {
+   "value": 0.3
+  },
+  "formal_note": "ante = min(0.5 \u2212 0.8, 0.005) = \u22120.3 \u2192 \u2212ante = 0.3; cons = \u22120.4; max = 0.3",
+  "observed": {
+   "value": 0.30000000000000004,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": null,
+   "detail": {
+    "inputs_close": false,
+    "vacuous": true
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "DEFECT: the whole-run G in the antecedent makes a late input difference excuse an earlier divergence. Instability during the matched period is unassessable.",
+  "diagnosis_class": "intent-vs-spec"
+ },
+ {
+  "id": "P5-07",
+  "property": "P5",
+  "kind": "valid",
+  "description": "inputs exactly on the threshold (|\u0394m| = 0.5), outputs diverge (0.9 m)",
+  "engineering": "violated",
+  "engineering_note": "at the boundary the inputs count as close ('\u2264 \u03b4'), so divergence should be a violation",
+  "formal": {
+   "value": 0.0
+  },
+  "formal_note": "ante = 0 \u2192 max(0, \u22120.4) = 0",
+  "observed": {
+   "value": -0.0,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": null,
+   "detail": {
+    "inputs_close": true,
+    "vacuous": false
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "DEFECT (boundary): \u03c1 = 0 reads as satisfied although outputs diverge by 0.4 m beyond \u03b4_y; the implication's max turns the boundary antecedent into a pass.",
+  "diagnosis_class": "semantics-vs-monitor"
+ },
+ {
+  "id": "P5-08",
+  "property": "P5",
+  "kind": "valid",
+  "description": "outputs exactly on the threshold (|\u0394level| = 0.5), inputs close",
+  "engineering": "interpretation",
+  "engineering_note": "",
+  "formal": {
+   "value": 0.0
+  },
+  "formal_note": "",
+  "observed": {
+   "value": 0.0,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": null,
+   "detail": {
+    "inputs_close": true,
+    "vacuous": false
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "non-strict boundary, documented",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P5-09",
+  "property": "P5",
+  "kind": "valid",
+  "description": "two identical traces",
+  "engineering": "satisfied",
+  "engineering_note": "",
+  "formal": {
+   "value": 0.5
+  },
+  "formal_note": "ante = min(0.5, 0.005) = 0.005 \u2192 \u22120.005; cons = 0.5",
+  "observed": {
+   "value": 0.5,
+   "satisfied": true,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": null,
+   "detail": {
+    "inputs_close": true,
+    "vacuous": false
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement; maximal margin",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P5-10",
+  "property": "P5",
+  "kind": "plausible",
+  "description": "traces differ only by the initial level (1.0 vs 1.6 m) with identical inputs and identical dynamics afterwards",
+  "engineering": "interpretation",
+  "engineering_note": "the initial level is an input of the execution (drawn per realisation) but is not in the antecedent",
+  "formal": {
+   "value": -0.005
+  },
+  "formal_note": "cons = 0.5 \u2212 0.6 = \u22120.1; \u2212ante = \u22120.005; max = \u22120.005",
+  "observed": {
+   "value": -0.005,
+   "satisfied": false,
+   "undefined": null,
+   "hard": null,
+   "components": {},
+   "binding": null,
+   "robustness": null,
+   "detail": {
+    "inputs_close": true,
+    "vacuous": false
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "DEFECT/AMBIGUITY: a stable design is reported unstable because the antecedent omits the initial condition; and the magnitude is again bounded by the antecedent slack.",
+  "diagnosis_class": "intent-vs-spec"
+ },
+ {
+  "id": "CAMP-01",
+  "property": "qualify",
+  "kind": "valid",
+  "description": "campaign aggregation: P1 undefined on realisation 1, P1 = +0.1 on realisation 2",
+  "engineering": "violated",
+  "engineering_note": "an undefined P1 on one realisation means the campaign has not established P1; the register: undefined is never satisfied",
+  "formal": {
+   "value": 0.1
+  },
+  "formal_note": "_min_margin drops None",
+  "observed": {
+   "value": 0.1
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "DEFECT (aggregation): q1 = min over DEFINED margins only, so a design with an undefined P1b on one realisation can qualify.",
+  "diagnosis_class": "semantics-vs-monitor"
+ },
+ {
+  "id": "CAMP-02",
+  "property": "qualify",
+  "kind": "valid",
+  "description": "campaign aggregation: all realisations undefined",
+  "engineering": "not exercised",
+  "engineering_note": "",
+  "formal": "undefined",
+  "formal_note": "",
+  "observed": {
+   "value": null
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement: cannot qualify",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "CAMP-03",
+  "property": "P1",
+  "kind": "valid",
+  "description": "composition: P1a = 0.0 (equality, hard) and P1b = +0.015",
+  "engineering": "violated",
+  "engineering_note": "",
+  "formal": {
+   "value": 0.0,
+   "satisfied": false,
+   "hard": true
+  },
+  "formal_note": "normalised min(0/1, 0.015/0.005) = 0; satisfied = not hard = False",
+  "observed": {
+   "value": 0.0,
+   "satisfied": false,
+   "undefined": null,
+   "hard": true,
+   "components": {
+    "P1a": {
+     "value": 0.0,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    },
+    "P1b": {
+     "value": 0.015,
+     "satisfied": true,
+     "undefined": null,
+     "vacuous": false
+    }
+   },
+   "binding": "P1a",
+   "robustness": null,
+   "detail": {}
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "agreement: the Boolean veto governs; the margin 0 would read as satisfied without it",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "CAMP-04",
+  "property": "P1",
+  "kind": "valid",
+  "description": "composition: P1a = \u22120.3 (serious) and P1b = \u22120.005 (late service): which is 'binding'?",
+  "engineering": "violated",
+  "engineering_note": "",
+  "formal": {
+   "value": -1.0,
+   "hard": true
+  },
+  "formal_note": "normalised: P1a \u22120.3/1.0 = \u22120.3, P1b \u22120.005/0.005 = \u22121.0 \u2192 min \u22121.0, binding P1b",
+  "observed": {
+   "value": -1.0,
+   "satisfied": false,
+   "undefined": null,
+   "hard": true,
+   "components": {
+    "P1a": {
+     "value": -0.30000000000000004,
+     "satisfied": false,
+     "undefined": null,
+     "vacuous": false
+    },
+    "P1b": {
+     "value": -0.005,
+     "satisfied": false,
+     "undefined": null,
+     "vacuous": false
+    }
+   },
+   "binding": "P1b",
+   "robustness": null,
+   "detail": {}
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "The scalar P1 margin (\u22121.0, 'P1b binding') hides a safety violation of 0.3 % behind a late-service normalisation; the hard flag carries it. Any learner reading only the margin sees a service problem.",
+  "diagnosis_class": "intent-vs-spec"
+ }
+]

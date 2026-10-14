@@ -3,7 +3,9 @@ method), the fixed qualification campaign on each, characterisation of the
 qualified ones, and repeated qualification on further realisations.
 
     PYTHONPATH=src:../FIBlock-Py/src python3 examples/design_space_calibration.py --space original --n 300 --out test_runs/calibration
-    ... --space calibrated_v1 ...
+
+NOTE (14 Oct 2026): every result produced by this script before the requirements are
+revised was discarded; do not run it until P1–P5 are settled and re-verified.
 
 Writes <out>/<space>/designs.jsonl, one line per design (resumable: designs already
 present are skipped), and <out>/<space>/manifest.json. Per design: decisions,
