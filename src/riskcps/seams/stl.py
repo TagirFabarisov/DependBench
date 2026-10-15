@@ -91,23 +91,56 @@ def eventually(r: np.ndarray, dt: float, a: float = 0.0, b: float = 0.0) -> np.n
 
 
 # ------------------------------------------------------------------ results with provenance
+# Outcome statuses. They separate what a non-negative or missing value cannot:
+#   satisfied      the obligation held on the evidence (graded margin, or vacuously: the
+#                  condition that triggers it never arose and the formula is true by that)
+#   violated       the obligation failed (margin negative, or the Boolean authority says so)
+#   not_exercised  the obligation was never triggered: nothing is established either way
+#   pending        triggered, but the outcome cannot yet be observed (censored at the horizon)
+#   undefined      the evidence is missing or invalid (unmatched pair, empty interval)
+STATUSES = ("satisfied", "violated", "not_exercised", "pending", "undefined")
+
+
 @dataclass
 class Robustness:
     """The value of a (possibly relational) formula on one execution or one pair,
-    with the time at which the minimum was observed and what was covered."""
-    value: Optional[float]                  # None = undefined
+    with the time at which the minimum was observed, what was covered, and an
+    explicit status. ``verdict`` is an optional Boolean authority (a hard
+    condition evaluated exactly) that overrides the sign of ``value``; without it
+    the verdict is ``value >= 0``. A ``value`` of ``None`` never stands in for a
+    number: it comes with a status saying why there is no graded margin."""
+    value: Optional[float]                  # None = no graded margin (see status)
     witness_time: Optional[float] = None    # time of the minimum of the robustness signal
     interval: Optional[Sequence[float]] = None   # [t0, t1] over which the outer G/F was taken
     coverage: Dict[str, Any] = field(default_factory=dict)   # e.g. number of trigger instants, so vacuity is visible
-    vacuous: bool = False                   # the antecedent never held: value is the cap
+    vacuous: bool = False                   # the antecedent never held
     undefined: Optional[str] = None         # reason when value is None
+    verdict: Optional[bool] = None          # Boolean authority (e.g. a hard condition); None = from the sign of value
+    status: Optional[str] = None            # one of STATUSES; derived when None
+
+    def __post_init__(self):
+        if self.status is None:
+            if self.verdict is not None:
+                self.status = "satisfied" if self.verdict else "violated"
+            elif self.value is None:
+                self.status = "undefined"
+            else:
+                self.status = "satisfied" if self.value >= 0 else "violated"
+        if self.status not in STATUSES:
+            raise ValueError(f"unknown status {self.status!r}")
 
     @property
     def satisfied(self) -> Optional[bool]:
-        return None if self.value is None else bool(self.value >= 0)
+        """True / False for a decided obligation; None when nothing is established
+        (not exercised, pending, undefined)."""
+        if self.status == "satisfied":
+            return True
+        if self.status == "violated":
+            return False
+        return None
 
     def to_dict(self) -> Dict[str, Any]:
-        return {"value": self.value, "satisfied": self.satisfied, "witness_time": self.witness_time,
+        return {"value": self.value, "satisfied": self.satisfied, "status": self.status, "witness_time": self.witness_time,
                 "interval": list(self.interval) if self.interval is not None else None,
                 "coverage": self.coverage, "vacuous": self.vacuous, "undefined": self.undefined}
 
@@ -129,13 +162,26 @@ def minimum_over(signal: np.ndarray, t: np.ndarray, interval: Optional[Sequence[
 
 
 def forall(results: Sequence[Robustness]) -> Robustness:
-    """ρ(∀π. φ) over a finite collection: the minimum; undefined when the collection
-    is empty or every member is undefined (never 'satisfied' by absence)."""
+    """ρ(∀π. φ) over a finite collection: the minimum over the members with a graded
+    margin. The statuses of all members are counted, so a member without a margin
+    is never dropped silently: a violated member makes the collection violated
+    even when its value is None; an undefined member makes it undefined; with only
+    not-exercised members the collection is not exercised. Empty: undefined."""
+    counts = {st: sum(1 for r in results if r.status == st) for st in STATUSES}
     defined = [r for r in results if r.value is not None]
-    if not defined:
-        return Robustness(None, undefined="no eligible member" if not results else "every member undefined",
-                          coverage={"members": len(results), "defined": 0})
-    worst = min(defined, key=lambda r: r.value)
-    return Robustness(worst.value, worst.witness_time, worst.interval,
-                      {"members": len(results), "defined": len(defined), "witness": worst.coverage},
-                      vacuous=all(r.vacuous for r in defined))
+    cov = {"members": len(results), "defined": len(defined), "statuses": counts}
+    if not results:
+        return Robustness(None, undefined="no eligible member", coverage=cov)
+    worst = min(defined, key=lambda r: r.value) if defined else None
+    value, wt, iv = (worst.value, worst.witness_time, worst.interval) if worst else (None, None, None)
+    if worst is not None:
+        cov["witness"] = worst.coverage
+    if counts["violated"]:
+        return Robustness(value, wt, iv, cov, status="violated", undefined=None if worst else "violated member without a graded margin")
+    if counts["undefined"]:
+        return Robustness(value, wt, iv, cov, status="undefined", undefined="member(s) undefined")
+    if counts["pending"] and not counts["satisfied"]:
+        return Robustness(value, wt, iv, cov, status="pending", undefined=None if worst else "every member pending")
+    if counts["satisfied"] == 0:
+        return Robustness(None, undefined="no member exercised the obligation", coverage=cov, status="not_exercised")
+    return Robustness(value, wt, iv, cov, status="satisfied", vacuous=all(r.vacuous for r in defined) if defined else True)

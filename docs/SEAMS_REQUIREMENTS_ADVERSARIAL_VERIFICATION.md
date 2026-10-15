@@ -1,5 +1,15 @@
 # Adversarial verification of the engineering requirements P1–P5
 
+> **Status note, 15 October 2026.** This is the first-edition diagnostic (14 October) and is kept
+> unchanged as the record of the defects. The monitors, the campaign aggregation and the
+> harness were corrected on 15 October; the current specification is
+> `docs/SEAMS_REQUIREMENTS_SPECIFICATION.md` and the current verification results are in
+> `verification/results/` (126 scenarios; the 100 scenarios below are retained with revised
+> expectations where the specification changed). One correction to this text: scenario
+> P2b-08b's description "service resumes at 900" used the elapsed recovery time as an
+> absolute time; the signal resumes at t = 1300, 900 s after the fault end at 400.
+
+
 **Date:** 14 October 2026. **Status:** findings for review; no property, threshold, monitor
 or qualification rule was changed. Proposals are labelled as such and not implemented.
 

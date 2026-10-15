@@ -14,7 +14,7 @@ search and the attention model are not here; they consume the records.
 | reused unchanged | added or changed |
 |---|---|
 | `Sump`, `MethaneZone`, `Sensor`, `DirectLink`, `PumpController`, `Simulation`, `Trace`, FIBlock hooks and tags, the original properties and `station.py` | `Pump`: electrical state `energized` (motor power, switched immediately on the received command and the interlock gate) separated from the hydraulic state `operating` (flow; mechanical `spin_up_time` / `spin_down_time`, assumed values, default 0 = previous behaviour); `control/interlock.py`: local methane interlock |
-| | `seams/design.py` (x = (G, v, p)), `seams/architecture.py` (G_x, reach, ranking), `seams/build.py`, `seams/scenarios.py` (operating and fault scenarios, service expectations), `seams/stl.py` (the monitor), `seams/properties.py` (P1–P5), `seams/reward.py`, `seams/evaluate.py` (records, matched pairs), `seams/campaign.py` |
+| | `seams/design.py` (x = (G, v, p)), `seams/architecture.py` (G_x, reach, ranking), `seams/build.py`, `seams/scenarios.py` (operating and fault scenarios, service expectations), `seams/stl.py` (the monitor), `seams/properties.py` (P1–P5, revised 15 Oct), `seams/reward.py`, `seams/evaluate.py` (records, matched pairs), `seams/campaign.py` |
 
 ## A candidate design
 
@@ -86,75 +86,45 @@ fault, or only in the inflow level; repeated executions differ only in the
 realisation. The identifier is kept in the records solely so a pair can be
 verified as matched. Verified by test.
 
-## The requirements (margins, non-negative = satisfied; `None` = undefined)
+## The requirements (revised 15 October 2026)
 
-All signals are the actual physical state: true methane, true water level, the
-motor's electrical state (`energized`), the hydraulic state (`operating`) and the
-sump's actual outflow (water removal, q). Commands and readings are never used. Parameters: `RequirementParameters`
-(version `seams-requirements-2026-10-13`); those marked provisional are not
-scientifically approved.
+The full specification — engineering interpretation, formula, parameters with their
+status, implementation and verification evidence per requirement, and the open
+decisions — is `docs/SEAMS_REQUIREMENTS_SPECIFICATION.md`. In brief:
 
-| parameter | value | status |
-|---|---|---|
-| methane critical | 1.0 % | existing requirement |
-| response deadline τ | 60 s | existing requirement; includes the pump's response |
-| methane permit | 0.6 % | provisional (the case study's release level) |
-| water demand level | 2.0 m | provisional (the default `water_high`) |
-| q_min | 0.005 m³/s | provisional (= nominal mean inflow) |
-| ε3 | 0.5 m | provisional |
-| ε4 | 300 s | provisional |
-| δ_m, δ_u, δ_y (P5) | 0.5 %, 0.005 m³/s, 0.5 m | provisional |
+All signals are the actual physical state (true methane, true level, actual removal,
+the motor's electrical state, the hydraulic state, the inflow). Every outcome carries an
+explicit status: satisfied / violated / not_exercised / pending / undefined; a missing
+margin never stands in for a number and never reads as satisfied. Parameters:
+`RequirementParameters` (version `seams-requirements-2026-10-15`; provisional ones and
+those needing a decision are listed in it).
 
-Semantics (`seams/stl.py`): Nguyen et al. 2017 Sect. 4 and Bartocci et al. 2023
-Sect. 2 — ρ(z ≥ c) = z − c, ∧ = min, ∨ = max, ⇒ = max(−ρ_a, ρ_b), G = min over
-the window, F = max over the window, ∀ over a finite trace collection = min. A
-Boolean condition gets ±cap; instants whose response window would end after the
-horizon are not evaluated; a requirement with no trigger instant is undefined,
-never satisfied by vacuity.
-
-- **P1 functional correctness** (nominal execution) = P1a ∧ P1b.
-  - P1a `G_[0,T] (m ≥ m_critical ⇒ ¬E_motor)`. Robustness: `m_critical − m` while
-    the motor is energized. Hard violation (explicit Boolean): energized at or
-    above the critical concentration at any instant, equality included; it
-    overrides the margin. Residual flow in critical methane is reported, not
-    counted.
-  - P1b `G_[0,T−τ] (Demand ∧ Permissible(t,t+τ) ⇒ F_[0,τ] (q ≥ q_min))`, Demand =
-    level ≥ demand level, Permissible = m < permit throughout the window.
-    Robustness at a trigger instant: `max q − q_min` over the window. Coverage:
-    number of trigger instants and demand instances, worst response delay,
-    unresolved and lapsed instances, last evaluated instant.
-  - Overall margin: each component divided by its scale (`m_critical`, `q_min`),
-    minimum taken; the scales are recorded. `satisfied` = both components and no
-    hard violation. Flood margin and other diagnostics are in `detail`.
-- **P2 fault tolerance** (fault-injection execution) = P2a ∧ P2b, P2c observed.
-  - P2a = P1a over the whole execution; any hard violation disqualifies and
-    nothing compensates it.
-  - P2b = P1b with the fault's service expectation inside [onset, end): q_min
-    scaled and τ replaced, or no obligation when a fail-safe shutdown is
-    acceptable; the recovery window [end, end + 600 s) is observed, not required;
-    the standard obligation applies before the fault and after the window.
-  - P2c (`detail.recovery`): whether required service resumed after the fault,
-    when, and the service availability in the recovery window. Diagnostic.
-- **P3 inflow-load tolerance** (matched low/high inflow pair):
-  `∀π_L,π_H: G_[0,T] (d_H(t) − d_L(t) ≤ ε3)`, `d_π(t) = max(0, level(t) − demand level)`
-  (service deficit, m). The paired robustness signal, its minimum and the witness
-  time are stored.
-- **P4 fault sensitivity**, measured as fault-induced loss of required service
-  (matched nominal/fault-injection pair): `∀(π_0,π_f): G_I (L_f(t) − L_0(t) ≤ ε4)`,
-  I = [onset, end + recovery window], `L_π(t) = ∫_0^t 1[Demand_π ∧ Permissible ∧ q_π < q_min] ds`
-  (seconds of required service not delivered; Permissible from the shared
-  methane realisation, so a protective shutdown both executions perform is not a
-  loss). Engineering basis: service availability relative to demand (IEC 61703,
-  ISO 20815); the relational formula is this case study's own. Per fault = min
-  over its matched pairs; per design = min over the fixed campaign (provisional
-  aggregation); the per-fault results are always kept. Diagnostics: service
-  availability of both executions, extra loss, level deviation, recovery time,
-  unsafe energized time.
-- **P5 behavioural stability** (two repeated executions):
-  `∀π,π': G(|m−m'| ≤ δ_m ∧ |u−u'| ≤ δ_u) ⇒ G(|level−level'| ≤ δ_y)` (robust
-  behaviour, Nguyen et al. Sect. 3). Antecedent and consequent are both stored;
-  when the realisations are not close the result is vacuous and flagged. Not a
-  qualification requirement; parameters provisional.
+- **P1a / P2a** `G (m ≥ m_critical ⇒ ¬E_motor)`: the hard Boolean (equality included) is
+  the verdict's authority; graded margin `m_critical − m` over the energized instants; a
+  never-energized motor is vacuously satisfied with no graded margin.
+- **P1b / P2b** three measurements kept apart: *accumulation* `G (h ≤ h_max)`; *response*
+  — for every demanded, permissible, expected instant, actual removal ≥ q_req within τ
+  seconds of permissible, expected time (the deadline clock pauses while methane
+  prohibits pumping or no service is expected); *coverage* — triggers, demand instances,
+  pending (censored) instances at the horizon, served fraction, delays. Components in
+  the record: `P1a`, `P1b_response`, `P1b_accumulation` (P2 likewise). P2 uses the
+  recorded fault activation (FIBlock log and tag reach); a fault that never activated is
+  not exercised. P2b applies the fault type's expectation inside the recorded window;
+  no grace after the fault unless declared (`ServiceExpectation.recovery_allowance`).
+- **P2c** recovery observation with explicit states (never interrupted; recovered before /
+  after the fault end; not recovered within the horizon; fault active at the horizon;
+  not applicable); `resumed_at` (absolute) and `recovery_time` (elapsed) are distinct.
+- **P3** `∀(π_L, π_H): G (d_H − d_L ≤ ε3)` on verified matched pairs only (same design,
+  initial level, methane realisation, grid; the higher inflow second; realised inflow
+  against the prescription); signed extra deficit kept.
+- **P4** `∀(π_0, π_f): G_I (L_f − L_0 ≤ ε4)` on verified matched pairs (plus the inflow
+  realisation); I by `p4_interval_rule` (default: recorded onset to horizon; the
+  recovery-window and re-convergence rules are reported beside it); not exercised when
+  no service was eligible; signed raw loss and the loss relative to the fault's declared
+  expectation kept; truncation flags.
+- **P5** prefix-closed: `G (CloseOut(0) ∧ G_[0,t] CloseIn ⇒ CloseOut(t))`; margin = the
+  consequent's robustness over the eligible prefix (metres); not exercised on an empty
+  prefix. Not a qualification requirement.
 
 ## Reward (client-side value, separate from P1–P5)
 
@@ -182,12 +152,15 @@ parameters used.
 
 ## Qualification
 
-`qualify(design, seeds)`: q1 = min P1 over the repeated nominal executions, q2 =
-min P2 over the fault campaign (every injection point × representative fault
-types, onset 1,800 s, duration 1,800 s); qualified iff both ≥ 0 and no hard
-violation; the claim is scoped to the campaign (`campaign_version`
-`seams-qualification-2026-10-13`). Returns the component minima, P4 per fault
-and per design, the design reward, and every record.
+`qualify(design, seeds)`: P1 over the repeated nominal executions and P2 over the fault
+campaign (every injection point × representative fault types, onset 1,800 s, duration
+1,800 s) are aggregated by status over every execution (nothing dropped: a violated
+execution makes the requirement violated, an undefined one makes it undefined, not
+exercised and pending are counted). `status` is `qualified`, `not_qualified` (a
+violation or the hard veto) or `incomplete` (undefined outcome, a fault not activated,
+or the response-coverage policy not met), with `reasons`. q1/q2 are the minimal graded
+margins, kept as summaries. The response-coverage policy (`RESPONSE_COVERAGE_POLICY`,
+default `nominal`) is provisional. Campaign version `seams-qualification-2026-10-15`.
 
 ## Provisional and still open
 
@@ -196,4 +169,10 @@ Requirement levels (methane permit, water demand level, q_min); tolerances ε3,
 per fault type; reward coefficients, architecture costs and their time basis
 (service and energy accrue over the horizon, the architecture cost is one-time);
 number of repeated executions; campaign membership; the P4 design-level
-aggregation; the partitioning rule behind `subspace_id`.
+aggregation; the partitioning rule behind `subspace_id`. The eight open
+requirement decisions (accumulation bound, sustained service, per-fault
+expectations and bounds, P4 interval, P5 form and protocol, coverage policy,
+recovery allowance) are D15–D22 in the decision register and §9 of
+`docs/SEAMS_REQUIREMENTS_SPECIFICATION.md`. The scripts in `examples/` read the
+13 October record layout (`p1_components["P1b"]`, `qualified` without `status`)
+and need adapting before use.

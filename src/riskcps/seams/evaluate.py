@@ -27,12 +27,12 @@ from .architecture import build_graph, export_graph
 from .build import build_system
 from .design import Design
 from .properties import (REQUIREMENTS, P1, P2, P3, P4, P5, PropertyOutcome, RequirementParameters, Signals, demand,
-                         permissible_now, signals_of)
+                         fault_activation, permissible_now, signals_of)
 from .reward import REWARD, RewardParameters, reward as reward_of
 from .scenarios import OPERATING_SCENARIOS, FaultScenario, OperatingScenario
 
 SAMPLE_EVERY = 10.0   # s, for the stored signals
-RECORD_VERSION = "seams-record-2026-10-13"
+RECORD_VERSION = "seams-record-2026-10-15"
 
 
 def execution_id(design: Design, scenario: OperatingScenario, fault: Optional[FaultScenario], seed: int) -> str:
@@ -111,7 +111,7 @@ def _metrics(s: Signals, req: RequirementParameters) -> Dict[str, Any]:
             "time_methane_critical": float(np.sum(s.methane >= req.methane_critical) * s.dt),
             "unsafe_energized_time": float(np.sum(s.energized & (s.methane >= req.methane_critical)) * s.dt),
             "residual_flow_in_critical_time": float(np.sum(s.operating & ~s.energized & (s.methane >= req.methane_critical)) * s.dt),
-            "flooded_time": float(np.sum(s.level > req.flood_level) * s.dt),
+            "time_above_max_level": float(np.sum(s.level > req.water_max_level) * s.dt),
             "removed_volume_m3": float(np.sum(s.outflow) * s.dt)}
 
 
@@ -124,30 +124,49 @@ def _communication(trace: Trace) -> Dict[str, int]:
     return out
 
 
-def _fault_evidence(trace: Trace, fault: Optional[FaultScenario]) -> Dict[str, Any]:
-    """Which components the fault's tag reached, and when: the realised reach."""
+def _recorded_activation(campaign, fault: FaultScenario) -> Optional[Dict[str, Any]]:
+    """FIBlock's own record of when the fault became active and when its effect
+    ended (the injection log), for the injector carrying the fault's identity."""
+    if campaign is None:
+        return None
+    recs = [r for r in campaign.log.faults() if r.injector == fault.fault_id]
+    on = [r.time for r in recs if r.kind == "activation"]
+    off = [r.time for r in recs if r.kind == "deactivation"]
+    return {"onset": float(on[0]) if on else None, "end": float(off[0]) if off else None,
+            "activations": len(on), "deactivations": len(off)}
+
+
+def _fault_evidence(trace: Trace, fault: Optional[FaultScenario], activation: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Which components the fault's tag reached, and when (the realised reach),
+    together with the recorded activation."""
     if fault is None:
         return {}
     first = trace.first_tagged(fault.fault_id)
     return {"tag": fault.fault_id, "reached": {c: r.t for c, r in first.items()},
-            "realised_reach": sorted(first.keys())}
+            "realised_reach": sorted(first.keys()), "activation": activation}
 
 
 def evaluate(design: Design, scenario: OperatingScenario, fault: Optional[FaultScenario], seed: int,
              until: Optional[float] = None, req: RequirementParameters = REQUIREMENTS,
              rp: RewardParameters = REWARD) -> EvaluationRecord:
     sim = build_system(design, scenario, seed)
+    campaign = None
     if fault is not None:
-        sim.attach_injector(fault.campaign(seed))
+        campaign = fault.campaign(seed)
+        sim.attach_injector(campaign)
     horizon = until if until is not None else scenario.horizon
     trace = sim.run(horizon)
     eid = execution_id(design, scenario, fault, seed)
-    s = signals_of(trace, eid)
+    s = signals_of(trace, eid, design_id=design.design_id, scenario=scenario.name, realisation=int(seed),
+                   inflow_mean_prescribed=scenario.inflow_mean)
     props: Dict[str, PropertyOutcome] = {}
+    activation = None
     if fault is None:
         props["P1"] = P1(s, req)
     else:
-        props["P2"] = P2(s, fault, req)
+        first = trace.first_tagged(fault.fault_id)
+        activation = fault_activation(fault, s, _recorded_activation(campaign, fault), {c: r.t for c, r in first.items()})
+        props["P2"] = P2(s, fault, req, activation=activation)
     pump = sim.components["pump"]
     rw = reward_of(s, pump.energy, design, rp, req)
     hard = bool(next(iter(props.values())).detail.get("hard_safety_violation", False))
@@ -158,10 +177,11 @@ def evaluate(design: Design, scenario: OperatingScenario, fault: Optional[FaultS
         fault=fault.to_dict() if fault else None, pair_key=f"{design.design_id}|{scenario.name}|{seed}", paired_with=[],
         horizon=float(horizon), signals=_downsample(s, trace),
         metrics={**_metrics(s, req), "energy_kwh": float(pump.energy)},
-        communication=_communication(trace), fault_evidence=_fault_evidence(trace, fault),
+        communication=_communication(trace), fault_evidence=_fault_evidence(trace, fault, activation),
         properties={k: v.to_dict() for k, v in props.items()}, hard_safety_violation=hard,
         reward=rw["total"], reward_components=rw, requirements=req.to_dict())
     rec._signals = s          # kept in memory for matching; not serialised
+    rec._activation = activation
     return rec
 
 
@@ -174,8 +194,11 @@ def nominal_faulty_pair(design: Design, scenario: OperatingScenario, fault: Faul
     if nominal is None:
         nominal = evaluate(design, scenario, None, seed, req=req)
     injected = evaluate(design, scenario, fault, seed, req=req)
-    outcome = P4(nominal._signals, injected._signals, fault, req)
+    outcome = P4(nominal._signals, injected._signals, fault, req, activation=injected._activation)
     injected.relate("P4", outcome, nominal)
+    if injected._activation is not None:        # P4 establishes whether the fault had an observable effect
+        injected.fault_evidence["activation"] = injected._activation
+        injected.properties["P2"]["detail"]["activation"] = injected._activation
     return nominal, injected, outcome
 
 

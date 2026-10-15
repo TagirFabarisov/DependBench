@@ -12,7 +12,7 @@ from riskcps.seams import (FAULT_CATALOGUE, OPERATING_SCENARIOS, RECORD_VERSION,
                            build_graph, build_system, default_design, evaluate, exploration_fault_plan, fault_locations,
                            fault_scenario, nominal_faulty_pair, qualification_campaign, qualify, rank_fault_locations,
                            reach, stability_pair, workload_pair)
-from riskcps.seams.properties import P4
+from riskcps.seams.properties import P3, P4
 from riskcps.station import StationConfig, run_station
 
 NOMINAL = OPERATING_SCENARIOS["nominal"]
@@ -126,7 +126,10 @@ def test_safety_is_judged_on_the_motor_electrical_state_in_the_simulator():
     assert alt_f.properties["P2"]["detail"]["components"]["P2a"]["value"] > base_f.properties["P2"]["detail"]["components"]["P2a"]["value"]
     # P2a, P2b and the recovery observation are reported separately
     d = base_f.properties["P2"]["detail"]
-    assert {"P2a", "P2b"} == set(d["components"]) and "recovery" in d and "service_expectation" in d
+    assert {"P2a", "P2b_response", "P2b_accumulation"} == set(d["components"]) and "recovery" in d and "service_expectation" in d
+    assert d["activation"]["recorded"] == {"onset": 1800.0, "end": 5400.0, "activations": 1, "deactivations": 1} and d["activation"]["activated"]
+    assert d["recovery"]["state"] in ("never_interrupted", "recovered_before_fault_end", "recovered_after_fault_end",
+                                      "not_recovered_within_horizon", "fault_active_at_horizon", "not_applicable_no_demand")
     # the baseline nominal execution: de-energized before the critical boundary, residual flow reported, no violation
     nominal = evaluate(BASE, NOMINAL, None, seed=1)
     c = nominal.properties["P1"]["detail"]["components"]["P1a"]["coverage"]
@@ -138,13 +141,16 @@ def test_relational_properties_are_defined_on_eligible_pairs_only():
     lo, hi, p3 = workload_pair(BASE, OPERATING_SCENARIOS["low_demand"], OPERATING_SCENARIOS["high_demand"], seed=1)
     assert p3.margin is not None and p3.detail["max_deficit_high"] >= p3.detail["max_deficit_low"]
     assert p3.detail["robustness"]["witness_time"] is not None and "s1" in p3.detail["signal"]
+    assert p3.detail["matching"]["verified"] and p3.detail["matching"]["unverified"] == [] and p3.detail["matching"]["inflow_increase_realised"] > 1
+    assert lo._signals.initial_level == hi._signals.initial_level and lo._signals.design_id == BASE.design_id
+    assert P3(hi._signals, lo._signals).status == "undefined"                       # reversed direction is rejected
     assert hi.properties["P3"]["detail"]["traces"] == [lo.execution_id, hi.execution_id]
     a, b, p5 = stability_pair(BASE, NOMINAL, 1, 2)
-    assert p5.margin is not None and a.seed != b.seed and "antecedent" in p5.detail and "consequent" in p5.detail
+    assert a.seed != b.seed and p5.status in ("satisfied", "violated", "not_exercised") and "eligible_fraction" in p5.detail["coverage"]
     s_a = a._signals
     late = fault_scenario("pump.capacity", "pump_seized", 1e6, 1, recovery_window=0)
     outside = P4(s_a, s_a, late)
-    assert outside.margin is None and outside.satisfied is None
+    assert outside.margin is None and outside.satisfied is None and outside.status == "not_exercised"
 
 
 def test_reward_is_separate_from_the_requirements():
@@ -185,10 +191,14 @@ def test_campaigns():
     plan = exploration_fault_plan(ALT, budget=3, reserve_random=1, seed=0)
     assert len(plan) == 3 and plan[0].point == "link.sensors->controller"
     result = qualify(BASE, seeds=[1])
-    assert set(result) >= {"campaign_version", "q1", "q2", "hard_safety_violation", "qualified", "p1_components",
-                           "p2_components", "p4_per_fault", "p4_design", "reward", "campaign", "requirements", "records"}
+    assert set(result) >= {"campaign_version", "q1", "q2", "p1", "p2", "hard_safety_violation", "qualified", "status", "reasons", "coverage",
+                           "p1_components", "p2_components", "p4_per_fault", "p4_design", "reward", "campaign", "requirements", "records"}
     assert len(result["records"]) == 1 + len(qualification_campaign(BASE))
-    assert result["qualified"] == (result["q1"] >= 0 and result["q2"] >= 0 and not result["hard_safety_violation"])
+    assert result["qualified"] == (result["status"] == "qualified") and (result["qualified"] == (not result["reasons"]))
+    assert result["qualified"] == (result["p1"]["status"] == "satisfied" and result["p2"]["status"] == "satisfied"
+                                   and not result["hard_safety_violation"] and result["coverage"]["nominal_exercising_response"] >= 1)
+    assert sum(result["p2"]["statuses"].values()) == len(qualification_campaign(BASE))
+    assert all(v["executions"] == 1 for v in result["p1_components"].values())
     assert set(result["p4_per_fault"]) == {f.fault_id for f in qualification_campaign(BASE)}
     assert result["p4_design"]["value"] == min(v["value"] for v in result["p4_per_fault"].values())
     assert set(result["reward"]) == {"service_value", "operation_cost", "architecture_cost", "total"}

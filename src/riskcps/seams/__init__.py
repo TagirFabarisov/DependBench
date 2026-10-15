@@ -12,7 +12,8 @@ from .build import build_system
 from .scenarios import (OperatingScenario, FaultScenario, ServiceExpectation, OPERATING_SCENARIOS, FAULT_CATALOGUE,
                         fault_scenario)
 from .properties import (P1, P2, P3, P4, P5, PropertyOutcome, RequirementParameters, REQUIREMENTS, Signals,
-                         signals_of, methane_safety, dewatering_service, ServiceSegment)
+                         signals_of, methane_safety, dewatering_service, response_obligation, accumulation_bound,
+                         fault_activation, recovery_observation, ServiceSegment)
 from .reward import RewardParameters, REWARD, reward, architecture_cost, service_value, operation_cost
 from .evaluate import EvaluationRecord, RECORD_VERSION, evaluate, execution_id, nominal_faulty_pair, workload_pair, stability_pair
 from .campaign import CAMPAIGN_VERSION, qualification_campaign, exploration_fault_plan, qualify

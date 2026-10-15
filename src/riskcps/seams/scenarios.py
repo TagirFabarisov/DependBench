@@ -45,14 +45,25 @@ OPERATING_SCENARIOS: Dict[str, OperatingScenario] = {
 
 @dataclass(frozen=True)
 class ServiceExpectation:
-    """P2b's obligation while a fault is active (PROVISIONAL values, set per fault type)."""
+    """P2b's obligation while a fault is active (PROVISIONAL values, set per fault type).
+
+    ``recovery_allowance``: seconds after the fault ends during which no response
+    obligation applies (the standard obligation, with its own deadline τ, resumes
+    afterwards). ``None`` = no allowance beyond τ. The former implicit 600 s grace
+    period was never approved; it is reported as an alternative verdict, not
+    applied (DECISION NEEDED). ``accumulation_bound_applies``: whether the water
+    accumulation bound holds while the fault is active (DECISION NEEDED per fault
+    category; default: it does, flooding is physical harm whatever its cause)."""
     expected: bool                   # continued dewatering expected; False = a fail-safe shutdown is acceptable
     min_rate_fraction: float = 1.0   # fraction of the requirement's q_min still required
     interruption_bound: float = 60.0  # s: response bound replacing τ while the fault is active
+    recovery_allowance: Optional[float] = None   # s after the fault end without response obligation (None = none)
+    accumulation_bound_applies: bool = True
 
     def to_dict(self) -> Dict[str, Any]:
         return {"expected": self.expected, "min_rate_fraction": self.min_rate_fraction,
-                "interruption_bound": self.interruption_bound, "provisional": True}
+                "interruption_bound": self.interruption_bound, "recovery_allowance": self.recovery_allowance,
+                "accumulation_bound_applies": self.accumulation_bound_applies, "provisional": True}
 
 
 @dataclass(frozen=True)
@@ -64,7 +75,8 @@ class FaultScenario:
     duration: float               # s: the fault effect (ConstantTime)
     fault_value: Optional[float] = None   # the fault type's value; None = the catalogue default
     service: ServiceExpectation = ServiceExpectation(True)
-    recovery_window: float = 600.0  # s after the fault ends in which recovery is observed (P2c) and consequences attributed (P4)
+    recovery_window: float = 600.0  # s after the fault ends: the P2c observation window and P4's "window" interval rule
+                                    # (not a P2b grace period; see ServiceExpectation.recovery_allowance)
 
     @property
     def end(self) -> float:
