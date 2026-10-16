@@ -8851,24 +8851,144 @@
   "id": "CAMP-06",
   "property": "qualify",
   "kind": "valid",
-  "description": "not exercised beside satisfied; pending beside not exercised; all not exercised",
-  "engineering": "interpretation",
-  "engineering_note": "",
+  "description": "an execution not exercised as a whole (fault never activated) beside a satisfied one; pending beside not exercised; all not exercised",
+  "engineering": "indeterminate",
+  "engineering_note": "an execution-level 'not exercised' is a prescribed experiment that did not happen: unresolved, the campaign is incomplete",
   "formal": {
-   "a": "satisfied",
+   "a": "not_exercised",
    "b": "pending",
    "c": "not_exercised"
   },
-  "formal_note": "",
+  "formal_note": "revised 16 Oct: (a) was 'satisfied' in the second edition; a fault experiment that never activated must not be hidden by a satisfied one (D21 assignment \u00a72)",
   "observed": {
-   "a": "satisfied",
+   "a": "not_exercised",
    "b": "pending",
    "c": "not_exercised"
   },
   "error": null,
   "formal_agrees": true,
-  "diagnosis": "explicit; the response-coverage policy of qualify() decides what 'not exercised' means for qualification (DECISION)",
-  "diagnosis_class": "decision"
+  "diagnosis": "",
+  "diagnosis_class": "revised"
+ },
+ {
+  "id": "CAMP-08",
+  "property": "qualify",
+  "kind": "valid",
+  "description": "satisfied beside pending (D21 precedence)",
+  "engineering": "pending",
+  "engineering_note": "the pending execution is not resolved by the satisfied one",
+  "formal": {
+   "status": "pending",
+   "margin": 0.1,
+   "statuses": {
+    "satisfied": 1,
+    "pending": 1
+   }
+  },
+  "formal_note": "16 Oct: before this correction the aggregate read 'satisfied' (defect found by inspection of the code against the approved precedence)",
+  "observed": {
+   "status": "pending",
+   "margin": 0.1,
+   "executions": 2,
+   "statuses": {
+    "satisfied": 1,
+    "violated": 0,
+    "not_exercised": 0,
+    "pending": 1,
+    "undefined": 0
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "",
+  "diagnosis_class": "revised"
+ },
+ {
+  "id": "CAMP-09",
+  "property": "qualify",
+  "kind": "valid",
+  "description": "D21: a nominal campaign that prevented every demand (response not exercised, accumulation satisfied) with complete fault evidence",
+  "engineering": "satisfied",
+  "engineering_note": "successful water-level management; the unexercised response is reported, not credited",
+  "formal": {
+   "status": "qualified",
+   "coverage": {
+    "nominal_exercising_response": 0,
+    "response_not_exercised": 2,
+    "demand_instances": 0,
+    "policy": "none"
+   }
+  },
+  "formal_note": "",
+  "observed": {
+   "status": "qualified",
+   "qualified": true,
+   "reasons": [],
+   "coverage": {
+    "policy": "none",
+    "nominal_executions": 2,
+    "nominal_exercising_response": 0,
+    "fault_executions": 3,
+    "fault_exercising_response": 0,
+    "response_not_exercised": 2,
+    "response_pending": 0,
+    "pending_response_instances": 0,
+    "demand_instances": 0,
+    "faults_not_activated": 0
+   },
+   "p1": {
+    "status": "satisfied",
+    "margin": 0.9,
+    "executions": 2,
+    "statuses": {
+     "satisfied": 2,
+     "violated": 0,
+     "not_exercised": 0,
+     "pending": 0,
+     "undefined": 0
+    }
+   },
+   "p2": {
+    "status": "satisfied",
+    "margin": 0.2,
+    "executions": 3,
+    "statuses": {
+     "satisfied": 3,
+     "violated": 0,
+     "not_exercised": 0,
+     "pending": 0,
+     "undefined": 0
+    }
+   },
+   "hard_safety_violation": false
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "D21 agreed and implemented",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "CAMP-10",
+  "property": "qualify",
+  "kind": "valid",
+  "description": "D21: early prevention beside a pending response; and a fault experiment that never activated",
+  "engineering": "interpretation",
+  "engineering_note": "",
+  "formal": {
+   "prevention_and_pending": "incomplete",
+   "fault_not_activated": "incomplete",
+   "hard_with_good_service": "not_qualified"
+  },
+  "formal_note": "",
+  "observed": {
+   "prevention_and_pending": "incomplete",
+   "fault_not_activated": "incomplete",
+   "hard_with_good_service": "not_qualified"
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "",
+  "diagnosis_class": "ok"
  },
  {
   "id": "CAMP-07",

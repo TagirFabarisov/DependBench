@@ -26,7 +26,7 @@ from .reward import REWARD, RewardParameters
 from .scenarios import FAULT_CATALOGUE, OPERATING_SCENARIOS, FaultScenario, fault_scenario, point_kind
 from .stl import Robustness, forall
 
-CAMPAIGN_VERSION = "seams-qualification-2026-10-15"
+CAMPAIGN_VERSION = "seams-qualification-2026-10-16"
 # one representative fault type per location kind, injected after the system has settled (PROVISIONAL membership)
 QUALIFICATION_FAULTS = {"sensor": ["sensor_bias", "sensor_dropout"], "link": ["link_loss", "link_delay"],
                         "actuator": ["pump_capacity_loss"], "control": ["command_stuck_on"]}
@@ -42,38 +42,107 @@ def qualification_campaign(design: Design) -> List[FaultScenario]:
     return out
 
 
-# Coverage policy for the response obligation (P1b/P2b (ii)), PROVISIONAL, DECISION NEEDED:
-#   "none"     a design may qualify although no execution ever demanded service (prevention only);
+# Coverage policy for the response obligation (P1b/P2b (ii)). D21, AGREED 16 Oct 2026: "none".
+#   "none"     a design is not disqualified because it prevented the water from reaching the
+#              demand level (the response obligation is then not exercised and reported as such);
 #   "nominal"  at least one nominal execution must have exercised the response obligation;
 #   "all"      every execution of the campaign must have exercised it.
-RESPONSE_COVERAGE_POLICY = "nominal"
+RESPONSE_COVERAGE_POLICY = "none"
 MANDATORY = {"P1": ("P1a", "P1b_response", "P1b_accumulation"), "P2": ("P2a", "P2b_response", "P2b_accumulation")}
+STATUSES = ("satisfied", "violated", "not_exercised", "pending", "undefined")
 
 
 def _status_counts(outcomes: List[Dict[str, Any]]) -> Dict[str, int]:
-    return {st: sum(1 for o in outcomes if o["status"] == st) for st in ("satisfied", "violated", "not_exercised", "pending", "undefined")}
+    return {st: sum(1 for o in outcomes if o["status"] == st) for st in STATUSES}
 
 
 def aggregate(outcomes: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """Campaign aggregation of one requirement over its executions. Every execution
-    counts: a violated execution makes the requirement violated whatever the
-    others show; an undefined one makes it undefined (the campaign has not
-    established the requirement); one whose obligation was not exercised or is
-    pending is counted and reported, never dropped and never read as satisfied.
-    ``margin`` is the minimum of the graded margins (a summary, not the verdict)."""
+    """Campaign aggregation of one requirement over its executions. Precedence:
+    any violated execution → violated; otherwise any undefined → undefined;
+    otherwise any pending → pending; otherwise any execution whose obligation was
+    not exercised as a whole (a fault-injection execution whose fault never
+    activated) → not_exercised; otherwise satisfied. Every execution is counted in
+    ``statuses``; nothing is dropped because another execution satisfied the
+    requirement. ``margin`` is the minimum of the graded margins (a summary, not
+    the verdict). An execution whose composite is satisfied with a not-exercised
+    conditional component (the response obligation when demand was prevented)
+    counts as satisfied here: that distinction is made inside the execution."""
     counts = _status_counts(outcomes)
     graded = [o["margin"] for o in outcomes if o["margin"] is not None]
-    if counts["violated"]:
+    if not outcomes:
+        status = "undefined"
+    elif counts["violated"]:
         status = "violated"
     elif counts["undefined"]:
         status = "undefined"
-    elif counts["not_exercised"] == len(outcomes) and outcomes:
+    elif counts["pending"]:
+        status = "pending"
+    elif counts["not_exercised"]:
         status = "not_exercised"
-    elif counts["satisfied"]:
-        status = "satisfied"
     else:
-        status = "pending" if counts["pending"] else "undefined"
+        status = "satisfied"
     return {"status": status, "margin": min(graded) if graded else None, "executions": len(outcomes), "statuses": counts}
+
+
+def qualification_decision(p1: List[Dict[str, Any]], p2: List[Dict[str, Any]], hard: List[bool],
+                           response_coverage: str = RESPONSE_COVERAGE_POLICY) -> Dict[str, Any]:
+    """The qualification verdict from the per-execution outcomes (P1 over the nominal
+    executions, P2 over the fault-injection executions, the hard-safety flags).
+    ``not_qualified``: a hard violation or a violated requirement. ``incomplete``: no
+    violation, but unresolved mandatory evidence (undefined or pending outcome, a
+    fault-injection execution whose fault never activated, or the response-coverage
+    policy not met). ``qualified``: everything satisfied, every prescribed fault
+    activated, policy met. Reasons are listed; coverage of the response obligation is
+    reported whatever the policy."""
+    a1, a2 = aggregate(p1), aggregate(p2)
+    any_hard = any(hard)
+
+    def comp(o, k):
+        return o.get("detail", {}).get("components", {}).get(k, {})
+
+    exercised_nominal = sum(1 for o in p1 if comp(o, "P1b_response").get("status") in ("satisfied", "violated"))
+    exercised_fault = sum(1 for o in p2 if comp(o, "P2b_response").get("status") in ("satisfied", "violated"))
+    coverage = {"policy": response_coverage, "nominal_executions": len(p1), "nominal_exercising_response": exercised_nominal,
+                "fault_executions": len(p2), "fault_exercising_response": exercised_fault,
+                "response_not_exercised": sum(1 for o in p1 + p2 for k in ("P1b_response", "P2b_response") if comp(o, k).get("status") == "not_exercised"),
+                "response_pending": sum(1 for o in p1 + p2 for k in ("P1b_response", "P2b_response") if comp(o, k).get("status") == "pending"),
+                "pending_response_instances": sum(comp(o, k).get("coverage", {}).get("pending_instances", 0) or 0
+                                                  for o in p1 + p2 for k in ("P1b_response", "P2b_response")),
+                "demand_instances": sum(comp(o, k).get("coverage", {}).get("demand_instances", 0) or 0
+                                        for o in p1 + p2 for k in ("P1b_response", "P2b_response")),
+                "faults_not_activated": sum(1 for o in p2 if o["status"] == "not_exercised")}
+    if response_coverage == "none":
+        coverage_met = True
+    elif response_coverage == "nominal":
+        coverage_met = exercised_nominal >= 1
+    elif response_coverage == "all":
+        coverage_met = exercised_nominal == len(p1) and exercised_fault == len(p2)
+    else:
+        raise ValueError(f"unknown response-coverage policy {response_coverage!r}")
+    reasons = []
+    if any_hard:
+        reasons.append("hard methane-safety violation on at least one execution")
+    for name, agg in (("P1", a1), ("P2", a2)):
+        st = agg["statuses"]
+        if agg["status"] == "violated":
+            reasons.append(f"{name} violated on {st['violated']} execution(s)")
+        elif agg["status"] == "undefined":
+            reasons.append(f"{name} undefined on {st['undefined']} execution(s): evidence missing or invalid" if agg["executions"]
+                           else f"{name}: no execution")
+        elif agg["status"] == "pending":
+            reasons.append(f"{name} pending on {st['pending']} execution(s): a mandatory obligation cannot be observed within the horizon")
+    if coverage["faults_not_activated"]:
+        reasons.append(f"{coverage['faults_not_activated']} fault-injection execution(s) without an activated fault")
+    if not coverage_met:
+        reasons.append(f"response-coverage policy '{response_coverage}' not met")
+    if any_hard or a1["status"] == "violated" or a2["status"] == "violated":
+        status = "not_qualified"
+    elif reasons:
+        status = "incomplete"
+    else:
+        status = "qualified"
+    return {"status": status, "qualified": status == "qualified", "reasons": reasons, "coverage": coverage, "p1": a1, "p2": a2,
+            "hard_safety_violation": any_hard}
 
 
 def _component_summary(outcomes: List[Dict[str, Any]], names) -> Dict[str, Any]:
@@ -89,15 +158,9 @@ def _component_summary(outcomes: List[Dict[str, Any]], names) -> Dict[str, Any]:
 def qualify(design: Design, seeds: List[int], scenario_name: str = "nominal",
             req: RequirementParameters = REQUIREMENTS, rp: RewardParameters = REWARD,
             response_coverage: str = RESPONSE_COVERAGE_POLICY) -> Dict[str, object]:
-    """Qualification against the fixed campaign. P1 is aggregated over the repeated
-    nominal executions and P2 over the fault campaign with :func:`aggregate`;
-    qualified iff no execution shows a hard methane-safety violation, P1 and P2 are
-    both satisfied (every execution decided, none violated, none undefined, every
-    fault activated) and the response-coverage policy is met. ``status`` is
-    "qualified", "not_qualified" (a violation or a hard veto) or "incomplete"
-    (missing evidence: undefined outcome, fault not activated, coverage policy not
-    met), with the reasons listed. q1/q2 are the minimal graded margins, kept as
-    summaries. P4 per fault = min over its matched pairs, P4 for the design = min
+    """Qualification against the fixed campaign: the executions are run and the
+    verdict is :func:`qualification_decision` on their outcomes (see there). q1/q2
+    are the minimal graded margins, kept as summaries. P4 per fault = min over its matched pairs, P4 for the design = min
     over the campaign's faults (provisional aggregation). The design reward is the
     mean over the nominal executions, per component."""
     scenario = OPERATING_SCENARIOS[scenario_name]
@@ -119,50 +182,15 @@ def qualify(design: Design, seeds: List[int], scenario_name: str = "nominal",
             p4.setdefault(f.fault_id, []).append(Robustness(outcome.margin, outcome.detail.get("robustness", {}).get("witness_time"),
                                                             coverage={"pair": outcome.detail.get("traces"), "coverage": outcome.detail.get("coverage")},
                                                             undefined=outcome.detail.get("undefined"), status=outcome.status))
-    a1, a2 = aggregate(p1), aggregate(p2)
-    any_hard = any(hard)
+    decision = qualification_decision(p1, p2, hard, response_coverage)
+    a1, a2, any_hard = decision["p1"], decision["p2"], decision["hard_safety_violation"]
     comp1, comp2 = _component_summary(p1, MANDATORY["P1"]), _component_summary(p2, MANDATORY["P2"])
-    exercised_nominal = sum(1 for o in p1 if o["detail"]["components"]["P1b_response"]["status"] in ("satisfied", "violated"))
-    exercised_fault = sum(1 for o in p2 if o["detail"].get("components", {}).get("P2b_response", {}).get("status") in ("satisfied", "violated"))
-    coverage = {"policy": response_coverage, "nominal_executions": len(p1), "nominal_exercising_response": exercised_nominal,
-                "fault_executions": len(p2), "fault_exercising_response": exercised_fault,
-                "pending_response_instances": sum(o["detail"]["components"].get(k, {}).get("coverage", {}).get("pending_instances", 0)
-                                                  for o in p1 + p2 for k in ("P1b_response", "P2b_response")),
-                "faults_not_activated": sum(1 for o in p2 if o["status"] == "not_exercised")}
-    if response_coverage == "none":
-        coverage_met = True
-    elif response_coverage == "nominal":
-        coverage_met = exercised_nominal >= 1
-    elif response_coverage == "all":
-        coverage_met = exercised_nominal == len(p1) and exercised_fault == len(p2)
-    else:
-        raise ValueError(f"unknown response-coverage policy {response_coverage!r}")
-    reasons = []
-    if any_hard:
-        reasons.append("hard methane-safety violation on at least one execution")
-    for name, agg in (("P1", a1), ("P2", a2)):
-        if agg["status"] == "violated":
-            reasons.append(f"{name} violated on {agg['statuses']['violated']} execution(s)")
-        elif agg["status"] == "undefined":
-            reasons.append(f"{name} undefined on {agg['statuses']['undefined']} execution(s): evidence missing or invalid")
-        elif agg["status"] in ("not_exercised", "pending"):
-            reasons.append(f"{name} {agg['status'].replace('_', ' ')} on every execution")
-    if coverage["faults_not_activated"]:
-        reasons.append(f"{coverage['faults_not_activated']} fault-injection execution(s) without an activated fault")
-    if not coverage_met:
-        reasons.append(f"response-coverage policy '{response_coverage}' not met")
-    if any_hard or a1["status"] == "violated" or a2["status"] == "violated":
-        status = "not_qualified"
-    elif reasons:
-        status = "incomplete"
-    else:
-        status = "qualified"
     p4_per_fault = {k: forall(v) for k, v in p4.items()}
     p4_design = forall(list(p4_per_fault.values()))
     components = ("service_value", "operation_cost", "architecture_cost", "total")
     return {"campaign_version": CAMPAIGN_VERSION, "design_id": design.design_id, "subspace_id": design.subspace_id,
             "q1": a1["margin"], "q2": a2["margin"], "p1": a1, "p2": a2, "hard_safety_violation": any_hard,
-            "qualified": status == "qualified", "status": status, "reasons": reasons, "coverage": coverage,
+            "qualified": decision["qualified"], "status": decision["status"], "reasons": decision["reasons"], "coverage": decision["coverage"],
             "p1_components": comp1, "p2_components": comp2,
             "p4_per_fault": {k: v.to_dict() for k, v in p4_per_fault.items()},
             "p4_design": p4_design.to_dict(),

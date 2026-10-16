@@ -196,7 +196,8 @@ def test_campaigns():
     assert len(result["records"]) == 1 + len(qualification_campaign(BASE))
     assert result["qualified"] == (result["status"] == "qualified") and (result["qualified"] == (not result["reasons"]))
     assert result["qualified"] == (result["p1"]["status"] == "satisfied" and result["p2"]["status"] == "satisfied"
-                                   and not result["hard_safety_violation"] and result["coverage"]["nominal_exercising_response"] >= 1)
+                                   and not result["hard_safety_violation"] and result["coverage"]["faults_not_activated"] == 0)
+    assert result["coverage"]["policy"] == "none" and "demand_instances" in result["coverage"]
     assert sum(result["p2"]["statuses"].values()) == len(qualification_campaign(BASE))
     assert all(v["executions"] == 1 for v in result["p1_components"].values())
     assert set(result["p4_per_fault"]) == {f.fault_id for f in qualification_campaign(BASE)}

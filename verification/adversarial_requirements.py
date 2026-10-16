@@ -43,7 +43,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "FIBlock-Py" / "src"))
 
 from riskcps.seams import stl  # noqa: E402
-from riskcps.seams.campaign import aggregate  # noqa: E402
+from riskcps.seams.campaign import aggregate, qualification_decision  # noqa: E402
 from riskcps.seams.properties import (REQUIREMENTS, P1, P2, P3, P4, P5, ServiceSegment, Signals, accumulation_bound,  # noqa: E402
                                       fault_activation, methane_safety, recovery_observation, response_obligation)
 from riskcps.seams.scenarios import ServiceExpectation, fault_scenario  # noqa: E402
@@ -767,11 +767,31 @@ add("CAMP-04", "P1", "valid", "composition: P1a = −0.3 (serious) and P1b respo
     "Unchanged by design: the composite margin is a summary and hides the safety magnitude; the components and the hard flag are the learning channels (mapping proposal in the specification).", "decision")
 add("CAMP-05", "qualify", "valid", "a violated execution without a graded margin beside a satisfied one",
     lambda: aggregate([{"status": "violated", "margin": None}, {"status": "satisfied", "margin": 0.1}]), "violated", "", {"status": "violated"}, "", "never hidden", "ok")
-add("CAMP-06", "qualify", "valid", "not exercised beside satisfied; pending beside not exercised; all not exercised",
+add("CAMP-06", "qualify", "valid", "an execution not exercised as a whole (fault never activated) beside a satisfied one; pending beside not exercised; all not exercised",
     lambda: {"a": aggregate([{"status": "not_exercised", "margin": None}, {"status": "satisfied", "margin": 0.1}])["status"],
              "b": aggregate([{"status": "pending", "margin": None}, {"status": "not_exercised", "margin": None}])["status"],
              "c": aggregate([{"status": "not_exercised", "margin": None}] * 2)["status"]},
-    "interpretation", "", {"a": "satisfied", "b": "pending", "c": "not_exercised"}, "", "explicit; the response-coverage policy of qualify() decides what 'not exercised' means for qualification (DECISION)", "decision")
+    "indeterminate", "an execution-level 'not exercised' is a prescribed experiment that did not happen: unresolved, the campaign is incomplete",
+    {"a": "not_exercised", "b": "pending", "c": "not_exercised"}, "revised 16 Oct: (a) was 'satisfied' in the second edition; a fault experiment that never activated must not be hidden by a satisfied one (D21 assignment §2)",
+    "", "revised")
+add("CAMP-08", "qualify", "valid", "satisfied beside pending (D21 precedence)",
+    lambda: aggregate([{"status": "satisfied", "margin": 0.1}, {"status": "pending", "margin": None}]),
+    "pending", "the pending execution is not resolved by the satisfied one", {"status": "pending", "margin": 0.1, "statuses": {"satisfied": 1, "pending": 1}},
+    "16 Oct: before this correction the aggregate read 'satisfied' (defect found by inspection of the code against the approved precedence)", "", "revised")
+add("CAMP-09", "qualify", "valid", "D21: a nominal campaign that prevented every demand (response not exercised, accumulation satisfied) with complete fault evidence",
+    lambda: qualification_decision([{"status": "satisfied", "margin": 0.9, "detail": {"components": {"P1b_response": {"status": "not_exercised", "coverage": {"demand_instances": 0}}}}}] * 2,
+                                   [{"status": "satisfied", "margin": 0.2, "detail": {}}] * 3, [False] * 5),
+    "satisfied", "successful water-level management; the unexercised response is reported, not credited",
+    {"status": "qualified", "coverage": {"nominal_exercising_response": 0, "response_not_exercised": 2, "demand_instances": 0, "policy": "none"}}, "", "D21 agreed and implemented", "ok")
+add("CAMP-10", "qualify", "valid", "D21: early prevention beside a pending response; and a fault experiment that never activated",
+    lambda: {"prevention_and_pending": qualification_decision([{"status": "satisfied", "margin": 0.9, "detail": {"components": {"P1b_response": {"status": "not_exercised"}}}},
+                                                               {"status": "pending", "margin": 0.5, "detail": {"components": {"P1b_response": {"status": "pending", "coverage": {"pending_instances": 1}}}}}],
+                                                              [{"status": "satisfied", "margin": 0.2, "detail": {}}], [False] * 3)["status"],
+             "fault_not_activated": qualification_decision([{"status": "satisfied", "margin": 0.9, "detail": {}}],
+                                                           [{"status": "satisfied", "margin": 0.2, "detail": {}}, {"status": "not_exercised", "margin": None, "detail": {}}], [False] * 3)["status"],
+             "hard_with_good_service": qualification_decision([{"status": "satisfied", "margin": 0.9, "detail": {}}],
+                                                              [{"status": "violated", "margin": 0.2, "detail": {"hard_safety_violation": True}}], [False, True])["status"]},
+    "interpretation", "", {"prevention_and_pending": "incomplete", "fault_not_activated": "incomplete", "hard_with_good_service": "not_qualified"}, "", "", "ok")
 add("CAMP-07", "P1", "valid", "a pending response obligation leaves the composite undecided, not satisfied",
     lambda: P1(sig(level=piece(T, 1.0, (T - 30, T, 2.5)), outflow=0.0), P), "pending", "", {"status": "pending", "satisfied": None}, "", "", "ok")
 

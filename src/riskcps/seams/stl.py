@@ -164,9 +164,10 @@ def minimum_over(signal: np.ndarray, t: np.ndarray, interval: Optional[Sequence[
 def forall(results: Sequence[Robustness]) -> Robustness:
     """ρ(∀π. φ) over a finite collection: the minimum over the members with a graded
     margin. The statuses of all members are counted, so a member without a margin
-    is never dropped silently: a violated member makes the collection violated
-    even when its value is None; an undefined member makes it undefined; with only
-    not-exercised members the collection is not exercised. Empty: undefined."""
+    is never dropped silently. Precedence: violated > undefined > pending >
+    satisfied; a collection with only not-exercised members is not exercised
+    (a not-exercised member beside satisfied ones is a conditional obligation that
+    did not arise, counted and reported). Empty: undefined."""
     counts = {st: sum(1 for r in results if r.status == st) for st in STATUSES}
     defined = [r for r in results if r.value is not None]
     cov = {"members": len(results), "defined": len(defined), "statuses": counts}
@@ -180,8 +181,8 @@ def forall(results: Sequence[Robustness]) -> Robustness:
         return Robustness(value, wt, iv, cov, status="violated", undefined=None if worst else "violated member without a graded margin")
     if counts["undefined"]:
         return Robustness(value, wt, iv, cov, status="undefined", undefined="member(s) undefined")
-    if counts["pending"] and not counts["satisfied"]:
-        return Robustness(value, wt, iv, cov, status="pending", undefined=None if worst else "every member pending")
+    if counts["pending"]:
+        return Robustness(value, wt, iv, cov, status="pending", undefined=None if worst else "member(s) pending")
     if counts["satisfied"] == 0:
         return Robustness(None, undefined="no member exercised the obligation", coverage=cov, status="not_exercised")
     return Robustness(value, wt, iv, cov, status="satisfied", vacuous=all(r.vacuous for r in defined) if defined else True)

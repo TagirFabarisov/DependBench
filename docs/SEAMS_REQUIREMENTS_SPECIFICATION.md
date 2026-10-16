@@ -1,6 +1,6 @@
 # SEAMS 2027 — Engineering requirements of the mine-pump CPS: specification, implementation, verification
 
-**Date:** 15 October 2026. **Status:** living requirements document. It holds, for every
+**Date:** 15 October 2026, updated 16 October (D21 agreed; aggregation precedence corrected). **Status:** living requirements document. It holds, for every
 requirement, the current engineering interpretation, the mathematical formulation, the
 parameters with their status, where the implementation lives, and the verification
 evidence. Open scientific choices are listed as decisions with competing formulations
@@ -13,9 +13,9 @@ the decision register `SEAMS2027_RiskCPS_Properties_Reward_Decision_Register_202
 
 **Reproduce.** `PYTHONPATH=src:../FIBlock-Py/src python3 -m pytest -q` (83 tests) and
 `PYTHONPATH=src:../FIBlock-Py/src python3 verification/adversarial_requirements.py`
-(126 scenarios → `verification/results/`; every hand-computed expectation agrees with the
+(129 scenarios → `verification/results/`; every hand-computed expectation agrees with the
 monitors; two brute-force oracles sharing no code with the monitors agree on 120 random
-traces).
+traces). Test suite: 87 tests.
 
 ---
 
@@ -40,7 +40,7 @@ follow the assignment of 15 October. Summary of the changes to the measurement:
 Names of the components in the records: `P1a`, `P1b_response`, `P1b_accumulation`;
 `P2a`, `P2b_response`, `P2b_accumulation`. Record version `seams-record-2026-10-15`,
 requirements version `seams-requirements-2026-10-15`, campaign version
-`seams-qualification-2026-10-15`.
+`seams-qualification-2026-10-16`.
 
 ---
 
@@ -274,8 +274,13 @@ it informative (D17).
 `not_applicable_no_demand`. Fields: `fault_onset_at`, `fault_end_at`,
 `interruption_start_at`, `resumed_at` (absolute) and `recovery_time` (elapsed from the
 fault end; 0 when recovered before it), `availability_in_window`, `window_censored`. The
-monitor asserts `resumed_at = fault_end_at + recovery_time` (P2c-08). A recovery not
-observed within the horizon is never read as "never".
+relation between the fields depends on the state: after the fault end,
+`resumed_at = fault_end_at + recovery_time`; before it, `recovery_time = 0` and
+`resumed_at < fault_end_at`; censored states carry no resumption time at all. The
+monitor asserts `fault_end_at + recovery_time = max(resumed_at, fault_end_at)`, which
+covers both recovered states (checked 16 Oct: the code was already conditioned this way;
+only this text had stated the unconditional equality). A recovery not observed within
+the horizon is never read as "never" (P2c-02, P2c-06, P2c-08).
 
 **Scenario P2b-08b, traced.** The signal has outflow zero on [200, 1300) s, the fault ends
 at 400 s, the horizon is 1500 s. The monitor computed `recovery_time = 1300 − 400 =
@@ -336,6 +341,11 @@ relative to the fault's declared expectation (q_req scaled, nothing counted duri
 "not expected" fault; P4-14).
 
 **Matching.** As P3 plus the inflow realisation (P4-11b). Rejected pairs are undefined.
+P4 has no inflow ordering: the two executions must share the inflow realisation, so a
+higher inflow in the fault-injection execution is an unmatched pair, not a "direction";
+the direction check exists only in P3 (`_matching_problems(..., same_inflow=True)` for
+P4; checked 16 Oct, no shared logic conflates the two; tests
+`test_p3_and_p4_matching_rules_are_independent`).
 
 **Observation interval I** (`p4_interval_rule`, D19): from the recorded onset to
 (a) the horizon (default; parameter-free; a matched pair diverges after the fault only
@@ -417,28 +427,48 @@ the outputs, identical traces, initial levels beyond and within δ_y, candidates
 ## 8. Qualification and aggregation (`campaign.qualify`, `campaign.aggregate`)
 
 Per execution: P1 (nominal) or P2 (fault-injection) with its status, components and the
-hard flag. Campaign aggregation of one requirement over its executions: violated if any
-execution is violated (with or without a graded margin); undefined if any is undefined;
-not exercised if all are; pending if none is satisfied and some are pending; satisfied
-otherwise; the status counts are always reported and `margin` is the minimum of the
-graded margins (a summary). CAMP-01 (undefined beside +0.1) is now undefined; CAMP-05
-(violated without a margin beside satisfied) is violated.
+hard flag. Inside an execution the composite is decided by its components: violated if
+the hard flag or any component is violated; undefined if any is undefined; pending if any
+mandatory component is pending; satisfied otherwise — a *not-exercised conditional
+component* (the response obligation when demand never arose) leaves a composite
+satisfied when accumulation and safety hold (D21).
 
-`qualified` iff no hard violation, P1 and P2 aggregated *satisfied*, every fault
-activated, and the response-coverage policy met. `status`: `qualified`;
-`not_qualified` (a violation or the hard veto); `incomplete` (undefined outcome, a fault
-not activated, or the coverage policy not met) with `reasons`. The campaign is unchanged
-(two realisations, every injection point × the representative fault types).
+Campaign aggregation of one requirement over its executions (`campaign.aggregate`;
+precedence approved 16 Oct): (1) any violated execution → violated; (2) otherwise any
+undefined → undefined; (3) otherwise any pending → pending; (4) otherwise any execution
+not exercised *as a whole* (a prescribed fault-injection experiment whose fault never
+activated) → not_exercised; (5) otherwise satisfied. Every execution is counted in
+`statuses`; a satisfied execution never resolves a pending, undefined or unactivated one
+(before 16 Oct, satisfied beside pending read as satisfied: corrected, CAMP-08). `margin`
+is the minimum of the graded margins (a summary). The same precedence holds in
+`stl.forall` for the relational aggregations.
 
-**Response-coverage policy** (`RESPONSE_COVERAGE_POLICY`, D21): `none` (a design may
-qualify although no execution demanded service: prevention only), `nominal` (default:
-at least one nominal execution exercised the response obligation), `all` (every
-execution). It does not change which physical behaviour is acceptable; it states what
-evidence a qualification needs. Illustration on the baseline over realisations
-1, 2, 1001, 1002: demanded time 30 s, 145 s, 0 s, 0 s — the true level reaches 2.0 m
-rarely because the controller starts at a noisy reading near 1.95 m; under `all` the
-baseline could not qualify on the validation realisations, under `nominal` it can, under
-`none` a design that never lets the water reach 2.0 m qualifies on prevention alone.
+Qualification (`campaign.qualification_decision`, applied by `qualify`): `not_qualified`
+when the hard veto or a violated requirement is present; `incomplete` when, with no
+violation, mandatory evidence is unresolved (an undefined or pending aggregate, a
+fault-injection execution whose fault never activated, no fault-injection execution at
+all, or the coverage policy not met); `qualified` when P1 and P2 are satisfied, every
+prescribed fault activated and the policy met. Reasons are listed. Regression table
+(`test_qualification_decision_follows_the_statuses_and_reports_coverage`, CAMP-09/10):
+satisfied + satisfied → satisfied; satisfied + pending → pending / incomplete; satisfied
++ undefined → undefined / incomplete; satisfied + violated → violated / not qualified;
+pending + violated → not qualified; pending + undefined → incomplete; prevention (response
+not exercised) + successful dewatering → qualified; prevention + pending response →
+incomplete; a never-activated fault → incomplete; a hard violation with good service →
+not qualified.
+
+**Response-coverage policy — D21, AGREED and IMPLEMENTED 16 Oct:
+`RESPONSE_COVERAGE_POLICY = "none"`.** A design is not disqualified because it kept the
+water below the demand level; the response obligation is then *not exercised* and
+reported as such (demand instances, exercised executions, pending instances, delays,
+served fraction remain in the coverage of every execution and in the campaign
+`coverage`: `nominal_exercising_response`, `response_not_exercised`, `response_pending`,
+`pending_response_instances`, `demand_instances`). An unexercised response is never
+presented as demonstrated response capability. The policies `nominal` and `all` remain
+selectable for analyses. D21 changes neither the water-level bound, nor methane safety,
+nor the activation requirement, nor the campaign. Illustration on the baseline over
+realisations 1, 2, 1001, 1002: demanded time 30 s, 145 s, 0 s, 0 s — the true level
+reaches 2.0 m rarely because the controller starts at a noisy reading near 1.95 m.
 
 **Learning channels (proposal, not implemented; the attention-DSE architecture is
 unchanged).** The composite P1/P2 margin hides magnitudes across units (CAMP-04: P1a
@@ -455,7 +485,7 @@ remain in the record for compatibility. The method side reads the record version
 
 ---
 
-## 9. Decisions required (summary; details in the register, D15–D22)
+## 9. Decisions required (summary; details in the register, D15–D20, D22; D21 agreed 16 Oct)
 
 | id | question | candidates | scenario where they differ |
 |---|---|---|---|
@@ -465,11 +495,11 @@ remain in the record for compatibility. The method side reads the record version
 | D18 | rules for the per-fault bounds (interruption bound = τ + delay; rate fraction) | current catalogue values (provisional) | P2b-03/04, P2b-02a/b |
 | D19 | P4 observation interval | horizon (implemented) / window (needs its length) / re-convergence | P4-01b, P4-10 |
 | D20 | P5 form and protocol | prefix (implemented) / window (needs W) / pointwise; independent realisations (uninformative) / perturbation pairs | P5-11, P5-12; the simulator pairs |
-| D21 | response-coverage policy for qualification | nominal (implemented) / none / all | baseline on realisations 1001–1002 |
 | D22 | recovery allowance after a fault | none (implemented) / per fault type | P2b-10 |
 
 Resolved without a decision (clear errors): component verdict at equality; the cap;
-dropped undefined executions in the campaign minimum; missing matching and direction
+dropped undefined executions in the campaign minimum; satisfied-beside-pending read as
+satisfied in the aggregation (16 Oct); missing matching and direction
 checks; missing coverage, vacuity and censoring indicators; the last-τ-seconds drop;
 the elapsed/absolute confusion in a scenario description; declared fault times trusted
 without evidence; the P5 boundary pass and antecedent-bounded magnitude.

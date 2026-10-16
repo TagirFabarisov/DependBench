@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from riskcps.seams import stl
-from riskcps.seams.campaign import aggregate
+from riskcps.seams.campaign import aggregate, qualification_decision
 from riskcps.seams.properties import (P1, P2, P3, P4, P5, RequirementParameters, ServiceSegment, Signals, accumulation_bound,
                                       dewatering_service, fault_activation, methane_safety, recovery_observation, response_obligation)
 from riskcps.seams.scenarios import ServiceExpectation, fault_scenario
@@ -340,16 +340,99 @@ def test_p5_prefix_closed_antecedent_with_consequent_margin():
     assert P5(a, signals(level=2.0, n=10), REQ).status == "undefined"
 
 
-# ------------------------------------------------------------------ campaign aggregation
-def test_campaign_aggregation_never_drops_an_execution():
-    def o(status, margin=None):
-        return {"status": status, "margin": margin}
-    assert aggregate([o("satisfied", 0.1), o("satisfied", 0.3)]) == {"status": "satisfied", "margin": 0.1, "executions": 2,
-                                                                     "statuses": {"satisfied": 2, "violated": 0, "not_exercised": 0, "pending": 0, "undefined": 0}}
-    assert aggregate([o("undefined"), o("satisfied", 0.1)])["status"] == "undefined"
-    assert aggregate([o("violated", -0.2), o("satisfied", 0.1)])["status"] == "violated"
-    assert aggregate([o("violated"), o("satisfied", 0.1)])["status"] == "violated"          # a violation without a graded margin still counts
-    assert aggregate([o("not_exercised"), o("satisfied", 0.1)])["status"] == "satisfied"
-    assert aggregate([o("not_exercised"), o("not_exercised")])["status"] == "not_exercised"
-    assert aggregate([o("pending"), o("not_exercised")])["status"] == "pending"
+# ------------------------------------------------------------------ campaign aggregation and qualification (D21)
+def _o(status, margin=None, response=None, hard=False):
+    """A constructed per-execution outcome with a response component status."""
+    comps = {}
+    if response is not None:
+        comps["P1b_response"] = {"status": response, "coverage": {"demand_instances": 0 if response == "not_exercised" else 1,
+                                                                  "pending_instances": 1 if response == "pending" else 0}}
+    return {"status": status, "margin": margin, "detail": {"components": comps, "hard_safety_violation": hard}}
+
+
+def test_campaign_aggregation_precedence_never_drops_an_execution():
+    table = [("satisfied", "satisfied", "satisfied"), ("satisfied", "pending", "pending"), ("satisfied", "undefined", "undefined"),
+             ("satisfied", "violated", "violated"), ("pending", "violated", "violated"), ("pending", "undefined", "undefined"),
+             ("not_exercised", "satisfied", "not_exercised"), ("not_exercised", "not_exercised", "not_exercised")]
+    for a, b, expected in table:
+        agg = aggregate([_o(a, 0.1 if a == "satisfied" else None), _o(b, 0.3 if b == "satisfied" else None)])
+        assert agg["status"] == expected, (a, b, agg)
+        assert agg["executions"] == 2 and sum(agg["statuses"].values()) == 2
+    assert aggregate([_o("violated"), _o("satisfied", 0.1)])["status"] == "violated"       # a violation without a graded margin still counts
+    assert aggregate([_o("satisfied", 0.3), _o("satisfied", 0.1)])["margin"] == 0.1
     assert aggregate([])["status"] == "undefined"
+    # the same precedence in the relational aggregation (P4 per fault / per design)
+    assert stl.forall([stl.Robustness(0.5), stl.Robustness(None, status="pending")]).status == "pending"
+
+
+def test_qualification_decision_follows_the_statuses_and_reports_coverage():
+    sat_resp, sat_prev = _o("satisfied", 0.2, "satisfied"), _o("satisfied", 0.9, "not_exercised")
+    pend = _o("pending", 0.5, "pending")
+    p2_ok = [_o("satisfied", 0.1, None)] * 3
+    # early prevention beside successful dewatering: qualified under D21, the unexercised response reported
+    d = qualification_decision([sat_prev, sat_resp], p2_ok, [False] * 5)
+    assert d["status"] == "qualified" and d["qualified"] and d["reasons"] == [] and d["p1"]["status"] == "satisfied"
+    assert d["coverage"]["response_not_exercised"] == 1 and d["coverage"]["nominal_exercising_response"] == 1 and d["coverage"]["demand_instances"] == 1
+    # a whole nominal campaign without demand but with acceptable accumulation: qualified under "none", incomplete under "nominal"
+    d = qualification_decision([sat_prev, sat_prev], p2_ok, [False] * 5)
+    assert d["status"] == "qualified" and d["coverage"]["nominal_exercising_response"] == 0
+    assert qualification_decision([sat_prev, sat_prev], p2_ok, [False] * 5, response_coverage="nominal")["status"] == "incomplete"
+    # early prevention beside a pending response: pending → incomplete, the pending instance reported
+    d = qualification_decision([sat_prev, pend], p2_ok, [False] * 5)
+    assert d["status"] == "incomplete" and d["p1"]["status"] == "pending" and d["coverage"]["pending_response_instances"] == 1
+    assert any("P1 pending" in r for r in d["reasons"])
+    # undefined evidence: incomplete; a violation: not qualified, whatever the other execution shows
+    assert qualification_decision([sat_resp, _o("undefined")], p2_ok, [False] * 5)["status"] == "incomplete"
+    assert qualification_decision([sat_resp, _o("violated", -0.1, "violated")], p2_ok, [False] * 5)["status"] == "not_qualified"
+    assert qualification_decision([pend, _o("violated", -0.1)], p2_ok, [False] * 5)["status"] == "not_qualified"
+    assert qualification_decision([pend, _o("undefined")], p2_ok, [False] * 5)["status"] == "incomplete"
+    # a prescribed fault that never activated: incomplete even though every decided outcome is satisfied
+    d = qualification_decision([sat_resp], p2_ok + [_o("not_exercised")], [False] * 5)
+    assert d["status"] == "incomplete" and d["coverage"]["faults_not_activated"] == 1 and d["p2"]["status"] == "not_exercised"
+    # a hard methane-safety violation with positive service outcomes: not qualified, unconditionally
+    d = qualification_decision([sat_resp], [_o("violated", 0.2, "satisfied", hard=True)] + p2_ok, [False, True, False, False, False])
+    assert d["status"] == "not_qualified" and d["hard_safety_violation"] and "hard methane-safety violation" in d["reasons"][0]
+
+
+def test_statuses_propagate_from_components_through_p1_to_the_campaign():
+    # execution A: early prevention (response not exercised); execution B: a pending response at the horizon
+    a = P1(signals(level=1.8, outflow=0.02, operating=True), REQ)
+    b = P1(signals(level=piece(1.0, (T - 30, T, 2.5)), outflow=0.0), REQ)
+    assert a.detail["components"]["P1b_response"]["status"] == "not_exercised" and a.status == "satisfied"
+    assert b.detail["components"]["P1b_response"]["status"] == "pending" and b.status == "pending" and b.satisfied is None
+    agg = aggregate([a.to_dict(), b.to_dict()])
+    assert agg["status"] == "pending" and agg["statuses"]["satisfied"] == 1 and agg["statuses"]["pending"] == 1
+    d = qualification_decision([a.to_dict(), b.to_dict()], [], [False, False])
+    assert d["status"] == "incomplete" and d["p1"]["status"] == "pending" and d["coverage"]["response_not_exercised"] == 1
+    # without any fault-injection execution the P2 evidence is missing: incomplete, never qualified
+    d = qualification_decision([a.to_dict()], [], [False])
+    assert d["status"] == "incomplete" and d["p2"]["status"] == "undefined" and "P2: no execution" in d["reasons"]
+    d = qualification_decision([a.to_dict()], [_o("satisfied", 0.2)], [False, False])
+    assert d["status"] == "qualified" and d["coverage"]["demand_instances"] == 0 and d["coverage"]["response_not_exercised"] == 1
+
+
+def test_p3_and_p4_matching_rules_are_independent():
+    level = np.full(T, 2.5)
+    same = signals(level=level, inflow=0.005, outflow=0.02, eid="n")
+    f = fault_scenario("pump.capacity", "pump_seized", 100, 200, recovery_window=100)
+    # P4: identical inflow realisations are required; a higher inflow in the fault execution is an unmatched pair
+    assert P4(same, signals(level=level, inflow=0.005, outflow=0.0, eid="f"), f, REQ).status == "violated"
+    out = P4(same, signals(level=level, inflow=0.010, outflow=0.0, eid="f2"), f, REQ)
+    assert out.status == "undefined" and "inflow realisation differs" in out.detail["undefined"]
+    # P3: a higher inflow second is required; identical inflows are an invalid pair, the reverse direction too
+    assert P3(same, signals(level=level, inflow=0.010, eid="h"), REQ).status == "satisfied"
+    assert "direction" in P3(same, signals(level=level, inflow=0.005, eid="h2"), REQ).detail["undefined"]
+    assert "direction" in P3(signals(level=level, inflow=0.010, eid="h3"), same, REQ).detail["undefined"]
+
+
+def test_recovery_states_condition_the_timestamp_relation():
+    level = np.full(T, 2.5)
+    r = recovery_observation(signals(level=level, outflow=piece(0.02, (200, 350, 0.0))), 200, 400, 100, REQ)
+    assert r["state"] == "recovered_before_fault_end" and r["recovery_time"] == 0.0 and r["resumed_at"] == 350.0 < r["fault_end_at"]
+    r = recovery_observation(signals(level=level, outflow=piece(0.02, (200, 430, 0.0))), 200, 400, 100, REQ)
+    assert r["state"] == "recovered_after_fault_end" and r["resumed_at"] == r["fault_end_at"] + r["recovery_time"] == 430.0
+    n = 1500
+    r = recovery_observation(signals(level=np.full(n, 2.5), outflow=piece(0.02, (200, 1300, 0.0), n=n), n=n), 200, 400, 600, REQ)
+    assert r["recovery_time"] == 900.0 and r["resumed_at"] == 1300.0
+    r = recovery_observation(signals(level=level, outflow=piece(0.02, (200, T, 0.0))), 200, 400, 100, REQ)
+    assert r["state"] == "not_recovered_within_horizon" and r["censored"] and r["resumed_at"] is None and r["recovery_time"] is None

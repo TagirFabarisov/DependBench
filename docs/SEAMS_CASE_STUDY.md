@@ -154,13 +154,13 @@ parameters used.
 
 `qualify(design, seeds)`: P1 over the repeated nominal executions and P2 over the fault
 campaign (every injection point × representative fault types, onset 1,800 s, duration
-1,800 s) are aggregated by status over every execution (nothing dropped: a violated
-execution makes the requirement violated, an undefined one makes it undefined, not
-exercised and pending are counted). `status` is `qualified`, `not_qualified` (a
+1,800 s) are aggregated by status over every execution (precedence: violated > undefined >
+pending > not exercised as a whole > satisfied; nothing dropped). `status` is `qualified`, `not_qualified` (a
 violation or the hard veto) or `incomplete` (undefined outcome, a fault not activated,
 or the response-coverage policy not met), with `reasons`. q1/q2 are the minimal graded
-margins, kept as summaries. The response-coverage policy (`RESPONSE_COVERAGE_POLICY`,
-default `nominal`) is provisional. Campaign version `seams-qualification-2026-10-15`.
+margins, kept as summaries. The response-coverage policy is `none` (D21, agreed 16 Oct):
+preventing demand never disqualifies; the unexercised response is reported. Campaign
+version `seams-qualification-2026-10-16`.
 
 ## Provisional and still open
 
