@@ -126,7 +126,8 @@ def test_safety_is_judged_on_the_motor_electrical_state_in_the_simulator():
     assert alt_f.properties["P2"]["detail"]["components"]["P2a"]["value"] > base_f.properties["P2"]["detail"]["components"]["P2a"]["value"]
     # P2a, P2b and the recovery observation are reported separately
     d = base_f.properties["P2"]["detail"]
-    assert {"P2a", "P2b_response", "P2b_accumulation"} == set(d["components"]) and "recovery" in d and "service_expectation" in d
+    assert {"P2a", "P2b_response", "P2b_accumulation"} == set(d["components"]) and "recovery" in d and "service_expectation" not in d
+    assert base_f.fault["service"]["effective_in_qualification"] is False          # catalogue metadata travels inert
     assert d["activation"]["recorded"] == {"onset": 1800.0, "end": 5400.0, "activations": 1, "deactivations": 1} and d["activation"]["activated"]
     assert d["recovery"]["state"] in ("never_interrupted", "recovered_before_fault_end", "recovered_after_fault_end",
                                       "not_recovered_within_horizon", "fault_active_at_horizon", "not_applicable_no_demand")

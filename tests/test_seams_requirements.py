@@ -208,39 +208,103 @@ def test_p2_uses_recorded_activation_and_a_fault_that_never_activates_is_not_tol
     assert P2(s, f, REQ).detail["activation"]["assumed_from_declaration"] is True
 
 
-def test_p2_service_expectation_and_hard_safety_cannot_be_traded():
+def test_p2b_holds_every_fault_to_the_p1b_obligations_and_hard_safety_cannot_be_traded():
     level = np.full(T, 2.5)
-    f_shutdown = fault_scenario("link.controller->pump", "link_loss", 200, 100, recovery_window=50)   # shutdown acceptable
+    # a fault type formerly declared "fail-safe shutdown acceptable": no service during the fault is a violation
+    f_loss = fault_scenario("link.controller->pump", "link_loss", 200, 100, recovery_window=50)
     q = np.full(T, 0.02); q[200:300] = 0.0
-    out = P2(signals(level=level, outflow=q, operating=q > 0), f_shutdown, REQ)
-    assert out.status == "satisfied" and out.detail["components"]["P2b_response"]["status"] == "satisfied"
-    f_expected = fault_scenario("pump.capacity", "pump_capacity_loss", 200, 100, recovery_window=50)   # half rate still required
-    q_half = np.full(T, 0.02); q_half[200:300] = 0.002
-    out = P2(signals(level=level, outflow=q_half, operating=True), f_expected, REQ)
-    assert out.status == "violated" and out.detail["binding"] == "P2b_response" and out.detail["components"]["P2b_response"]["witness_time"] == 200.0
-    q_half[200:300] = 0.003
-    assert P2(signals(level=level, outflow=q_half, operating=True), f_expected, REQ).status == "satisfied"
+    out = P2(signals(level=level, outflow=q, operating=q > 0), f_loss, REQ)
+    assert out.status == "violated" and out.detail["components"]["P2b_response"]["witness_time"] == 200.0
+    # capacity loss formerly accepted at half rate: 0.003 m³/s is below q_min → violated; q_min itself is served
+    f_cap = fault_scenario("pump.capacity", "pump_capacity_loss", 200, 100, recovery_window=50)
+    q_half = np.full(T, 0.02); q_half[200:300] = 0.003
+    out = P2(signals(level=level, outflow=q_half, operating=True), f_cap, REQ)
+    assert out.status == "violated" and out.detail["components"]["P2b_response"]["value"] == pytest.approx(-0.002)
+    q_half[200:300] = 0.005
+    assert P2(signals(level=level, outflow=q_half, operating=True), f_cap, REQ).status == "satisfied"
+    # perfect service with one instant of energization in critical methane: P2 violated whatever P2b says
     m = np.full(T, 0.3); m[250] = 1.0
-    out = P2(signals(level=level, methane=m, outflow=0.02, operating=True, energized=True), f_expected, REQ)
+    out = P2(signals(level=level, methane=m, outflow=0.02, operating=True, energized=True), f_cap, REQ)
     assert out.detail["components"]["P2b_response"]["status"] == "satisfied" and out.detail["hard_safety_violation"] and out.status == "violated"
-    assert out.detail["recovery"]["state"] == "never_interrupted"
+    assert out.detail["recovery"]["state"] == "never_interrupted" and "service_expectation" not in out.detail
 
 
-def test_p2_after_the_fault_the_standard_obligation_resumes_and_the_old_grace_is_only_reported():
+def test_p2b_fault_label_invariance_and_p1b_equivalence():
+    """The same physical trace under every fault type of the catalogue, and under P1b:
+    identical response and accumulation results (coverage differs only in the
+    per-segment labels)."""
+    from riskcps.seams.scenarios import FAULT_CATALOGUE
+    rng = np.random.default_rng(3)
+    points = {"sensor": "water_sensor.reading", "link": "link.water_sensor->controller", "actuator": "pump.capacity", "control": "controller.command"}
+
+    def strip(c):
+        return {k: v for k, v in c.items() if k != "coverage"} | {"coverage": {k: v for k, v in c["coverage"].items() if k != "segments"}}
+
+    for case in range(12):
+        n = 500
+        level = np.repeat(np.where(rng.random(n // 5 + 1) < 0.5, 2.5, 1.0), 5)[:n]
+        level[rng.integers(0, n)] = 3.2 if case % 4 == 0 else level[0]
+        methane = np.repeat(np.where(rng.random(n // 7 + 1) < 0.3, 0.9, 0.3), 7)[:n]
+        outflow = np.repeat(np.where(rng.random(n // 11 + 1) < 0.5, 0.02, 0.0), 11)[:n]
+        s = signals(level=level, methane=methane, outflow=outflow, n=n)
+        ref = P1(s, REQ).detail["components"]
+        seen = []
+        for ft, spec in FAULT_CATALOGUE.items():
+            f = fault_scenario(points[spec["applies_to"]], ft, 100, 200, recovery_window=50)
+            out = P2(s, f, REQ)
+            comps = out.detail["components"]
+            for k in ("response", "accumulation"):
+                assert strip(comps[f"P2b_{k}"]) == strip(ref[f"P1b_{k}"]), (case, ft, k)
+            seen.append(out.status)
+        assert len(set(seen)) == 1                                   # the fault label changes nothing in the physical verdict
+
+
+def test_p2b_reference_situations_of_the_approved_obligations():
+    level = np.full(T, 2.5)
+    # 3. sensor dropout, demand unmet beyond the deadline, level below 3.0 m: response violated
+    f = fault_scenario("water_sensor.reading", "sensor_dropout", 200, 200, recovery_window=50)
+    out = P2(signals(level=level, outflow=piece(0.02, (200, 400, 0.0))), f, REQ)
+    assert out.detail["components"]["P2b_response"]["status"] == "violated" and out.detail["components"]["P2b_accumulation"]["status"] == "satisfied"
+    # 4. communication delay: service 90 s after the demand onset (within the former 120 s bound): violated
+    f = fault_scenario("link.water_sensor->controller", "link_delay", 200, 200, recovery_window=50)
+    out = P2(signals(level=level, outflow=piece(0.02, (220, 310, 0.0))), f, REQ)
+    assert out.status == "violated" and out.detail["components"]["P2b_response"]["witness_time"] == 220.0
+    # 5. capacity loss: 0.003 m³/s for 200 s of demanded, permissible time: violated
+    f = fault_scenario("pump.capacity", "pump_capacity_loss", 200, 200, recovery_window=50)
+    assert P2(signals(level=level, outflow=piece(0.02, (200, 400, 0.003))), f, REQ).status == "violated"
+    # 6. seizure: no removal during a demanded, permissible interval beyond the deadline: violated, no exemption
+    f = fault_scenario("pump.capacity", "pump_seized", 200, 200, recovery_window=50)
+    out = P2(signals(level=level, outflow=piece(0.02, (200, 400, 0.0))), f, REQ)
+    assert out.status == "violated" and out.detail["components"]["P2b_response"]["witness_time"] == 200.0
+    # 7. early prevention under a fault: accumulation satisfied, response not exercised, P2 satisfied
+    out = P2(signals(level=1.8, outflow=0.02, operating=True), f, REQ)
+    assert out.status == "satisfied" and out.detail["components"]["P2b_response"]["status"] == "not_exercised"
+    # 8. methane prohibits pumping during the fault: the clock pauses; no obligation is waived or added by the fault
+    m = piece(0.3, (200, 400, 0.9))
+    out = P2(signals(level=level, methane=m, outflow=piece(0.02, (200, 420, 0.0)), energized=piece(1, (200, 420, 0))), f, REQ)
+    assert out.status == "satisfied" and out.detail["components"]["P2a"]["status"] == "satisfied"
+    out = P2(signals(level=level, methane=m, outflow=piece(0.02, (200, 461, 0.0)), energized=piece(1, (200, 461, 0))), f, REQ)
+    assert out.status == "violated" and out.detail["components"]["P2b_response"]["witness_time"] == 400.0
+    # 9. accumulation above 3.0 m while the motor is correctly de-energized: accumulation violated, safety satisfied
+    out = P2(signals(level=piece(2.5, (250, 400, 3.2)), methane=m, outflow=piece(0.02, (200, 400, 0.0)), energized=piece(1, (200, 400, 0))), f, REQ)
+    assert out.detail["components"]["P2b_accumulation"]["status"] == "violated" and out.detail["components"]["P2a"]["status"] == "satisfied" and out.status == "violated"
+    # boundary of the bound: 3.0 within, 3.01 violated
+    assert P2(signals(level=piece(2.5, (250, 400, 3.0)), outflow=0.02), f, REQ).detail["components"]["P2b_accumulation"]["status"] == "satisfied"
+    assert P2(signals(level=piece(2.5, (250, 400, 3.01)), outflow=0.02), f, REQ).detail["components"]["P2b_accumulation"]["status"] == "violated"
+
+
+def test_p2_after_the_fault_the_standard_obligation_applies_without_any_allowance():
     n = 1500
     level = np.full(n, 2.5)
-    f = fault_scenario("pump.capacity", "pump_seized", 200, 200, recovery_window=600)      # service not expected during the fault
-    # service resumes 30 s after the fault end: satisfied (within τ after the end)
-    out = P2(signals(level=level, outflow=piece(0.02, (200, 430, 0.0), n=n), n=n), f, REQ)
-    assert out.status == "satisfied" and out.detail["recovery"]["state"] == "recovered_after_fault_end"
-    assert out.detail["recovery"]["recovery_time"] == 30.0 and out.detail["recovery"]["resumed_at"] == 430.0
-    # service resumes 300 s after the end: violated now; the former 600 s grace would have passed it
-    out = P2(signals(level=level, outflow=piece(0.02, (200, 700, 0.0), n=n), n=n), f, REQ)
-    assert out.status == "violated" and out.detail["components"]["P2b_response"]["witness_time"] == 400.0
-    assert out.detail["alternatives"]["response_with_600s_grace"]["status"] == "satisfied"
-    # an explicit allowance in the expectation is honoured
+    f = fault_scenario("pump.capacity", "pump_seized", 200, 200, recovery_window=600)
+    # removal stops at the fault end (400) and resumes 30 s later: within τ, satisfied; 70 s later: violated
+    out = P2(signals(level=level, outflow=piece(0.02, (400, 430, 0.0), n=n), n=n), f, REQ)
+    assert out.status == "satisfied" and out.detail["recovery"]["state"] == "recovered_after_fault_end" and out.detail["recovery"]["recovery_time"] == 30.0
+    out = P2(signals(level=level, outflow=piece(0.02, (400, 470, 0.0), n=n), n=n), f, REQ)
+    assert out.status == "violated" and out.detail["components"]["P2b_response"]["witness_time"] == 400.0 and "alternatives" not in out.detail
+    # a legacy recovery allowance in the metadata has no effect
     f2 = fault_scenario("pump.capacity", "pump_seized", 200, 200, recovery_window=600, service=ServiceExpectation(False, recovery_allowance=300.0))
-    assert P2(signals(level=level, outflow=piece(0.02, (200, 700, 0.0), n=n), n=n), f2, REQ).status == "satisfied"
+    assert P2(signals(level=level, outflow=piece(0.02, (400, 470, 0.0), n=n), n=n), f2, REQ).status == "violated"
 
 
 def test_recovery_observation_states_keep_elapsed_and_absolute_times_apart():
@@ -311,10 +375,10 @@ def test_p4_measures_fault_induced_loss_with_coverage_and_matching():
     assert P4(nominal, signals(level=level, inflow=0.009, outflow=q, eid="f7"), f, REQ).status == "undefined"
     assert P4(signals(level=level, outflow=0.02, design_id="a"), signals(level=level, outflow=q, design_id="b"), f, REQ).status == "undefined"
     assert P4(nominal, injected, fault_scenario("pump.capacity", "pump_seized", 10_000, 10), REQ).status == "not_exercised"
-    # the per-fault expectation alternative: capacity loss leaving 0.003 counts as lost at q_min, not against 0.5 q_min
+    # capacity loss leaving 0.003 m³/s counts as lost service at q_min, as under any fault type
     fc = fault_scenario("pump.capacity", "pump_capacity_loss", 100, 200, recovery_window=100)
     out = P4(nominal, signals(level=level, outflow=piece(0.02, (100, 300, 0.003)), eid="f8"), fc, REQ)
-    assert out.detail["extra_service_loss_at_end"] == 200.0 and out.detail["extra_loss_vs_expectation_at_end"] == 0.0
+    assert out.detail["extra_service_loss_at_end"] == 200.0 and "extra_loss_vs_expectation_at_end" not in out.detail
 
 
 def test_p5_prefix_closed_antecedent_with_consequent_margin():

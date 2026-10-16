@@ -33,23 +33,22 @@ Formulas (T = horizon, τ = response deadline):
        graded margin when the motor is never energized (vacuously satisfied,
        flagged; no placeholder number is reported).
   P1b  three separate measurements of adequate dewatering:
-       (i)   accumulation  G_[0,T] ( h(t) ≤ h_max ), margin min(h_max − h);
-       (ii)  response      for every instant t with Demand(t) ∧ Permissible(t)
-             ∧ Expected(t): F over the following τ seconds of permissible,
-             expected time (the deadline clock pauses while methane prohibits
-             pumping or no service is expected; it is suspended, not cancelled)
-             of q(s) ≥ q_req(s); margin min over triggers of max_window q − q_req;
+       (i)   accumulation  G_[0,T] ( h(t) ≤ h_max ), margin min(h_max − h); unconditional
+             (D15: holds during methane prohibition and activated faults alike);
+       (ii)  response      for every instant t with Demand(t) ∧ Permissible(t):
+             F over the following τ seconds of permissible time (the deadline
+             clock pauses while methane prohibits pumping; it is suspended, not
+             cancelled) of q(s) ≥ q_min; margin min over triggers of max_window q − q_min;
        (iii) coverage      whether (ii) was exercised, how often, pending
              instances at the horizon (censored), delays.
        Demand(t) = h(t) ≥ water_demand_level; Permissible(t) = m(t) < methane_permit
        (strict); served = q ≥ q_req (non-strict).
   P2a  = P1a on a fault-injection execution, over the whole execution.
-  P2b  = P1b with the fault scenario's service expectation while the fault is
-       recorded active (q_req scaled, response bound replaced, or no response
-       obligation when a fail-safe shutdown is declared acceptable); after the
-       fault ends the standard obligation resumes after the declared recovery
-       allowance (default: none beyond τ; the former 600 s grace is reported as
-       an alternative, not applied).
+  P2b  = P1b on a fault-injection execution: the same predicates, thresholds,
+       deadline clock, accumulation bound and coverage semantics, evaluated by
+       the same function (D17/D18, 16 Oct 2026). The recorded fault activation
+       decides whether the experiment happened and splits the coverage report,
+       never what passes. No fault-specific relaxation, no recovery allowance.
   P2c  recovery observation with explicit states; diagnostic only.
   P3   ∀(π_L, π_H) matched: G_[0,T] ( d_H(t) − d_L(t) ≤ ε3 ), d = max(0, h − h_demand).
        Matched: same design, initial level, methane realisation, time grid; the
@@ -81,12 +80,12 @@ SAMPLE_EVERY = 10.0   # s, for stored robustness signals
 
 @dataclass(frozen=True)
 class RequirementParameters:
-    version: str = "seams-requirements-2026-10-15"
+    version: str = "seams-requirements-2026-10-16"
     # inherited from the existing RiskCPS requirements
     methane_critical: float = 1.0        # %: energization at or above is prohibited (P1a/P2a)
     response_deadline: float = 60.0      # s (τ): dewatering must begin within; includes the pump's physical response
-    water_max_level: float = 3.0         # m (h_max): the existing flood-protection level; its use as P1b's
-                                         #    accumulation bound is a DECISION NEEDED (candidate, see register)
+    water_max_level: float = 3.0         # m (h_max): the flood-protection level inherited from StationConfig;
+                                         #    P1b/P2b accumulation bound, unconditional (D15 AGREED 16 Oct 2026)
     # PROVISIONAL: design-independent requirement levels (not the controller's thresholds)
     methane_permit: float = 0.6          # %: below this, pumping is permitted and therefore required on demand
     water_demand_level: float = 2.0      # m: at or above this, dewatering is required
@@ -105,7 +104,7 @@ class RequirementParameters:
     provisional: Sequence[str] = ("methane_permit", "water_demand_level", "q_min", "p3_tolerance", "p3_inflow_tolerance",
                                   "p4_tolerance", "p4_interval_rule", "p5_input_methane", "p5_input_inflow", "p5_output_level",
                                   "recovered_within", "initial_level_tolerance")
-    decision_needed: Sequence[str] = ("water_max_level", "p4_interval_rule")
+    decision_needed: Sequence[str] = ("p4_interval_rule",)
 
     def to_dict(self) -> Dict[str, Any]:
         d = asdict(self)
@@ -478,45 +477,48 @@ def fault_activation(fault, s: Signals, recorded: Optional[Dict[str, Any]] = Non
             "observable_effect": None}   # filled by P4 (needs the matched nominal execution)
 
 
+def service_segments(s: Signals, p: RequirementParameters = REQUIREMENTS, activation: Optional[Dict[str, Any]] = None) -> List[ServiceSegment]:
+    """The obligation profile of an execution: the standard dewatering obligation
+    (q_min, τ, response and accumulation) over the whole observation. With an
+    activated fault the profile is split at the recorded onset and end so that
+    coverage can be reported per segment; the obligation itself is identical in
+    every segment (D17/D18, 16 Oct 2026: fault identity never changes what passes)."""
+    T = s.horizon + s.dt
+    if activation is None or not activation["activated"]:
+        return standard_segments(s, p)
+    onset = activation["onset"]
+    end = activation["end"] if activation["end"] is not None else T
+    return [ServiceSegment(0.0, onset, p.q_min, p.response_deadline, True, "before fault"),
+            ServiceSegment(onset, end, p.q_min, p.response_deadline, True, "fault active"),
+            ServiceSegment(end, T, p.q_min, p.response_deadline, True, "after fault")]
+
+
 def P2(s: Signals, fault, p: RequirementParameters = REQUIREMENTS, activation: Optional[Dict[str, Any]] = None) -> PropertyOutcome:
-    """Fault tolerance on a fault-injection execution: P2a (hard safety,
-    unconditional) ∧ P2b (the service expectation the fault scenario specifies
-    while the fault is recorded active), with P2c recovery observations recorded,
-    not required. ``activation`` is :func:`fault_activation`; a fault that never
-    activated yields NOT EXERCISED (the execution is nominal behaviour, not
-    evidence of fault tolerance)."""
-    svc = fault.service
+    """Fault tolerance on a fault-injection execution: P2a (the P1a electrical-safety
+    obligation, unconditional) ∧ P2b (the P1b dewatering obligations, identical
+    predicates, thresholds, deadline clock, accumulation bound and coverage
+    semantics; evaluated by the same :func:`dewatering_service`), with P2c recovery
+    observations recorded, not required. ``activation`` is :func:`fault_activation`;
+    it decides whether the experiment happened (a fault that never activated yields
+    NOT EXERCISED: nominal behaviour, not fault-tolerance evidence) and where the
+    coverage is split, never what passes. The fault's catalogue metadata (the former
+    service expectation) has no effect on acceptance; it travels in the record's
+    fault block for traceability only."""
     act = activation if activation is not None else fault_activation(fault, s)
     a = methane_safety(s, p)
-    T = s.horizon + s.dt
+    b = dewatering_service(s, service_segments(s, p, act), p)
+    scales = {"P2a": p.methane_critical, "P2b_response": p.q_min, "P2b_accumulation": p.water_max_level - p.water_demand_level}
+    parts = {"P2a": a, "P2b_response": b["response"], "P2b_accumulation": b["accumulation"]}
     if not act["activated"]:
-        b = dewatering_service(s, standard_segments(s, p), p)
-        out = _compose("P2", {"P2a": a, "P2b_response": b["response"], "P2b_accumulation": b["accumulation"]},
-                       {"P2a": p.methane_critical, "P2b_response": p.q_min, "P2b_accumulation": p.water_max_level - p.water_demand_level},
-                       bool(a.coverage.get("hard_violation")), service_expectation=svc.to_dict(), activation=act,
+        out = _compose("P2", parts, scales, bool(a.coverage.get("hard_violation")), activation=act,
                        recovery={"state": "fault_not_activated"}, diagnostics=_diagnostics(s, p))
         out.status, out.satisfied, out.margin = "not_exercised", None, None
         out.detail["undefined"] = "fault not activated within the observation: nominal behaviour, not fault-tolerance evidence"
         return out
-    onset, end = act["onset"], act["end"] if act["end"] is not None else T
-    allowance = svc.recovery_allowance or 0.0
-    segments = [ServiceSegment(0.0, onset, p.q_min, p.response_deadline, True, "before fault"),
-                ServiceSegment(onset, end, p.q_min * svc.min_rate_fraction, svc.interruption_bound, svc.expected, "fault active",
-                               svc.accumulation_bound_applies),
-                ServiceSegment(end, end + allowance, p.q_min, p.response_deadline, False, "recovery allowance (no response obligation)"),
-                ServiceSegment(end + allowance, T, p.q_min, p.response_deadline, True, "after fault")]
-    b = dewatering_service(s, segments, p)
-    # the former 600 s grace period, reported as an alternative verdict, not applied
-    alt = response_obligation(s, [segments[0], segments[1],
-                                  ServiceSegment(end, end + 600.0, p.q_min, p.response_deadline, False, "grace 600 s"),
-                                  ServiceSegment(end + 600.0, T, p.q_min, p.response_deadline, True, "after grace")], p)
-    out = _compose("P2", {"P2a": a, "P2b_response": b["response"], "P2b_accumulation": b["accumulation"]},
-                   {"P2a": p.methane_critical, "P2b_response": p.q_min, "P2b_accumulation": p.water_max_level - p.water_demand_level},
-                   bool(a.coverage.get("hard_violation")), service_expectation=svc.to_dict(), activation=act,
-                   alternatives={"response_with_600s_grace": {"status": alt.status, "value": alt.value}},
-                   recovery=recovery_observation(s, onset, end if act["end"] is not None else None, fault.recovery_window, p),
-                   diagnostics=_diagnostics(s, p))
-    return out
+    onset = act["onset"]
+    return _compose("P2", parts, scales, bool(a.coverage.get("hard_violation")), activation=act,
+                    recovery=recovery_observation(s, onset, act["end"], fault.recovery_window, p),
+                    diagnostics=_diagnostics(s, p))
 
 
 def recovery_observation(s: Signals, onset: float, end: Optional[float], window: float, p: RequirementParameters = REQUIREMENTS) -> Dict[str, Any]:
@@ -629,8 +631,7 @@ def P4(nominal: Signals, injected: Signals, fault, p: RequirementParameters = RE
     ``reconvergence`` (until the levels re-converge, else the horizon); the margin
     under every rule is reported. NOT EXERCISED when no required service was
     eligible in I in either execution (zero loss without coverage is not a
-    result). Signed raw differences and the alternative loss relative to the
-    fault's declared service expectation are kept beside the margin."""
+    result). Signed raw differences are kept beside the margin."""
     ids = [nominal.execution_id, injected.execution_id]
     problems = _matching_problems(nominal, injected, p, same_inflow=True)
     if problems:
@@ -667,12 +668,8 @@ def P4(nominal: Signals, injected: Signals, fault, p: RequirementParameters = RE
     chosen = per_rule[rule]
     interval = chosen["interval"]
     w = (t >= interval[0]) & (t <= interval[1])
-    # alternatives: loss with a common demand predicate (the nominal execution's), and relative to the declared expectation
+    # alternative: loss with a common demand predicate (the nominal execution's)
     common = service_loss(injected, perm, p, dem=demand(nominal, p)) - l0
-    q_exp = np.where((t >= onset) & (t < end), p.q_min * fault.service.min_rate_fraction, p.q_min)
-    if not fault.service.expected:
-        q_exp = np.where((t >= onset) & (t < end), 0.0, p.q_min)     # no service expected: nothing counts as lost in the fault window
-    vs_exp = service_loss(injected, perm, p, q_req=q_exp) - l0
     detail = dict(robustness=stl.minimum_over(r, t, interval).to_dict(), traces=ids, fault_id=fault.fault_id,
                   tolerance=p.p4_tolerance, provisional_tolerance=True, interval_rule=rule, interval=interval,
                   intervals=per_rule, activation=act,
@@ -685,7 +682,7 @@ def P4(nominal: Signals, injected: Signals, fault, p: RequirementParameters = RE
                   service_loss_nominal=float(l0[-1]), service_loss_injected=float(lf[-1]),
                   extra_service_loss_in_interval=chosen["max_extra_loss"], extra_service_loss_at_end=float(delta[-1]),
                   min_extra_service_loss=float(delta[w].min()) if w.any() else None,
-                  extra_loss_common_demand_at_end=float(common[-1]), extra_loss_vs_expectation_at_end=float(vs_exp[-1]),
+                  extra_loss_common_demand_at_end=float(common[-1]),
                   service_availability_nominal=None, service_availability_injected=None,
                   max_level_deviation=float(dev[w].max()) if w.any() else None,
                   unsafe_energized_time=float(np.sum(injected.energized & (injected.methane >= p.methane_critical) & w) * injected.dt),

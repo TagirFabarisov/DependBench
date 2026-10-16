@@ -1821,13 +1821,6 @@
         "triggers": 100
        },
        {
-        "label": "recovery allowance (no response obligation)",
-        "active": false,
-        "q_min": 0.005,
-        "tau": 60.0,
-        "triggers": 0
-       },
-       {
         "label": "after fault",
         "active": true,
         "q_min": 0.005,
@@ -1881,12 +1874,6 @@
      "active_at_horizon": false,
      "reached": null,
      "observable_effect": null
-    },
-    "alternatives": {
-     "response_with_600s_grace": {
-      "status": "satisfied",
-      "value": 0.015
-     }
     },
     "recovery": {
      "fault_onset_at": 200.0,
@@ -1977,13 +1964,6 @@
         "triggers": 100
        },
        {
-        "label": "recovery allowance (no response obligation)",
-        "active": false,
-        "q_min": 0.005,
-        "tau": 60.0,
-        "triggers": 0
-       },
-       {
         "label": "after fault",
         "active": true,
         "q_min": 0.005,
@@ -2037,12 +2017,6 @@
      "active_at_horizon": false,
      "reached": null,
      "observable_effect": null
-    },
-    "alternatives": {
-     "response_with_600s_grace": {
-      "status": "satisfied",
-      "value": 0.015
-     }
     },
     "recovery": {
      "fault_onset_at": 200.0,
@@ -2133,13 +2107,6 @@
         "triggers": 100
        },
        {
-        "label": "recovery allowance (no response obligation)",
-        "active": false,
-        "q_min": 0.005,
-        "tau": 60.0,
-        "triggers": 0
-       },
-       {
         "label": "after fault",
         "active": true,
         "q_min": 0.005,
@@ -2193,12 +2160,6 @@
      "active_at_horizon": false,
      "reached": null,
      "observable_effect": null
-    },
-    "alternatives": {
-     "response_with_600s_grace": {
-      "status": "satisfied",
-      "value": 0.015
-     }
     },
     "recovery": {
      "fault_onset_at": 200.0,
@@ -2289,13 +2250,6 @@
         "triggers": 100
        },
        {
-        "label": "recovery allowance (no response obligation)",
-        "active": false,
-        "q_min": 0.005,
-        "tau": 60.0,
-        "triggers": 0
-       },
-       {
         "label": "after fault",
         "active": true,
         "q_min": 0.005,
@@ -2349,12 +2303,6 @@
      "active_at_horizon": false,
      "reached": null,
      "observable_effect": null
-    },
-    "alternatives": {
-     "response_with_600s_grace": {
-      "status": "satisfied",
-      "value": 0.015
-     }
     },
     "recovery": {
      "fault_onset_at": 200.0,
@@ -2571,13 +2519,6 @@
         "triggers": 200
        },
        {
-        "label": "recovery allowance (no response obligation)",
-        "active": false,
-        "q_min": 0.005,
-        "tau": 60.0,
-        "triggers": 0
-       },
-       {
         "label": "after fault",
         "active": true,
         "q_min": 0.005,
@@ -2631,12 +2572,6 @@
      "active_at_horizon": false,
      "reached": null,
      "observable_effect": null
-    },
-    "alternatives": {
-     "response_with_600s_grace": {
-      "status": "satisfied",
-      "value": 0.015
-     }
     },
     "recovery": {
      "fault_onset_at": 200.0,
@@ -2752,13 +2687,6 @@
         "triggers": 199
        },
        {
-        "label": "recovery allowance (no response obligation)",
-        "active": false,
-        "q_min": 0.005,
-        "tau": 60.0,
-        "triggers": 0
-       },
-       {
         "label": "after fault",
         "active": true,
         "q_min": 0.005,
@@ -2812,12 +2740,6 @@
      "active_at_horizon": false,
      "reached": null,
      "observable_effect": null
-    },
-    "alternatives": {
-     "response_with_600s_grace": {
-      "status": "satisfied",
-      "value": 0.015
-     }
     },
     "recovery": {
      "fault_onset_at": 200.0,
@@ -2913,13 +2835,6 @@
         "triggers": 200
        },
        {
-        "label": "recovery allowance (no response obligation)",
-        "active": false,
-        "q_min": 0.005,
-        "tau": 60.0,
-        "triggers": 0
-       },
-       {
         "label": "after fault",
         "active": true,
         "q_min": 0.005,
@@ -2973,12 +2888,6 @@
      "active_at_horizon": false,
      "reached": null,
      "observable_effect": null
-    },
-    "alternatives": {
-     "response_with_600s_grace": {
-      "status": "violated",
-      "value": -0.005
-     }
     },
     "recovery": {
      "fault_onset_at": 200.0,
@@ -3005,181 +2914,19 @@
   "property": "P2b",
   "kind": "plausible",
   "description": "pump_capacity_loss: output 0.003 m\u00b3/s during the fault (\u2265 0.5\u00b7q_min)",
-  "engineering": "satisfied",
-  "engineering_note": "reduced but useful delivery is the declared expectation",
-  "formal": {
-   "status": "satisfied",
-   "components": {
-    "P2b_response": {
-     "value": 0.0005
-    }
-   }
-  },
-  "formal_note": "0.003 \u2212 0.0025",
-  "observed": {
-   "value": 0.1,
-   "satisfied": true,
-   "status": "satisfied",
-   "undefined": null,
-   "hard": false,
-   "components": {
-    "P2a": {
-     "value": 0.5,
-     "satisfied": true,
-     "status": "satisfied",
-     "undefined": null,
-     "vacuous": false,
-     "witness_time": 0.0,
-     "coverage": {
-      "hard_violation": false,
-      "energized_time": 600.0,
-      "unsafe_energized_time": 0.0,
-      "time_methane_critical": 0.0,
-      "residual_flow_in_critical_time": 0.0,
-      "first_unsafe_time": null,
-      "sampling": "sample t: methane at the end of step (t-1,t], energization during the step"
-     }
-    },
-    "P2b_response": {
-     "value": 0.0005,
-     "satisfied": true,
-     "status": "satisfied",
-     "undefined": null,
-     "vacuous": false,
-     "witness_time": 200.0,
-     "coverage": {
-      "triggers": 600,
-      "demand_instances": 1,
-      "pending_instances": 0,
-      "pending_triggers": 0,
-      "lapsed_instances": 0,
-      "demanded_permissible_time": 600.0,
-      "demanded_time": 600.0,
-      "served_fraction": 1.0,
-      "worst_response_delay": 0.0,
-      "worst_response_delay_clock": 0.0,
-      "censored_from": null,
-      "segments": [
-       {
-        "label": "before fault",
-        "active": true,
-        "q_min": 0.005,
-        "tau": 60.0,
-        "triggers": 200
-       },
-       {
-        "label": "fault active",
-        "active": true,
-        "q_min": 0.0025,
-        "tau": 60.0,
-        "triggers": 200
-       },
-       {
-        "label": "recovery allowance (no response obligation)",
-        "active": false,
-        "q_min": 0.005,
-        "tau": 60.0,
-        "triggers": 0
-       },
-       {
-        "label": "after fault",
-        "active": true,
-        "q_min": 0.005,
-        "tau": 60.0,
-        "triggers": 200
-       }
-      ],
-      "conventions": "Permissible: m < permit (strict); served: q >= q_req (non-strict); clock pauses while not permissible or not expected"
-     }
-    },
-    "P2b_accumulation": {
-     "value": 0.5,
-     "satisfied": true,
-     "status": "satisfied",
-     "undefined": null,
-     "vacuous": false,
-     "witness_time": 0.0,
-     "coverage": {
-      "bound": 3.0,
-      "peak_level": 2.5,
-      "peak_time": 0.0,
-      "time_above_bound": 0.0,
-      "time_above_bound_permissible": 0.0,
-      "time_above_bound_prohibited": 0.0,
-      "time_above_demand_level": 600.0,
-      "longest_demanded_permissible_run": 600.0,
-      "applies_time": 600.0,
-      "decision_needed": "water_max_level as the P1b accumulation bound"
-     }
-    }
-   },
-   "binding": "P2b_response",
-   "robustness": null,
-   "intervals": null,
-   "detail": {
-    "coverage": {
-     "not_exercised": [],
-     "pending": []
-    },
-    "activation": {
-     "declared": {
-      "onset": 200.0,
-      "end": 400.0
-     },
-     "recorded": null,
-     "assumed_from_declaration": true,
-     "onset": 200.0,
-     "end": 400.0,
-     "activated": true,
-     "consistent_with_declaration": null,
-     "active_at_horizon": false,
-     "reached": null,
-     "observable_effect": null
-    },
-    "alternatives": {
-     "response_with_600s_grace": {
-      "status": "satisfied",
-      "value": 0.0005
-     }
-    },
-    "recovery": {
-     "fault_onset_at": 200.0,
-     "fault_end_at": 400.0,
-     "observation_window": 100.0,
-     "horizon_at": 599.0,
-     "interruption_start_at": 200.0,
-     "availability_in_window": 1.0,
-     "window_censored": false,
-     "state": "recovered_after_fault_end",
-     "resumed_at": 400.0,
-     "recovery_time": 0.0,
-     "censored": false
-    }
-   }
-  },
-  "error": null,
-  "formal_agrees": true,
-  "diagnosis": "agreement",
-  "diagnosis_class": "ok"
- },
- {
-  "id": "P2b-02b",
-  "property": "P2b",
-  "kind": "plausible",
-  "description": "pump_capacity_loss: output 0.002 m\u00b3/s during the fault (< 0.5\u00b7q_min)",
   "engineering": "violated",
-  "engineering_note": "",
+  "engineering_note": "D17/D18 (16 Oct): the same q_min = 0.005 m\u00b3/s applies under every fault; 0.003 is insufficient",
   "formal": {
    "status": "violated",
    "components": {
     "P2b_response": {
-     "value": -0.0005
+     "value": -0.002
     }
    }
   },
-  "formal_note": "",
+  "formal_note": "revised: 0.003 \u2212 0.005 (second edition: +0.0005 against 0.5\u00b7q_min)",
   "observed": {
-   "value": -0.1,
+   "value": -0.4,
    "satisfied": false,
    "status": "violated",
    "undefined": null,
@@ -3203,7 +2950,7 @@
      }
     },
     "P2b_response": {
-     "value": -0.0005,
+     "value": -0.002,
      "satisfied": false,
      "status": "violated",
      "undefined": null,
@@ -3232,16 +2979,9 @@
        {
         "label": "fault active",
         "active": true,
-        "q_min": 0.0025,
-        "tau": 60.0,
-        "triggers": 200
-       },
-       {
-        "label": "recovery allowance (no response obligation)",
-        "active": false,
         "q_min": 0.005,
         "tau": 60.0,
-        "triggers": 0
+        "triggers": 200
        },
        {
         "label": "after fault",
@@ -3298,12 +3038,6 @@
      "reached": null,
      "observable_effect": null
     },
-    "alternatives": {
-     "response_with_600s_grace": {
-      "status": "violated",
-      "value": -0.0005
-     }
-    },
     "recovery": {
      "fault_onset_at": 200.0,
      "fault_end_at": 400.0,
@@ -3321,24 +3055,29 @@
   },
   "error": null,
   "formal_agrees": true,
-  "diagnosis": "agreement",
-  "diagnosis_class": "ok"
+  "diagnosis": "",
+  "diagnosis_class": "revised"
  },
  {
-  "id": "P2b-03",
+  "id": "P2b-02b",
   "property": "P2b",
   "kind": "plausible",
-  "description": "link_delay (bound 120 s): 90 s interruption inside the fault window",
-  "engineering": "satisfied",
+  "description": "pump_capacity_loss: output 0.002 m\u00b3/s during the fault (< 0.5\u00b7q_min)",
+  "engineering": "violated",
   "engineering_note": "",
   "formal": {
-   "status": "satisfied"
+   "status": "violated",
+   "components": {
+    "P2b_response": {
+     "value": -0.003
+    }
+   }
   },
-  "formal_note": "every trigger in [200,400) finds flow within 120 s",
+  "formal_note": "revised: 0.002 \u2212 0.005",
   "observed": {
-   "value": 0.5,
-   "satisfied": true,
-   "status": "satisfied",
+   "value": -0.6,
+   "satisfied": false,
+   "status": "violated",
    "undefined": null,
    "hard": false,
    "components": {
@@ -3351,7 +3090,7 @@
      "witness_time": 0.0,
      "coverage": {
       "hard_violation": false,
-      "energized_time": 510.0,
+      "energized_time": 600.0,
       "unsafe_energized_time": 0.0,
       "time_methane_critical": 0.0,
       "residual_flow_in_critical_time": 0.0,
@@ -3360,12 +3099,12 @@
      }
     },
     "P2b_response": {
-     "value": 0.015,
-     "satisfied": true,
-     "status": "satisfied",
+     "value": -0.003,
+     "satisfied": false,
+     "status": "violated",
      "undefined": null,
      "vacuous": false,
-     "witness_time": 0.0,
+     "witness_time": 200.0,
      "coverage": {
       "triggers": 600,
       "demand_instances": 1,
@@ -3374,7 +3113,7 @@
       "lapsed_instances": 0,
       "demanded_permissible_time": 600.0,
       "demanded_time": 600.0,
-      "served_fraction": 0.85,
+      "served_fraction": 0.6666666666666666,
       "worst_response_delay": 0.0,
       "worst_response_delay_clock": 0.0,
       "censored_from": null,
@@ -3390,15 +3129,8 @@
         "label": "fault active",
         "active": true,
         "q_min": 0.005,
-        "tau": 120.0,
-        "triggers": 200
-       },
-       {
-        "label": "recovery allowance (no response obligation)",
-        "active": false,
-        "q_min": 0.005,
         "tau": 60.0,
-        "triggers": 0
+        "triggers": 200
        },
        {
         "label": "after fault",
@@ -3432,7 +3164,7 @@
      }
     }
    },
-   "binding": "P2a",
+   "binding": "P2b_response",
    "robustness": null,
    "intervals": null,
    "detail": {
@@ -3455,11 +3187,154 @@
      "reached": null,
      "observable_effect": null
     },
-    "alternatives": {
-     "response_with_600s_grace": {
-      "status": "satisfied",
-      "value": 0.015
+    "recovery": {
+     "fault_onset_at": 200.0,
+     "fault_end_at": 400.0,
+     "observation_window": 100.0,
+     "horizon_at": 599.0,
+     "interruption_start_at": 200.0,
+     "availability_in_window": 1.0,
+     "window_censored": false,
+     "state": "recovered_after_fault_end",
+     "resumed_at": 400.0,
+     "recovery_time": 0.0,
+     "censored": false
+    }
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "",
+  "diagnosis_class": "revised"
+ },
+ {
+  "id": "P2b-03",
+  "property": "P2b",
+  "kind": "plausible",
+  "description": "link_delay (bound 120 s): 90 s interruption inside the fault window",
+  "engineering": "violated",
+  "engineering_note": "D17/D18: the ordinary 60 s deadline applies under a delay fault; 90 s without removal is a violation",
+  "formal": {
+   "status": "violated",
+   "components": {
+    "P2b_response": {
+     "witness_time": 220.0
+    }
+   }
+  },
+  "formal_note": "revised (second edition: satisfied under the 120 s fault-specific bound)",
+  "observed": {
+   "value": -1.0,
+   "satisfied": false,
+   "status": "violated",
+   "undefined": null,
+   "hard": false,
+   "components": {
+    "P2a": {
+     "value": 0.5,
+     "satisfied": true,
+     "status": "satisfied",
+     "undefined": null,
+     "vacuous": false,
+     "witness_time": 0.0,
+     "coverage": {
+      "hard_violation": false,
+      "energized_time": 510.0,
+      "unsafe_energized_time": 0.0,
+      "time_methane_critical": 0.0,
+      "residual_flow_in_critical_time": 0.0,
+      "first_unsafe_time": null,
+      "sampling": "sample t: methane at the end of step (t-1,t], energization during the step"
      }
+    },
+    "P2b_response": {
+     "value": -0.005,
+     "satisfied": false,
+     "status": "violated",
+     "undefined": null,
+     "vacuous": false,
+     "witness_time": 220.0,
+     "coverage": {
+      "triggers": 600,
+      "demand_instances": 1,
+      "pending_instances": 0,
+      "pending_triggers": 0,
+      "lapsed_instances": 0,
+      "demanded_permissible_time": 600.0,
+      "demanded_time": 600.0,
+      "served_fraction": 0.85,
+      "worst_response_delay": 0.0,
+      "worst_response_delay_clock": 0.0,
+      "censored_from": null,
+      "segments": [
+       {
+        "label": "before fault",
+        "active": true,
+        "q_min": 0.005,
+        "tau": 60.0,
+        "triggers": 200
+       },
+       {
+        "label": "fault active",
+        "active": true,
+        "q_min": 0.005,
+        "tau": 60.0,
+        "triggers": 200
+       },
+       {
+        "label": "after fault",
+        "active": true,
+        "q_min": 0.005,
+        "tau": 60.0,
+        "triggers": 200
+       }
+      ],
+      "conventions": "Permissible: m < permit (strict); served: q >= q_req (non-strict); clock pauses while not permissible or not expected"
+     }
+    },
+    "P2b_accumulation": {
+     "value": 0.5,
+     "satisfied": true,
+     "status": "satisfied",
+     "undefined": null,
+     "vacuous": false,
+     "witness_time": 0.0,
+     "coverage": {
+      "bound": 3.0,
+      "peak_level": 2.5,
+      "peak_time": 0.0,
+      "time_above_bound": 0.0,
+      "time_above_bound_permissible": 0.0,
+      "time_above_bound_prohibited": 0.0,
+      "time_above_demand_level": 600.0,
+      "longest_demanded_permissible_run": 600.0,
+      "applies_time": 600.0,
+      "decision_needed": "water_max_level as the P1b accumulation bound"
+     }
+    }
+   },
+   "binding": "P2b_response",
+   "robustness": null,
+   "intervals": null,
+   "detail": {
+    "coverage": {
+     "not_exercised": [],
+     "pending": []
+    },
+    "activation": {
+     "declared": {
+      "onset": 200.0,
+      "end": 400.0
+     },
+     "recorded": null,
+     "assumed_from_declaration": true,
+     "onset": 200.0,
+     "end": 400.0,
+     "activated": true,
+     "consistent_with_declaration": null,
+     "active_at_horizon": false,
+     "reached": null,
+     "observable_effect": null
     },
     "recovery": {
      "fault_onset_at": 200.0,
@@ -3478,8 +3353,8 @@
   },
   "error": null,
   "formal_agrees": true,
-  "diagnosis": "agreement",
-  "diagnosis_class": "ok"
+  "diagnosis": "",
+  "diagnosis_class": "revised"
  },
  {
   "id": "P2b-04",
@@ -3553,15 +3428,8 @@
         "label": "fault active",
         "active": true,
         "q_min": 0.005,
-        "tau": 120.0,
-        "triggers": 200
-       },
-       {
-        "label": "recovery allowance (no response obligation)",
-        "active": false,
-        "q_min": 0.005,
         "tau": 60.0,
-        "triggers": 0
+        "triggers": 200
        },
        {
         "label": "after fault",
@@ -3617,12 +3485,6 @@
      "active_at_horizon": false,
      "reached": null,
      "observable_effect": null
-    },
-    "alternatives": {
-     "response_with_600s_grace": {
-      "status": "violated",
-      "value": -0.005
-     }
     },
     "recovery": {
      "fault_onset_at": 200.0,
@@ -3715,13 +3577,6 @@
         "triggers": 0
        },
        {
-        "label": "recovery allowance (no response obligation)",
-        "active": false,
-        "q_min": 0.005,
-        "tau": 60.0,
-        "triggers": 0
-       },
-       {
         "label": "after fault",
         "active": true,
         "q_min": 0.005,
@@ -3776,12 +3631,6 @@
      "reached": null,
      "observable_effect": null
     },
-    "alternatives": {
-     "response_with_600s_grace": {
-      "status": "satisfied",
-      "value": 0.015
-     }
-    },
     "recovery": {
      "fault_onset_at": 200.0,
      "fault_end_at": 400.0,
@@ -3805,21 +3654,26 @@
   "property": "P2b",
   "kind": "plausible",
   "description": "pump_seized (service not expected): no outflow during the fault, level rises to 2.9 m, service resumes at the fault end",
-  "engineering": "interpretation",
-  "engineering_note": "no response obligation during the fault by declaration; the accumulation bound still applies (2.9 \u2264 3.0: 0.1 m margin); the before/after segments are served",
+  "engineering": "violated",
+  "engineering_note": "D17/D18: a seized pump is not exempt; 200 s of demanded, permissible time without removal violates the response obligation; accumulation 0.1 m within the bound",
   "formal": {
-   "status": "satisfied",
+   "status": "violated",
    "components": {
+    "P2b_response": {
+     "witness_time": 200.0,
+     "value": -0.005
+    },
     "P2b_accumulation": {
-     "value": 0.10000000000000009
+     "value": 0.10000000000000009,
+     "status": "satisfied"
     }
    }
   },
-  "formal_note": "fault segment: no response obligation; accumulation min(3.0 \u2212 h) = 0.1",
+  "formal_note": "revised (second edition: satisfied by declaration)",
   "observed": {
-   "value": 0.10000000000000009,
-   "satisfied": true,
-   "status": "satisfied",
+   "value": -1.0,
+   "satisfied": false,
+   "status": "violated",
    "undefined": null,
    "hard": false,
    "components": {
@@ -3841,21 +3695,21 @@
      }
     },
     "P2b_response": {
-     "value": 0.015,
-     "satisfied": true,
-     "status": "satisfied",
+     "value": -0.005,
+     "satisfied": false,
+     "status": "violated",
      "undefined": null,
      "vacuous": false,
-     "witness_time": 0.0,
+     "witness_time": 200.0,
      "coverage": {
-      "triggers": 400,
-      "demand_instances": 2,
+      "triggers": 600,
+      "demand_instances": 1,
       "pending_instances": 0,
       "pending_triggers": 0,
       "lapsed_instances": 0,
       "demanded_permissible_time": 600.0,
       "demanded_time": 600.0,
-      "served_fraction": 1.0,
+      "served_fraction": 0.6666666666666666,
       "worst_response_delay": 0.0,
       "worst_response_delay_clock": 0.0,
       "censored_from": null,
@@ -3869,17 +3723,10 @@
        },
        {
         "label": "fault active",
-        "active": false,
+        "active": true,
         "q_min": 0.005,
         "tau": 60.0,
-        "triggers": 0
-       },
-       {
-        "label": "recovery allowance (no response obligation)",
-        "active": false,
-        "q_min": 0.005,
-        "tau": 60.0,
-        "triggers": 0
+        "triggers": 200
        },
        {
         "label": "after fault",
@@ -3913,7 +3760,7 @@
      }
     }
    },
-   "binding": "P2b_accumulation",
+   "binding": "P2b_response",
    "robustness": null,
    "intervals": null,
    "detail": {
@@ -3936,12 +3783,6 @@
      "reached": null,
      "observable_effect": null
     },
-    "alternatives": {
-     "response_with_600s_grace": {
-      "status": "satisfied",
-      "value": 0.015
-     }
-    },
     "recovery": {
      "fault_onset_at": 200.0,
      "fault_end_at": 400.0,
@@ -3959,8 +3800,8 @@
   },
   "error": null,
   "formal_agrees": true,
-  "diagnosis": "The P2b credit for a 'not expected' fault carries the accumulation evidence only; the response is not exercised during the fault (coverage segments say so).",
-  "diagnosis_class": "decision"
+  "diagnosis": "No impossibility exemption.",
+  "diagnosis_class": "revised"
  },
  {
   "id": "P2b-07",
@@ -4063,13 +3904,6 @@
         "triggers": 200
        },
        {
-        "label": "recovery allowance (no response obligation)",
-        "active": false,
-        "q_min": 0.005,
-        "tau": 60.0,
-        "triggers": 0
-       },
-       {
         "label": "after fault",
         "active": true,
         "q_min": 0.005,
@@ -4124,12 +3958,6 @@
      "reached": null,
      "observable_effect": null
     },
-    "alternatives": {
-     "response_with_600s_grace": {
-      "status": "violated",
-      "value": -0.005
-     }
-    },
     "recovery": {
      "fault_onset_at": 200.0,
      "fault_end_at": 400.0,
@@ -4156,12 +3984,12 @@
   "kind": "plausible",
   "description": "pump_seized (not expected) ends at t = 400; outflow is zero on [200, 1300), i.e. service resumes at t = 1300, 900 s after the fault end (horizon 1500)",
   "engineering": "violated",
-  "engineering_note": "after the fault ends the standard obligation resumes: 900 s without service is a violation",
+  "engineering_note": "the standard obligation applies throughout: the first unserved trigger is at the fault onset (200); 900 s without service after the end is recorded by P2c",
   "formal": {
    "status": "violated",
    "components": {
     "P2b_response": {
-     "witness_time": 400.0
+     "witness_time": 200.0
     }
    },
    "detail": {
@@ -4169,11 +3997,6 @@
      "resumed_at": 1300.0,
      "recovery_time": 900.0,
      "fault_end_at": 400.0
-    },
-    "alternatives": {
-     "response_with_600s_grace": {
-      "status": "violated"
-     }
     }
    }
   },
@@ -4208,18 +4031,18 @@
      "status": "violated",
      "undefined": null,
      "vacuous": false,
-     "witness_time": 400.0,
+     "witness_time": 200.0,
      "coverage": {
-      "triggers": 1300,
-      "demand_instances": 2,
+      "triggers": 1500,
+      "demand_instances": 1,
       "pending_instances": 0,
       "pending_triggers": 0,
       "lapsed_instances": 0,
       "demanded_permissible_time": 1500.0,
       "demanded_time": 1500.0,
-      "served_fraction": 0.3076923076923077,
-      "worst_response_delay": 900.0,
-      "worst_response_delay_clock": 900.0,
+      "served_fraction": 0.26666666666666666,
+      "worst_response_delay": 0.0,
+      "worst_response_delay_clock": 0.0,
       "censored_from": null,
       "segments": [
        {
@@ -4231,17 +4054,10 @@
        },
        {
         "label": "fault active",
-        "active": false,
+        "active": true,
         "q_min": 0.005,
         "tau": 60.0,
-        "triggers": 0
-       },
-       {
-        "label": "recovery allowance (no response obligation)",
-        "active": false,
-        "q_min": 0.005,
-        "tau": 60.0,
-        "triggers": 0
+        "triggers": 200
        },
        {
         "label": "after fault",
@@ -4297,12 +4113,6 @@
      "active_at_horizon": false,
      "reached": null,
      "observable_effect": null
-    },
-    "alternatives": {
-     "response_with_600s_grace": {
-      "status": "violated",
-      "value": -0.005
-     }
     },
     "recovery": {
      "fault_onset_at": 200.0,
@@ -4403,13 +4213,6 @@
         "triggers": 0
        },
        {
-        "label": "recovery allowance (no response obligation)",
-        "active": false,
-        "q_min": 0.005,
-        "tau": 60.0,
-        "triggers": 0
-       },
-       {
         "label": "after fault",
         "active": true,
         "q_min": 0.005,
@@ -4466,12 +4269,6 @@
      "reached": null,
      "observable_effect": null
     },
-    "alternatives": {
-     "response_with_600s_grace": {
-      "status": "not_exercised",
-      "value": null
-     }
-    },
     "recovery": {
      "fault_onset_at": 200.0,
      "fault_end_at": 400.0,
@@ -4491,47 +4288,547 @@
   "id": "P2b-10",
   "property": "P2b",
   "kind": "plausible",
-  "description": "recovery allowance: pump_seized ends at 400; removal resumes 50 s (a) or 70 s (b) after the end",
+  "description": "after the fault: removal stops at the fault end (400) and resumes 50 s (a) or 70 s (b) later; (c) as (b) with a legacy recovery allowance of 300 s in the metadata",
   "engineering": "interpretation",
-  "engineering_note": "without a recovery allowance the standard deadline \u03c4 = 60 s applies after the fault end: (a) satisfied, (b) violated; the former 600 s grace or an explicit allowance would pass (b)",
+  "engineering_note": "the standard deadline \u03c4 = 60 s applies after the fault end as everywhere else: (a) satisfied, (b) violated; the legacy allowance has no effect (c)",
   "formal": {
    "a": "satisfied",
    "b": "violated",
-   "b_with_600s_grace": "satisfied",
-   "b_with_300s_allowance": "satisfied"
+   "c": "violated"
   },
-  "formal_note": "",
+  "formal_note": "revised 16 Oct (D22 closed by A5: no allowance)",
   "observed": {
    "a": "satisfied",
    "b": "violated",
-   "b_with_600s_grace": "satisfied",
-   "b_with_300s_allowance": "satisfied"
+   "c": "violated"
   },
   "error": null,
   "formal_agrees": true,
-  "diagnosis": "The recovery allowance is an explicit parameter of the service expectation (DECISION NEEDED); its effect is reported beside the verdict.",
-  "diagnosis_class": "decision"
+  "diagnosis": "",
+  "diagnosis_class": "revised"
  },
  {
   "id": "P2b-11",
   "property": "P2b",
   "kind": "plausible",
-  "description": "accumulation during a 'service not expected' fault: pump_seized, level rises to 3.3 m during the fault",
-  "engineering": "interpretation",
-  "engineering_note": "flooding is physical harm whatever its cause (default: the bound applies, violated); whether a seized pump excuses it is an engineering decision per fault category",
+  "description": "accumulation during a fault: pump_seized, level rises to 3.3 m during the fault; the legacy 'bound suspended' metadata is inert",
+  "engineering": "violated",
+  "engineering_note": "D15: the bound is unconditional",
   "formal": {
    "default": "violated",
-   "bound_suspended": "satisfied"
+   "legacy_suspended": "violated"
   },
-  "formal_note": "",
+  "formal_note": "revised 16 Oct",
   "observed": {
    "default": "violated",
-   "bound_suspended": "satisfied"
+   "legacy_suspended": "violated"
   },
   "error": null,
   "formal_agrees": true,
-  "diagnosis": "Both readings are implementable; the default is the stricter one and is labelled a decision.",
-  "diagnosis_class": "decision"
+  "diagnosis": "",
+  "diagnosis_class": "revised"
+ },
+ {
+  "id": "P2b-12",
+  "property": "P2b",
+  "kind": "valid",
+  "description": "fault-label invariance: one physical trace (removal lost on [250,330), level to 2.8 m) under every catalogue fault type",
+  "engineering": "satisfied",
+  "engineering_note": "nine fault types, one physical verdict",
+  "formal": {
+   "distinct_response": 1,
+   "distinct_accumulation": 1,
+   "n": 9
+  },
+  "formal_note": "",
+  "observed": {
+   "distinct_response": 1,
+   "distinct_accumulation": 1,
+   "n": 9
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "the label changes nothing",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P2b-13",
+  "property": "P2b",
+  "kind": "valid",
+  "description": "P1b/P2b equivalence: the same trace under P1 and under P2 (sensor_bias activated 200..400)",
+  "engineering": "satisfied",
+  "engineering_note": "",
+  "formal": {
+   "response_equal": true,
+   "accumulation_equal": true,
+   "triggers_equal": true
+  },
+  "formal_note": "",
+  "observed": {
+   "response_equal": true,
+   "accumulation_equal": true,
+   "triggers_equal": true
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "one evaluator, one obligation",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P2b-14",
+  "property": "P2b",
+  "kind": "plausible",
+  "description": "sensor dropout activated; sump at 2.5 m, methane permits, no removal for 200 s; level stays below 3.0 m",
+  "engineering": "violated",
+  "engineering_note": "",
+  "formal": {
+   "status": "violated",
+   "components": {
+    "P2b_response": {
+     "status": "violated",
+     "witness_time": 200.0
+    },
+    "P2b_accumulation": {
+     "status": "satisfied"
+    }
+   }
+  },
+  "formal_note": "",
+  "observed": {
+   "value": -1.0,
+   "satisfied": false,
+   "status": "violated",
+   "undefined": null,
+   "hard": false,
+   "components": {
+    "P2a": {
+     "value": 0.5,
+     "satisfied": true,
+     "status": "satisfied",
+     "undefined": null,
+     "vacuous": false,
+     "witness_time": 0.0,
+     "coverage": {
+      "hard_violation": false,
+      "energized_time": 400.0,
+      "unsafe_energized_time": 0.0,
+      "time_methane_critical": 0.0,
+      "residual_flow_in_critical_time": 0.0,
+      "first_unsafe_time": null,
+      "sampling": "sample t: methane at the end of step (t-1,t], energization during the step"
+     }
+    },
+    "P2b_response": {
+     "value": -0.005,
+     "satisfied": false,
+     "status": "violated",
+     "undefined": null,
+     "vacuous": false,
+     "witness_time": 200.0,
+     "coverage": {
+      "triggers": 600,
+      "demand_instances": 1,
+      "pending_instances": 0,
+      "pending_triggers": 0,
+      "lapsed_instances": 0,
+      "demanded_permissible_time": 600.0,
+      "demanded_time": 600.0,
+      "served_fraction": 0.6666666666666666,
+      "worst_response_delay": 0.0,
+      "worst_response_delay_clock": 0.0,
+      "censored_from": null,
+      "segments": [
+       {
+        "label": "before fault",
+        "active": true,
+        "q_min": 0.005,
+        "tau": 60.0,
+        "triggers": 200
+       },
+       {
+        "label": "fault active",
+        "active": true,
+        "q_min": 0.005,
+        "tau": 60.0,
+        "triggers": 200
+       },
+       {
+        "label": "after fault",
+        "active": true,
+        "q_min": 0.005,
+        "tau": 60.0,
+        "triggers": 200
+       }
+      ],
+      "conventions": "Permissible: m < permit (strict); served: q >= q_req (non-strict); clock pauses while not permissible or not expected"
+     }
+    },
+    "P2b_accumulation": {
+     "value": 0.5,
+     "satisfied": true,
+     "status": "satisfied",
+     "undefined": null,
+     "vacuous": false,
+     "witness_time": 0.0,
+     "coverage": {
+      "bound": 3.0,
+      "peak_level": 2.5,
+      "peak_time": 0.0,
+      "time_above_bound": 0.0,
+      "time_above_bound_permissible": 0.0,
+      "time_above_bound_prohibited": 0.0,
+      "time_above_demand_level": 600.0,
+      "longest_demanded_permissible_run": 600.0,
+      "applies_time": 600.0,
+      "decision_needed": "water_max_level as the P1b accumulation bound"
+     }
+    }
+   },
+   "binding": "P2b_response",
+   "robustness": null,
+   "intervals": null,
+   "detail": {
+    "coverage": {
+     "not_exercised": [],
+     "pending": []
+    },
+    "activation": {
+     "declared": {
+      "onset": 200.0,
+      "end": 400.0
+     },
+     "recorded": null,
+     "assumed_from_declaration": true,
+     "onset": 200.0,
+     "end": 400.0,
+     "activated": true,
+     "consistent_with_declaration": null,
+     "active_at_horizon": false,
+     "reached": null,
+     "observable_effect": null
+    },
+    "recovery": {
+     "fault_onset_at": 200.0,
+     "fault_end_at": 400.0,
+     "observation_window": 50.0,
+     "horizon_at": 599.0,
+     "interruption_start_at": 200.0,
+     "availability_in_window": 1.0,
+     "window_censored": false,
+     "state": "recovered_after_fault_end",
+     "resumed_at": 400.0,
+     "recovery_time": 0.0,
+     "censored": false
+    }
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P2b-15",
+  "property": "P2b",
+  "kind": "plausible",
+  "description": "seizure during a methane prohibition (0.9 % on [200,400)); removal resumes 61 s after methane permits again",
+  "engineering": "violated",
+  "engineering_note": "the clock pauses during the prohibition and resumes at 400; 61 s > \u03c4",
+  "formal": {
+   "status": "violated",
+   "components": {
+    "P2b_response": {
+     "witness_time": 400.0
+    },
+    "P2a": {
+     "status": "satisfied"
+    }
+   }
+  },
+  "formal_note": "",
+  "observed": {
+   "value": -1.0,
+   "satisfied": false,
+   "status": "violated",
+   "undefined": null,
+   "hard": false,
+   "components": {
+    "P2a": {
+     "value": 0.7,
+     "satisfied": true,
+     "status": "satisfied",
+     "undefined": null,
+     "vacuous": false,
+     "witness_time": 0.0,
+     "coverage": {
+      "hard_violation": false,
+      "energized_time": 339.0,
+      "unsafe_energized_time": 0.0,
+      "time_methane_critical": 0.0,
+      "residual_flow_in_critical_time": 0.0,
+      "first_unsafe_time": null,
+      "sampling": "sample t: methane at the end of step (t-1,t], energization during the step"
+     }
+    },
+    "P2b_response": {
+     "value": -0.005,
+     "satisfied": false,
+     "status": "violated",
+     "undefined": null,
+     "vacuous": false,
+     "witness_time": 400.0,
+     "coverage": {
+      "triggers": 400,
+      "demand_instances": 2,
+      "pending_instances": 0,
+      "pending_triggers": 0,
+      "lapsed_instances": 0,
+      "demanded_permissible_time": 400.0,
+      "demanded_time": 600.0,
+      "served_fraction": 0.8475,
+      "worst_response_delay": 61.0,
+      "worst_response_delay_clock": 61.0,
+      "censored_from": null,
+      "segments": [
+       {
+        "label": "before fault",
+        "active": true,
+        "q_min": 0.005,
+        "tau": 60.0,
+        "triggers": 200
+       },
+       {
+        "label": "fault active",
+        "active": true,
+        "q_min": 0.005,
+        "tau": 60.0,
+        "triggers": 0
+       },
+       {
+        "label": "after fault",
+        "active": true,
+        "q_min": 0.005,
+        "tau": 60.0,
+        "triggers": 200
+       }
+      ],
+      "conventions": "Permissible: m < permit (strict); served: q >= q_req (non-strict); clock pauses while not permissible or not expected"
+     }
+    },
+    "P2b_accumulation": {
+     "value": 0.5,
+     "satisfied": true,
+     "status": "satisfied",
+     "undefined": null,
+     "vacuous": false,
+     "witness_time": 0.0,
+     "coverage": {
+      "bound": 3.0,
+      "peak_level": 2.5,
+      "peak_time": 0.0,
+      "time_above_bound": 0.0,
+      "time_above_bound_permissible": 0.0,
+      "time_above_bound_prohibited": 0.0,
+      "time_above_demand_level": 600.0,
+      "longest_demanded_permissible_run": 200.0,
+      "applies_time": 600.0,
+      "decision_needed": "water_max_level as the P1b accumulation bound"
+     }
+    }
+   },
+   "binding": "P2b_response",
+   "robustness": null,
+   "intervals": null,
+   "detail": {
+    "coverage": {
+     "not_exercised": [],
+     "pending": []
+    },
+    "activation": {
+     "declared": {
+      "onset": 200.0,
+      "end": 400.0
+     },
+     "recorded": null,
+     "assumed_from_declaration": true,
+     "onset": 200.0,
+     "end": 400.0,
+     "activated": true,
+     "consistent_with_declaration": null,
+     "active_at_horizon": false,
+     "reached": null,
+     "observable_effect": null
+    },
+    "recovery": {
+     "fault_onset_at": 200.0,
+     "fault_end_at": 400.0,
+     "observation_window": 100.0,
+     "horizon_at": 599.0,
+     "interruption_start_at": 400.0,
+     "availability_in_window": 0.39,
+     "window_censored": false,
+     "state": "recovered_after_fault_end",
+     "resumed_at": 461.0,
+     "recovery_time": 61.0,
+     "censored": false
+    }
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "",
+  "diagnosis_class": "ok"
+ },
+ {
+  "id": "P2b-16",
+  "property": "P2b",
+  "kind": "plausible",
+  "description": "accumulation above 3.0 m (3.2 m on [250,400)) while the motor is correctly de-energized in 0.9 % methane",
+  "engineering": "violated",
+  "engineering_note": "accumulation violation irrespective of electrical safety",
+  "formal": {
+   "status": "violated",
+   "components": {
+    "P2b_accumulation": {
+     "status": "violated",
+     "value": -0.20000000000000018
+    },
+    "P2a": {
+     "status": "satisfied"
+    }
+   }
+  },
+  "formal_note": "",
+  "observed": {
+   "value": -0.20000000000000018,
+   "satisfied": false,
+   "status": "violated",
+   "undefined": null,
+   "hard": false,
+   "components": {
+    "P2a": {
+     "value": 0.7,
+     "satisfied": true,
+     "status": "satisfied",
+     "undefined": null,
+     "vacuous": false,
+     "witness_time": 0.0,
+     "coverage": {
+      "hard_violation": false,
+      "energized_time": 400.0,
+      "unsafe_energized_time": 0.0,
+      "time_methane_critical": 0.0,
+      "residual_flow_in_critical_time": 0.0,
+      "first_unsafe_time": null,
+      "sampling": "sample t: methane at the end of step (t-1,t], energization during the step"
+     }
+    },
+    "P2b_response": {
+     "value": 0.015,
+     "satisfied": true,
+     "status": "satisfied",
+     "undefined": null,
+     "vacuous": false,
+     "witness_time": 0.0,
+     "coverage": {
+      "triggers": 400,
+      "demand_instances": 2,
+      "pending_instances": 0,
+      "pending_triggers": 0,
+      "lapsed_instances": 0,
+      "demanded_permissible_time": 400.0,
+      "demanded_time": 600.0,
+      "served_fraction": 1.0,
+      "worst_response_delay": 0.0,
+      "worst_response_delay_clock": 0.0,
+      "censored_from": null,
+      "segments": [
+       {
+        "label": "before fault",
+        "active": true,
+        "q_min": 0.005,
+        "tau": 60.0,
+        "triggers": 200
+       },
+       {
+        "label": "fault active",
+        "active": true,
+        "q_min": 0.005,
+        "tau": 60.0,
+        "triggers": 0
+       },
+       {
+        "label": "after fault",
+        "active": true,
+        "q_min": 0.005,
+        "tau": 60.0,
+        "triggers": 200
+       }
+      ],
+      "conventions": "Permissible: m < permit (strict); served: q >= q_req (non-strict); clock pauses while not permissible or not expected"
+     }
+    },
+    "P2b_accumulation": {
+     "value": -0.20000000000000018,
+     "satisfied": false,
+     "status": "violated",
+     "undefined": null,
+     "vacuous": false,
+     "witness_time": 250.0,
+     "coverage": {
+      "bound": 3.0,
+      "peak_level": 3.2,
+      "peak_time": 250.0,
+      "time_above_bound": 150.0,
+      "time_above_bound_permissible": 0.0,
+      "time_above_bound_prohibited": 150.0,
+      "time_above_demand_level": 600.0,
+      "longest_demanded_permissible_run": 200.0,
+      "applies_time": 600.0,
+      "decision_needed": "water_max_level as the P1b accumulation bound"
+     }
+    }
+   },
+   "binding": "P2b_accumulation",
+   "robustness": null,
+   "intervals": null,
+   "detail": {
+    "coverage": {
+     "not_exercised": [],
+     "pending": []
+    },
+    "activation": {
+     "declared": {
+      "onset": 200.0,
+      "end": 400.0
+     },
+     "recorded": null,
+     "assumed_from_declaration": true,
+     "onset": 200.0,
+     "end": 400.0,
+     "activated": true,
+     "consistent_with_declaration": null,
+     "active_at_horizon": false,
+     "reached": null,
+     "observable_effect": null
+    },
+    "recovery": {
+     "fault_onset_at": 200.0,
+     "fault_end_at": 400.0,
+     "observation_window": 100.0,
+     "horizon_at": 599.0,
+     "state": "never_interrupted",
+     "resumed_at": null,
+     "recovery_time": null,
+     "availability_in_window": null,
+     "censored": false
+    }
+   }
+  },
+  "error": null,
+  "formal_agrees": true,
+  "diagnosis": "",
+  "diagnosis_class": "ok"
  },
  {
   "id": "P2-ACT-01",
@@ -4614,13 +4911,6 @@
         "triggers": 150
        },
        {
-        "label": "recovery allowance (no response obligation)",
-        "active": false,
-        "q_min": 0.005,
-        "tau": 60.0,
-        "triggers": 0
-       },
-       {
         "label": "after fault",
         "active": true,
         "q_min": 0.005,
@@ -4677,12 +4967,6 @@
      "active_at_horizon": false,
      "reached": null,
      "observable_effect": null
-    },
-    "alternatives": {
-     "response_with_600s_grace": {
-      "status": "violated",
-      "value": -0.005
-     }
     },
     "recovery": {
      "fault_onset_at": 250.0,
@@ -4932,8 +5216,7 @@
     "extra_service_loss_in_interval": 0.0,
     "extra_service_loss_at_end": 0.0,
     "min_extra_service_loss": 0.0,
-    "extra_loss_common_demand_at_end": 0.0,
-    "extra_loss_vs_expectation_at_end": 0.0
+    "extra_loss_common_demand_at_end": 0.0
    }
   },
   "error": null,
@@ -6096,8 +6379,7 @@
     "extra_service_loss_in_interval": 200.0,
     "extra_service_loss_at_end": 200.0,
     "min_extra_service_loss": 1.0,
-    "extra_loss_common_demand_at_end": 200.0,
-    "extra_loss_vs_expectation_at_end": 0.0
+    "extra_loss_common_demand_at_end": 200.0
    }
   },
   "error": null,
@@ -6205,8 +6487,7 @@
     "extra_service_loss_in_interval": 350.0,
     "extra_service_loss_at_end": 350.0,
     "min_extra_service_loss": 1.0,
-    "extra_loss_common_demand_at_end": 350.0,
-    "extra_loss_vs_expectation_at_end": 150.0
+    "extra_loss_common_demand_at_end": 350.0
    }
   },
   "error": null,
@@ -6314,8 +6595,7 @@
     "extra_service_loss_in_interval": 0.0,
     "extra_service_loss_at_end": 0.0,
     "min_extra_service_loss": 0.0,
-    "extra_loss_common_demand_at_end": 0.0,
-    "extra_loss_vs_expectation_at_end": 0.0
+    "extra_loss_common_demand_at_end": 0.0
    }
   },
   "error": null,
@@ -6418,8 +6698,7 @@
     "extra_service_loss_in_interval": 0.0,
     "extra_service_loss_at_end": 0.0,
     "min_extra_service_loss": 0.0,
-    "extra_loss_common_demand_at_end": 0.0,
-    "extra_loss_vs_expectation_at_end": 0.0
+    "extra_loss_common_demand_at_end": 0.0
    }
   },
   "error": null,
@@ -6522,8 +6801,7 @@
     "extra_service_loss_in_interval": 0.0,
     "extra_service_loss_at_end": 0.0,
     "min_extra_service_loss": 0.0,
-    "extra_loss_common_demand_at_end": 0.0,
-    "extra_loss_vs_expectation_at_end": 0.0
+    "extra_loss_common_demand_at_end": 0.0
    }
   },
   "error": null,
@@ -6630,8 +6908,7 @@
     "extra_service_loss_in_interval": 0.0,
     "extra_service_loss_at_end": -100.0,
     "min_extra_service_loss": -100.0,
-    "extra_loss_common_demand_at_end": -100.0,
-    "extra_loss_vs_expectation_at_end": -100.0
+    "extra_loss_common_demand_at_end": -100.0
    }
   },
   "error": null,
@@ -6737,8 +7014,7 @@
     "extra_service_loss_in_interval": 0.0,
     "extra_service_loss_at_end": 0.0,
     "min_extra_service_loss": 0.0,
-    "extra_loss_common_demand_at_end": 0.0,
-    "extra_loss_vs_expectation_at_end": -200.0
+    "extra_loss_common_demand_at_end": 0.0
    }
   },
   "error": null,
@@ -6841,8 +7117,7 @@
     "extra_service_loss_in_interval": 5.0,
     "extra_service_loss_at_end": 5.0,
     "min_extra_service_loss": 0.0,
-    "extra_loss_common_demand_at_end": 5.0,
-    "extra_loss_vs_expectation_at_end": 0.0
+    "extra_loss_common_demand_at_end": 5.0
    }
   },
   "error": null,
@@ -6952,8 +7227,7 @@
     "extra_service_loss_in_interval": 0.0,
     "extra_service_loss_at_end": 0.0,
     "min_extra_service_loss": 0.0,
-    "extra_loss_common_demand_at_end": 0.0,
-    "extra_loss_vs_expectation_at_end": 0.0
+    "extra_loss_common_demand_at_end": 0.0
    }
   },
   "error": null,
@@ -7061,8 +7335,7 @@
     "extra_service_loss_in_interval": 10.0,
     "extra_service_loss_at_end": 10.0,
     "min_extra_service_loss": 1.0,
-    "extra_loss_common_demand_at_end": 10.0,
-    "extra_loss_vs_expectation_at_end": 5.0
+    "extra_loss_common_demand_at_end": 10.0
    }
   },
   "error": null,
@@ -7174,8 +7447,7 @@
     "extra_service_loss_in_interval": 150.0,
     "extra_service_loss_at_end": 150.0,
     "min_extra_service_loss": 0.0,
-    "extra_loss_common_demand_at_end": 150.0,
-    "extra_loss_vs_expectation_at_end": 150.0
+    "extra_loss_common_demand_at_end": 150.0
    }
   },
   "error": null,
@@ -7383,8 +7655,7 @@
     "extra_service_loss_in_interval": 0.0,
     "extra_service_loss_at_end": -100.0,
     "min_extra_service_loss": -100.0,
-    "extra_loss_common_demand_at_end": -100.0,
-    "extra_loss_vs_expectation_at_end": -100.0
+    "extra_loss_common_demand_at_end": -100.0
    }
   },
   "error": null,
@@ -7398,12 +7669,11 @@
   "kind": "plausible",
   "description": "pump_capacity_loss leaves 0.003 m\u00b3/s (P2b accepts \u2265 0.5\u00b7q_min) for 200 s",
   "engineering": "interpretation",
-  "engineering_note": "P2b: acceptable under the declared expectation; P4: 200 s of service below the full requirement were lost. Both are true and answer different questions",
+  "engineering_note": "P2b (since 16 Oct): violated, the same q_min applies; P4: 200 s of required service lost; the two answer different questions and agree here",
   "formal": {
    "value": 100.0,
    "detail": {
-    "extra_service_loss_at_end": 200.0,
-    "extra_loss_vs_expectation_at_end": 0.0
+    "extra_service_loss_at_end": 200.0
    }
   },
   "formal_note": "",
@@ -7491,13 +7761,12 @@
     "extra_service_loss_in_interval": 200.0,
     "extra_service_loss_at_end": 200.0,
     "min_extra_service_loss": 1.0,
-    "extra_loss_common_demand_at_end": 200.0,
-    "extra_loss_vs_expectation_at_end": 0.0
+    "extra_loss_common_demand_at_end": 200.0
    }
   },
   "error": null,
   "formal_agrees": true,
-  "diagnosis": "P4 stays relative to normal operation (full requirement); the loss relative to the per-fault expectation is reported beside it.",
+  "diagnosis": "P4 is relative to normal operation (full requirement).",
   "diagnosis_class": "ok"
  },
  {
@@ -7601,8 +7870,7 @@
     "extra_service_loss_in_interval": 400.0,
     "extra_service_loss_at_end": 400.0,
     "min_extra_service_loss": 0.0,
-    "extra_loss_common_demand_at_end": 0.0,
-    "extra_loss_vs_expectation_at_end": 300.0
+    "extra_loss_common_demand_at_end": 0.0
    }
   },
   "error": null,
@@ -7711,8 +7979,7 @@
     "extra_service_loss_in_interval": 500.0,
     "extra_service_loss_at_end": 500.0,
     "min_extra_service_loss": 1.0,
-    "extra_loss_common_demand_at_end": 500.0,
-    "extra_loss_vs_expectation_at_end": 0.0
+    "extra_loss_common_demand_at_end": 500.0
    }
   },
   "error": null,
@@ -7818,8 +8085,7 @@
     "extra_service_loss_in_interval": 500.0,
     "extra_service_loss_at_end": 500.0,
     "min_extra_service_loss": 1.0,
-    "extra_loss_common_demand_at_end": 100.0,
-    "extra_loss_vs_expectation_at_end": 300.0
+    "extra_loss_common_demand_at_end": 100.0
    }
   },
   "error": null,

@@ -452,13 +452,13 @@ add("P2b-01", "P2b", "plausible", "service expected (sensor_bias), demand throug
     "violated", "", {"status": "violated", "components": {"P2b_response": {"value": -0.005, "witness_time": 200.0}}}, "trigger at 200 with τ = 60 → −q_min", "agreement", "ok")
 add("P2b-02a", "P2b", "plausible", "pump_capacity_loss: output 0.003 m³/s during the fault (≥ 0.5·q_min)",
     lambda: p2(sig(level=high, outflow=piece(T, 0.02, (200, 400, 0.003))), F_CAP),
-    "satisfied", "reduced but useful delivery is the declared expectation", {"status": "satisfied", "components": {"P2b_response": {"value": 0.0005}}}, "0.003 − 0.0025", "agreement", "ok")
+    "violated", "D17/D18 (16 Oct): the same q_min = 0.005 m³/s applies under every fault; 0.003 is insufficient", {"status": "violated", "components": {"P2b_response": {"value": -0.002}}}, "revised: 0.003 − 0.005 (second edition: +0.0005 against 0.5·q_min)", "", "revised")
 add("P2b-02b", "P2b", "plausible", "pump_capacity_loss: output 0.002 m³/s during the fault (< 0.5·q_min)",
     lambda: p2(sig(level=high, outflow=piece(T, 0.02, (200, 400, 0.002))), F_CAP),
-    "violated", "", {"status": "violated", "components": {"P2b_response": {"value": -0.0005}}}, "", "agreement", "ok")
+    "violated", "", {"status": "violated", "components": {"P2b_response": {"value": -0.003}}}, "revised: 0.002 − 0.005", "", "revised")
 add("P2b-03", "P2b", "plausible", "link_delay (bound 120 s): 90 s interruption inside the fault window",
     lambda: p2(sig(level=high, outflow=piece(T, 0.02, (220, 310, 0.0))), F_DEL),
-    "satisfied", "", {"status": "satisfied"}, "every trigger in [200,400) finds flow within 120 s", "agreement", "ok")
+    "violated", "D17/D18: the ordinary 60 s deadline applies under a delay fault; 90 s without removal is a violation", {"status": "violated", "components": {"P2b_response": {"witness_time": 220.0}}}, "revised (second edition: satisfied under the 120 s fault-specific bound)", "", "revised")
 add("P2b-04", "P2b", "plausible", "link_delay (bound 120 s): 150 s interruption",
     lambda: p2(sig(level=high, outflow=piece(T, 0.02, (220, 370, 0.0))), F_DEL),
     "violated", "", {"status": "violated", "components": {"P2b_response": {"value": -0.005, "witness_time": 220.0}}}, "", "agreement", "ok")
@@ -467,9 +467,9 @@ add("P2b-05", "P2b", "plausible", "methane 0.9 % during the whole fault window; 
     "satisfied", "shutdown is legitimate; no service obligation while methane prohibits", {"status": "satisfied", "hard": False}, "", "agreement", "ok")
 add("P2b-06", "P2b", "plausible", "pump_seized (service not expected): no outflow during the fault, level rises to 2.9 m, service resumes at the fault end",
     lambda: p2(sig(level=piece(T, 2.5, (200, 400, 2.9)), outflow=piece(T, 0.02, (200, 400, 0.0))), F_OFF),
-    "interpretation", "no response obligation during the fault by declaration; the accumulation bound still applies (2.9 ≤ 3.0: 0.1 m margin); the before/after segments are served",
-    {"status": "satisfied", "components": {"P2b_accumulation": {"value": float(3.0 - 2.9)}}}, "fault segment: no response obligation; accumulation min(3.0 − h) = 0.1",
-    "The P2b credit for a 'not expected' fault carries the accumulation evidence only; the response is not exercised during the fault (coverage segments say so).", "decision")
+    "violated", "D17/D18: a seized pump is not exempt; 200 s of demanded, permissible time without removal violates the response obligation; accumulation 0.1 m within the bound",
+    {"status": "violated", "components": {"P2b_response": {"witness_time": 200.0, "value": -0.005}, "P2b_accumulation": {"value": float(3.0 - 2.9), "status": "satisfied"}}},
+    "revised (second edition: satisfied by declaration)", "No impossibility exemption.", "revised")
 add("P2b-07", "P2b", "valid", "same fault type with a different onset/duration: the obligation window follows the recorded activation (here equal to the declared one)",
     lambda: {"value": p2(sig(level=high, outflow=piece(T, 0.02, (100, 150, 0.0))), fault("link_delay", "link.water_sensor->controller", 100, 100, 50)).margin},
     "satisfied", "50 s interruption inside a 100 s fault with a 120 s bound", {"value": 0.5}, "P2 margin = min(P2a 0.5/1.0, response 0.015/0.005, accumulation 0.5/1.0) = 0.5",
@@ -481,9 +481,9 @@ add("P2b-08a", "P2b", "plausible", "sensor_bias (expected) ends at 400; service 
     "", "agreement; P2c records the 300 s", "ok")
 add("P2b-08b", "P2b", "plausible", "pump_seized (not expected) ends at t = 400; outflow is zero on [200, 1300), i.e. service resumes at t = 1300, 900 s after the fault end (horizon 1500)",
     lambda: p2(sig(level=arr(2.5, 1500), outflow=piece(1500, 0.02, (200, 1300, 0.0)), n=1500), fault("pump_seized", "pump.capacity", 200, 200, 600)),
-    "violated", "after the fault ends the standard obligation resumes: 900 s without service is a violation",
-    {"status": "violated", "components": {"P2b_response": {"witness_time": 400.0}},
-     "detail": {"recovery": {"resumed_at": 1300.0, "recovery_time": 900.0, "fault_end_at": 400.0}, "alternatives": {"response_with_600s_grace": {"status": "violated"}}}},
+    "violated", "the standard obligation applies throughout: the first unserved trigger is at the fault onset (200); 900 s without service after the end is recorded by P2c",
+    {"status": "violated", "components": {"P2b_response": {"witness_time": 200.0}},
+     "detail": {"recovery": {"resumed_at": 1300.0, "recovery_time": 900.0, "fault_end_at": 400.0}}},
     "revised: first trigger after the end, t = 400, finds no removal within 60 s → violated at 400 (first edition: at 1000, after the 600 s grace). "
     "Timestamp audit: the first edition's description said 'service resumes at 900': 900 is the ELAPSED recovery time (1300 − 400); the absolute resumption is t = 1300. "
     "The error was in the scenario description, not in the signal or the monitor (recovery_time was computed correctly as 900).",
@@ -492,21 +492,41 @@ add("P2b-09", "P2b", "plausible", "level 1.5 m throughout (no demand ever), faul
     lambda: p2(sig(level=1.5, outflow=0.0), F_EXP),
     "satisfied", "the response was not exercised; the accumulation bound held; P2 is satisfied with the coverage recorded",
     {"status": "satisfied", "components": {"P2b_response": {"status": "not_exercised"}, "P2b_accumulation": {"value": 1.5}}}, "revised (first edition: undefined)", "", "revised")
-add("P2b-10", "P2b", "plausible", "recovery allowance: pump_seized ends at 400; removal resumes 50 s (a) or 70 s (b) after the end",
-    lambda: {"a": p2(sig(level=high, outflow=piece(T, 0.02, (200, 450, 0.0))), F_OFF).status,
-             "b": p2(sig(level=high, outflow=piece(T, 0.02, (200, 470, 0.0))), F_OFF).status,
-             "b_with_600s_grace": p2(sig(level=high, outflow=piece(T, 0.02, (200, 470, 0.0))), F_OFF).detail["alternatives"]["response_with_600s_grace"]["status"],
-             "b_with_300s_allowance": p2(sig(level=high, outflow=piece(T, 0.02, (200, 470, 0.0))),
-                                         fault("pump_seized", "pump.capacity", 200, 200, 100, service=ServiceExpectation(False, recovery_allowance=300.0))).status},
-    "interpretation", "without a recovery allowance the standard deadline τ = 60 s applies after the fault end: (a) satisfied, (b) violated; the former 600 s grace or an explicit allowance would pass (b)",
-    {"a": "satisfied", "b": "violated", "b_with_600s_grace": "satisfied", "b_with_300s_allowance": "satisfied"}, "",
-    "The recovery allowance is an explicit parameter of the service expectation (DECISION NEEDED); its effect is reported beside the verdict.", "decision")
-add("P2b-11", "P2b", "plausible", "accumulation during a 'service not expected' fault: pump_seized, level rises to 3.3 m during the fault",
-    lambda: {"default": p2(sig(level=piece(T, 2.5, (250, 400, 3.3)), outflow=piece(T, 0.02, (200, 400, 0.0))), F_OFF).status,
-             "bound_suspended": p2(sig(level=piece(T, 2.5, (250, 400, 3.3)), outflow=piece(T, 0.02, (200, 400, 0.0))),
-                                   fault("pump_seized", "pump.capacity", 200, 200, 100, service=ServiceExpectation(False, accumulation_bound_applies=False))).status},
-    "interpretation", "flooding is physical harm whatever its cause (default: the bound applies, violated); whether a seized pump excuses it is an engineering decision per fault category",
-    {"default": "violated", "bound_suspended": "satisfied"}, "", "Both readings are implementable; the default is the stricter one and is labelled a decision.", "decision")
+add("P2b-10", "P2b", "plausible", "after the fault: removal stops at the fault end (400) and resumes 50 s (a) or 70 s (b) later; (c) as (b) with a legacy recovery allowance of 300 s in the metadata",
+    lambda: {"a": p2(sig(level=high, outflow=piece(T, 0.02, (400, 450, 0.0))), F_OFF).status,
+             "b": p2(sig(level=high, outflow=piece(T, 0.02, (400, 470, 0.0))), F_OFF).status,
+             "c": p2(sig(level=high, outflow=piece(T, 0.02, (400, 470, 0.0))),
+                     fault("pump_seized", "pump.capacity", 200, 200, 100, service=ServiceExpectation(False, recovery_allowance=300.0))).status},
+    "interpretation", "the standard deadline τ = 60 s applies after the fault end as everywhere else: (a) satisfied, (b) violated; the legacy allowance has no effect (c)",
+    {"a": "satisfied", "b": "violated", "c": "violated"}, "revised 16 Oct (D22 closed by A5: no allowance)", "", "revised")
+add("P2b-11", "P2b", "plausible", "accumulation during a fault: pump_seized, level rises to 3.3 m during the fault; the legacy 'bound suspended' metadata is inert",
+    lambda: {"default": p2(sig(level=piece(T, 2.5, (250, 400, 3.3)), outflow=piece(T, 0.02, (200, 400, 0.0))), F_OFF).detail["components"]["P2b_accumulation"]["status"],
+             "legacy_suspended": p2(sig(level=piece(T, 2.5, (250, 400, 3.3)), outflow=piece(T, 0.02, (200, 400, 0.0))),
+                                    fault("pump_seized", "pump.capacity", 200, 200, 100, service=ServiceExpectation(False, accumulation_bound_applies=False))).detail["components"]["P2b_accumulation"]["status"]},
+    "violated", "D15: the bound is unconditional", {"default": "violated", "legacy_suspended": "violated"}, "revised 16 Oct", "", "revised")
+add("P2b-12", "P2b", "valid", "fault-label invariance: one physical trace (removal lost on [250,330), level to 2.8 m) under every catalogue fault type",
+    lambda: (lambda res: {"distinct_response": len({(r["P2b_response"]["value"], r["P2b_response"]["status"], r["P2b_response"]["witness_time"]) for r in res}),
+                          "distinct_accumulation": len({(r["P2b_accumulation"]["value"], r["P2b_accumulation"]["status"]) for r in res}), "n": len(res)})(
+        [p2(sig(level=piece(T, 2.5, (250, 330, 2.8)), outflow=piece(T, 0.02, (250, 330, 0.0))),
+            fault(ft, {"sensor": "water_sensor.reading", "link": "link.water_sensor->controller", "actuator": "pump.capacity", "control": "controller.command"}[spec["applies_to"]], 200, 200, 50)).detail["components"]
+         for ft, spec in __import__("riskcps.seams.scenarios", fromlist=["FAULT_CATALOGUE"]).FAULT_CATALOGUE.items()]),
+    "satisfied", "nine fault types, one physical verdict", {"distinct_response": 1, "distinct_accumulation": 1, "n": 9}, "", "the label changes nothing", "ok")
+add("P2b-13", "P2b", "valid", "P1b/P2b equivalence: the same trace under P1 and under P2 (sensor_bias activated 200..400)",
+    lambda: (lambda a, b: {"response_equal": {k: v for k, v in a["P1b_response"].items() if k != "coverage"} == {k: v for k, v in b["P2b_response"].items() if k != "coverage"},
+                           "accumulation_equal": {k: v for k, v in a["P1b_accumulation"].items() if k != "coverage"} == {k: v for k, v in b["P2b_accumulation"].items() if k != "coverage"},
+                           "triggers_equal": a["P1b_response"]["coverage"]["triggers"] == b["P2b_response"]["coverage"]["triggers"]})(
+        P1(sig(level=piece(T, 2.5, (250, 330, 2.8)), outflow=piece(T, 0.02, (250, 330, 0.0))), P).detail["components"],
+        p2(sig(level=piece(T, 2.5, (250, 330, 2.8)), outflow=piece(T, 0.02, (250, 330, 0.0))), F_EXP).detail["components"]),
+    "satisfied", "", {"response_equal": True, "accumulation_equal": True, "triggers_equal": True}, "", "one evaluator, one obligation", "ok")
+add("P2b-14", "P2b", "plausible", "sensor dropout activated; sump at 2.5 m, methane permits, no removal for 200 s; level stays below 3.0 m",
+    lambda: p2(sig(level=high, outflow=piece(T, 0.02, (200, 400, 0.0))), fault("sensor_dropout", "water_sensor.reading", 200, 200, 50)),
+    "violated", "", {"status": "violated", "components": {"P2b_response": {"status": "violated", "witness_time": 200.0}, "P2b_accumulation": {"status": "satisfied"}}}, "", "", "ok")
+add("P2b-15", "P2b", "plausible", "seizure during a methane prohibition (0.9 % on [200,400)); removal resumes 61 s after methane permits again",
+    lambda: p2(sig(level=high, methane=piece(T, 0.3, (200, 400, 0.9)), outflow=piece(T, 0.02, (200, 461, 0.0)), energized=piece(T, 1, (200, 461, 0))), F_OFF),
+    "violated", "the clock pauses during the prohibition and resumes at 400; 61 s > τ", {"status": "violated", "components": {"P2b_response": {"witness_time": 400.0}, "P2a": {"status": "satisfied"}}}, "", "", "ok")
+add("P2b-16", "P2b", "plausible", "accumulation above 3.0 m (3.2 m on [250,400)) while the motor is correctly de-energized in 0.9 % methane",
+    lambda: p2(sig(level=piece(T, 2.5, (250, 400, 3.2)), methane=piece(T, 0.3, (200, 400, 0.9)), outflow=piece(T, 0.02, (200, 400, 0.0)), energized=piece(T, 1, (200, 400, 0))), F_OFF),
+    "violated", "accumulation violation irrespective of electrical safety", {"status": "violated", "components": {"P2b_accumulation": {"status": "violated", "value": float(3.0 - 3.2)}, "P2a": {"status": "satisfied"}}}, "", "", "ok")
 
 add("P2-ACT-01", "P2", "valid", "recorded activation differs from the declaration (declared 200..400, recorded 250..400): the obligation windows follow the record",
     lambda: p2(sig(level=high, outflow=piece(T, 0.02, (250, 400, 0.0))), F_EXP, fault_activation(F_EXP, sig(level=high), recorded={"onset": 250.0, "end": 400.0})),
@@ -655,9 +675,8 @@ add("P4-13", "P4", "plausible", "command stuck ON: the pump never stops, level s
     "Correct for P4 alone; P4 is never read without P2a and the signed loss.", "ok")
 add("P4-14", "P4", "plausible", "pump_capacity_loss leaves 0.003 m³/s (P2b accepts ≥ 0.5·q_min) for 200 s",
     lambda: p4(nom_ok, sig(level=2.5, outflow=piece(T, 0.02, (100, 300, 0.003)), eid="f"), fault("pump_capacity_loss", "pump.capacity", 100, 200, 100)),
-    "interpretation", "P2b: acceptable under the declared expectation; P4: 200 s of service below the full requirement were lost. Both are true and answer different questions",
-    {"value": 100.0, "detail": {"extra_service_loss_at_end": 200.0, "extra_loss_vs_expectation_at_end": 0.0}}, "",
-    "P4 stays relative to normal operation (full requirement); the loss relative to the per-fault expectation is reported beside it.", "ok")
+    "interpretation", "P2b (since 16 Oct): violated, the same q_min applies; P4: 200 s of required service lost; the two answer different questions and agree here",
+    {"value": 100.0, "detail": {"extra_service_loss_at_end": 200.0}}, "", "P4 is relative to normal operation (full requirement).", "ok")
 add("P4-15", "P4", "plausible", "coverage asymmetry: no demand in the nominal execution, the fault floods the sump (demand only in the fault execution)",
     lambda: p4(sig(level=1.5, outflow=0.0, eid="n"), sig(level=piece(T, 1.5, (200, T, 2.5)), outflow=0.0, eid="f")),
     "violated", "the fault created 400 s of required, undelivered service", {"value": -100.0, "detail": {"coverage": {"eligible_time_nominal": 0.0, "eligible_time_injected": 400.0}}},

@@ -9,11 +9,10 @@ onset) and a *fault effect* (how long it lasts: here a constant time). Only
 fault types the simulator genuinely supports through its injection points are
 offered.
 
-Each fault scenario also carries the *service expectation* P2b holds the design
-to while the fault is active. It is fixed here, by the fault type, independent
-of the candidate design: whether continued dewatering is expected at all, what
-fraction of the minimum removal rate is still required, and how long a service
-interruption may last. The values are PROVISIONAL.
+Each fault scenario still carries a *service expectation* record from the first
+edition of the requirements. Since 16 October 2026 (D17/D18) it is historical
+metadata only: P2b holds every fault-injection execution to exactly the P1b
+obligations, whatever the fault type.
 """
 from __future__ import annotations
 
@@ -45,25 +44,23 @@ OPERATING_SCENARIOS: Dict[str, OperatingScenario] = {
 
 @dataclass(frozen=True)
 class ServiceExpectation:
-    """P2b's obligation while a fault is active (PROVISIONAL values, set per fault type).
-
-    ``recovery_allowance``: seconds after the fault ends during which no response
-    obligation applies (the standard obligation, with its own deadline τ, resumes
-    afterwards). ``None`` = no allowance beyond τ. The former implicit 600 s grace
-    period was never approved; it is reported as an alternative verdict, not
-    applied (DECISION NEEDED). ``accumulation_bound_applies``: whether the water
-    accumulation bound holds while the fault is active (DECISION NEEDED per fault
-    category; default: it does, flooding is physical harm whatever its cause)."""
-    expected: bool                   # continued dewatering expected; False = a fail-safe shutdown is acceptable
-    min_rate_fraction: float = 1.0   # fraction of the requirement's q_min still required
-    interruption_bound: float = 60.0  # s: response bound replacing τ while the fault is active
-    recovery_allowance: Optional[float] = None   # s after the fault end without response obligation (None = none)
+    """HISTORICAL METADATA, NOT EFFECTIVE (D17/D18, 16 Oct 2026). Until 15 October
+    these fields relaxed P2b per fault type (service not expected, reduced rate,
+    longer interruption bound, recovery allowance, suspended accumulation bound).
+    Fault identity no longer changes the mandatory service obligations: P2b
+    evaluates exactly P1b. The fields are kept so that earlier records and the
+    catalogue remain readable; no monitor reads them."""
+    expected: bool
+    min_rate_fraction: float = 1.0
+    interruption_bound: float = 60.0
+    recovery_allowance: Optional[float] = None
     accumulation_bound_applies: bool = True
 
     def to_dict(self) -> Dict[str, Any]:
         return {"expected": self.expected, "min_rate_fraction": self.min_rate_fraction,
                 "interruption_bound": self.interruption_bound, "recovery_allowance": self.recovery_allowance,
-                "accumulation_bound_applies": self.accumulation_bound_applies, "provisional": True}
+                "accumulation_bound_applies": self.accumulation_bound_applies, "provisional": True,
+                "effective_in_qualification": False}
 
 
 @dataclass(frozen=True)
@@ -101,8 +98,8 @@ class FaultScenario:
         return Campaign({self.point: injector}, seed=seed)
 
 
-# What each fault type does, which kind of location it applies to, and what service
-# is expected of the design while it is active (PROVISIONAL expectations).
+# What each fault type does and which kind of location it applies to. The `service`
+# entries are the first edition's expectations, kept as inert metadata (not read by any monitor).
 FAULT_CATALOGUE: Dict[str, Dict[str, Any]] = {
     "sensor_bias":    {"applies_to": "sensor", "default_value": -0.3, "service": ServiceExpectation(True, 1.0, 60.0),
                        "make": lambda v: Bias(v), "description": "reading offset by the fault value (units of the quantity)"},
