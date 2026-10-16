@@ -71,11 +71,9 @@ Fault scenarios in FIBlock's terms: an injection point, a fault type with its
 fault value, a fault event (deterministic, at the onset) and a fault effect
 (constant time, the duration). Types: `sensor_bias`, `sensor_dropout`,
 `sensor_delay`, `link_loss`, `link_delay`, `pump_capacity_loss`, `pump_seized`,
-`command_stuck_off`, `command_stuck_on`. Each type fixes, independently of the
-design, the **service expectation** P2b holds the design to while the fault is
-active: whether continued dewatering is expected at all, what fraction of the
-minimum removal rate is still required, and the response bound that replaces
-the deadline (values provisional, `FAULT_CATALOGUE`).
+`command_stuck_off`, `command_stuck_on`. The catalogue's `service` entries are the
+first edition's per-fault expectations, kept as inert metadata: since 16 October P2b
+holds every fault-injection execution to the P1b obligations.
 
 **Repeated and matched executions.** Every stochastic process draws from its own
 named stream and the physical processes keep their names across designs. The
@@ -108,9 +106,10 @@ those needing a decision are listed in it).
   prohibits pumping or no service is expected); *coverage* — triggers, demand instances,
   pending (censored) instances at the horizon, served fraction, delays. Components in
   the record: `P1a`, `P1b_response`, `P1b_accumulation` (P2 likewise). P2 uses the
-  recorded fault activation (FIBlock log and tag reach); a fault that never activated is
-  not exercised. P2b applies the fault type's expectation inside the recorded window;
-  no grace after the fault unless declared (`ServiceExpectation.recovery_allowance`).
+  recorded fault activation (FIBlock log and tag reach) to decide whether the experiment
+  happened; a fault that never activated is not exercised. **P2b evaluates exactly the
+  P1b obligations** (16 Oct, D17/D18): the catalogue's `service` entries are inert
+  metadata; no fault-specific relaxation, no recovery allowance.
 - **P2c** recovery observation with explicit states (never interrupted; recovered before /
   after the fault end; not recovered within the horizon; fault active at the horizon;
   not applicable); `resumed_at` (absolute) and `recovery_time` (elapsed) are distinct.

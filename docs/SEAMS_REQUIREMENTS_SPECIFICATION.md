@@ -1,6 +1,6 @@
 # SEAMS 2027 — Engineering requirements of the mine-pump CPS: specification, implementation, verification
 
-**Date:** 15 October 2026, updated 16 October (D21 agreed; aggregation precedence corrected). **Status:** living requirements document. It holds, for every
+**Date:** 15 October 2026, updated 16 October (D21; aggregation precedence; D15, D16, D17/D18, D22 agreed and implemented: P2b = P1b). **Status:** living requirements document. It holds, for every
 requirement, the current engineering interpretation, the mathematical formulation, the
 parameters with their status, where the implementation lives, and the verification
 evidence. Open scientific choices are listed as decisions with competing formulations
@@ -13,9 +13,9 @@ the decision register `SEAMS2027_RiskCPS_Properties_Reward_Decision_Register_202
 
 **Reproduce.** `PYTHONPATH=src:../FIBlock-Py/src python3 -m pytest -q` (83 tests) and
 `PYTHONPATH=src:../FIBlock-Py/src python3 verification/adversarial_requirements.py`
-(129 scenarios → `verification/results/`; every hand-computed expectation agrees with the
+(134 scenarios → `verification/results/`; every hand-computed expectation agrees with the
 monitors; two brute-force oracles sharing no code with the monitors agree on 120 random
-traces). Test suite: 87 tests.
+traces). Test suite: 89 tests.
 
 ---
 
@@ -30,7 +30,7 @@ follow the assignment of 15 October. Summary of the changes to the measurement:
 | outcome representation | margin + Boolean; `None` meant "undefined, never satisfied"; a vacuous Boolean antecedent reported the cap +1000 | explicit status on every outcome: satisfied / violated / not_exercised / pending / undefined; a missing margin never stands in for a number; no placeholder cap |
 | P1a/P2a | component verdict `ρ ≥ 0` contradicted the hard flag at equality | the hard Boolean is the authority at every level; never-energized → satisfied, vacuous, no graded margin; sampling convention stated in the outcome |
 | P1b/P2b | one formula: response to a demand event within τ, permissibility required over the whole window; empty trigger set = undefined; last τ seconds dropped | three separate measurements: (i) accumulation bound on the level, (ii) response with the deadline clock running on permissible, expected time (suspended, not cancelled), (iii) coverage with pending (censored) instances |
-| P2 | declared fault times assumed; 600 s obligation-free grace after the fault | recorded activation (FIBlock log + tag reach) decides the windows; a fault that never activated is *not exercised*; no grace unless declared (`recovery_allowance`); the 600 s alternative is reported, not applied |
+| P2 | declared fault times assumed; per-fault service expectations; 600 s obligation-free grace after the fault | recorded activation (FIBlock log + tag reach) decides whether the experiment happened; P2b = P1b, same evaluator (16 Oct); a fault that never activated is *not exercised*; no grace, no allowance |
 | P2c | `resumed_service` True/False | six explicit states; absolute times (`_at`) and elapsed durations (`_time`) are separate fields and asserted consistent |
 | P3 | grid check only | same design, initial level, methane realisation; direction (higher realised mean inflow second); realised vs prescribed inflow; signed extra deficit kept |
 | P4 | methane check only; I = [onset, end + 600 s]; +300 with no demand | methane, inflow, initial level, design; interval rule explicit (default: to the horizon; window and re-convergence reported); not exercised when no service was eligible; signed raw differences; loss relative to the per-fault expectation reported beside the full-requirement loss; truncation flags |
@@ -39,7 +39,7 @@ follow the assignment of 15 October. Summary of the changes to the measurement:
 
 Names of the components in the records: `P1a`, `P1b_response`, `P1b_accumulation`;
 `P2a`, `P2b_response`, `P2b_accumulation`. Record version `seams-record-2026-10-15`,
-requirements version `seams-requirements-2026-10-15`, campaign version
+requirements version `seams-requirements-2026-10-16`, campaign version
 `seams-qualification-2026-10-16`.
 
 ---
@@ -82,7 +82,7 @@ mandatory failed one; the hard electrical-safety Boolean vetoes unconditionally.
 |---|---|---|
 | m_critical | 1.0 % | inherited (D02) |
 | τ (response deadline) | 60 s | inherited |
-| h_max (`water_max_level`) | 3.0 m | inherited flood-protection level; its role as the P1b accumulation bound: DECISION NEEDED (D15) |
+| h_max (`water_max_level`) | 3.0 m | inherited from `StationConfig.flood_level`; P1b/P2b accumulation bound, unconditional: AGREED (D15, 16 Oct) |
 | m_permit | 0.6 % | provisional (D05) |
 | h_demand (`water_demand_level`) | 2.0 m | provisional (D06) |
 | q_min | 0.005 m³/s | provisional (D06) |
@@ -137,8 +137,11 @@ absence is not failure.
 **Three separate measurements** (`dewatering_service` returns them separately; they are
 not combined into one scalar).
 
-**(i) Accumulation** (`accumulation_bound`). φ = G ( h(t) ≤ h_max ) over the instants
-where the bound applies. Margin min(h_max − h), witness at the peak. Coverage: peak level
+**(i) Accumulation** (`accumulation_bound`). φ = G ( h(t) ≤ h_max ), h_max = 3.0 m,
+unconditional (D15, AGREED 16 Oct): it holds identically in nominal operation, during
+methane-related shutdowns and during activated faults; exceeding it is a violation even
+when pumping was correctly prohibited (electrical safety is assessed separately). Margin
+min(h_max − h), witness at the peak. Coverage: peak level
 and time, time above the bound split into permissible and prohibited methane conditions
 (the design could, or could not, have pumped), time above the demand level, longest
 continuous demanded-permissible run (the quantity a stabilisation-time bound would need).
@@ -203,11 +206,11 @@ whether a stabilisation-time bound on the longest demanded-permissible run is wa
 (measured, not bounded). Counterexample for (b): level 3.5 m reached during a 3000 s
 methane prohibition — A: violated; B: satisfied until the allowance expires.
 
-**Sufficiency of service (P1b-20).** A pump cycling 1 s on / 59 s off satisfies the
-F-form of the response obligation while delivering 1/60 of the demanded time. The
-served fraction is reported and the accumulation measurement carries the physical
-consequence. A minimum sustained-service form (removal held for at least d seconds)
-would need a new parameter d: DECISION (D16), not adopted.
+**Sufficiency of service (P1b-20; D16, AGREED 16 Oct).** A pump cycling 1 s on / 59 s
+off satisfies the F-form of the response obligation while delivering 1/60 of the
+demanded time. No minimum continuous pumping duration, start-frequency limit or wear
+model is added; the served fraction, service durations and the level behaviour remain
+reported, and the accumulation measurement carries the physical consequence.
 
 **Verification.** P1b-01…22 including the brute-force oracle on 60 random traces
 (P1b-22, two deadlines). Two oracle corrections are recorded in the harness: P1b-20's
@@ -234,39 +237,29 @@ traces) the declaration is assumed and the outcome says so. Four cases:
 
 The fault campaign is unchanged (deterministic events at 1800 s for 1800 s).
 
-**P2b.** The same three measurements as P1b with the service expectation of the fault
-scenario applied while the fault is recorded active: q_req = q_min × `min_rate_fraction`,
-the response bound `interruption_bound` replaces τ, no response obligation when
-`expected` is false; the accumulation bound applies when `accumulation_bound_applies`
-(default true). Before the fault and after it the standard obligation applies. After the
-fault end a `recovery_allowance` (seconds without response obligation) may be declared
-per fault type; the default is none, so the standard deadline τ applies from the fault
-end. The former 600 s grace period is computed as an alternative verdict
-(`detail.alternatives.response_with_600s_grace`) and never applied (P2b-10). On the four
-reference designs (100 fault executions) the grace period changes no verdict; physically
-the existing controller resumes within about 25 s after any catalogue fault ends (next
-reading ≤ 10 s, decision ≤ 5 s, link ≤ 2 s, spin-up ≤ 8 s).
+**P2b (D17/D18, AGREED and IMPLEMENTED 16 Oct).** P2b holds a fault-injection
+execution to exactly the P1b obligations: the same true-level demand predicate, the same
+methane-permissibility predicate, the actual outflow, q_min = 0.005 m³/s, τ = 60 s on the
+permissible-time clock, the unconditional bound h_max = 3.0 m, and the same coverage,
+pending and censoring semantics, evaluated by the same `dewatering_service()`.
+`service_segments()` splits the profile at the recorded fault onset and end only so that
+coverage is reported per segment ("before fault", "fault active", "after fault"); the
+obligation is identical in every segment. Fault identity never changes what passes: no
+suspension for sensor dropout, link loss, a seized pump or a stuck-off command; no
+relaxed rate for capacity loss; no extended deadline for delays; no waiver for a missing
+redundant component; no recovery allowance after the fault (D22 closed: the standard
+deadline applies from the fault end as everywhere else). The catalogue's former
+`ServiceExpectation` fields remain in the record's fault block as historical metadata
+with `effective_in_qualification: false`; no monitor reads them. Verification: fault-label
+invariance over the nine catalogue types and P1b/P2b component equality on the same
+traces (`test_p2b_fault_label_invariance_and_p1b_equivalence`, harness P2b-12/13), the
+nine reference situations of the assignment (`test_p2b_reference_situations_of_the_approved_obligations`,
+P2b-14…16, P2b-02a/b, -03, -06, -10, -11 revised).
 
-**Service expectation per fault category** (what is attainable, and why; values in
-`FAULT_CATALOGUE` are provisional data, independent of the candidate design):
-
-| fault type (location) | what happens physically | service during the fault | reduced / interrupted | resumption | expectation coded | engineering decision |
-|---|---|---|---|---|---|---|
-| sensor_bias (reading, −0.3) | the controller acts on an offset reading; pump, links intact | attainable: expected at full rate | no reason for either | next correct reading | expected, 1.0, 60 s | none; the bias shifts the start level by 0.3 m, which is what P2b tests |
-| sensor_dropout (reading, loss 1.0) | readings lost; the controller keeps the last value: it cannot see the level change | not attainable by any design in this space (no reading-age watchdog) | — | next reading | **not expected** (fail-safe shutdown acceptable) | D17: keep "not expected" (then the fault is informative only through the accumulation bound during the 1800 s: +0.9 m at nominal inflow with the pump off) or declare "expected" (every design fails: the fault becomes a universal veto) |
-| link_loss (link, loss 1.0) | sensor links: as dropout; command link: the pump keeps the last command (if ON it cannot be stopped: P2a) | as dropout | — | next message | **not expected** | D17 as above; P2a carries the safety consequence (baseline: hard violation) |
-| link_delay (link, 60 s) | messages 60 s late | attainable with delay | interruption up to 120 s (= τ + delay) | after the last delayed message | expected, 1.0, 120 s | the bound rule "τ + fault value" is a candidate (D18) |
-| sensor_delay (reading, 60 s) | as link_delay | as link_delay | 120 s | | expected, 1.0, 120 s | D18 |
-| pump_capacity_loss (capacity, 0.5) | half capacity (0.01 m³/s standard) | attainable at half rate | q_req = 0.5 q_min | immediately | expected, 0.5, 60 s | the standard pump still delivers ≥ q_min at half capacity, so the fraction does not bind; the fraction rule is a candidate (D18) |
-| command_stuck_on (command, ON) | the pump runs continuously; cannot be stopped by the controller | over-delivered | — | next decision | expected, 1.0, 60 s | P2a is the test (interlock); P2b trivially satisfied |
-| pump_seized (capacity, 0) | no removal possible; no alternative actuator in this design space | not attainable | — | immediately at the fault end | **not expected** | D17; accumulation bound: applies by default (P2b-11) — not in the qualification campaign |
-| command_stuck_off (command, OFF) | the pump cannot be started | not attainable | — | next decision | **not expected** | as pump_seized — not in the campaign |
-
-For a "not expected" fault the response component is *not exercised* during the fault
-segment; the P2b credit then rests on the before/after segments and on the accumulation
-bound, and the coverage says so (P2b-06). Declaring a fault acceptable without any
-obligation during it makes that part of P2b uninformative; the accumulation default keeps
-it informative (D17).
+**Historical note (the per-fault reasoning of 15 Oct).** The table below recorded what
+each fault physically does and what the first edition expected of service during it. It
+is kept because the physical column still describes the fault targets; the expectation
+columns are no longer effective.
 
 **P2c** (`recovery_observation`, diagnostic). States: `never_interrupted`,
 `recovered_before_fault_end`, `recovered_after_fault_end`,
@@ -485,26 +478,28 @@ remain in the record for compatibility. The method side reads the record version
 
 ---
 
-## 9. Decisions required (summary; details in the register, D15–D20, D22; D21 agreed 16 Oct)
+## 9. Decisions: agreed and remaining
+
+Agreed and implemented (16 Oct): D15 accumulation bound 3.0 m, unconditional; D16 no
+sustained-service or start-frequency requirement; D17/D18 identical obligations under
+every fault (P2b = P1b, catalogue expectations inert); D21 response-coverage policy
+`none`; D22 no recovery allowance.
 
 | id | question | candidates | scenario where they differ |
 |---|---|---|---|
-| D15 | the P1b accumulation bound: value and conditionality | 3.0 m inherited, unconditional (implemented) / suspended while methane prohibits with an allowance / plus a stabilisation-time bound | P1b-08 vs 08b (value); a flood during a long prohibition (conditionality) |
-| D16 | minimum sustained service in the response obligation | none (implemented; served fraction reported) / removal held ≥ d seconds | P1b-20 |
-| D17 | service expectation of sensor_dropout, link_loss (and pump_seized, command_stuck_off): "not expected" with the accumulation bound (implemented) or "expected" | | P2b-06, P2b-11 |
-| D18 | rules for the per-fault bounds (interruption bound = τ + delay; rate fraction) | current catalogue values (provisional) | P2b-03/04, P2b-02a/b |
 | D19 | P4 observation interval | horizon (implemented) / window (needs its length) / re-convergence | P4-01b, P4-10 |
 | D20 | P5 form and protocol | prefix (implemented) / window (needs W) / pointwise; independent realisations (uninformative) / perturbation pairs | P5-11, P5-12; the simulator pairs |
-| D22 | recovery allowance after a fault | none (implemented) / per fault type | P2b-10 |
+
+Further decisions raised by the design-space and search audit of 16 Oct (D23 campaign
+comparability across architectures, D23b bias units, D24 method-side qualification rule,
+D25 learning channels) are in `SEAMS_DESIGN_SPACE_FAULT_CAMPAIGN_AND_SEARCH_AUDIT_2026-10-16.md` §8.
 
 Resolved without a decision (clear errors): component verdict at equality; the cap;
 dropped undefined executions in the campaign minimum; satisfied-beside-pending read as
-satisfied in the aggregation (16 Oct); missing matching and direction
-checks; missing coverage, vacuity and censoring indicators; the last-τ-seconds drop;
-the elapsed/absolute confusion in a scenario description; declared fault times trusted
-without evidence; the P5 boundary pass and antecedent-bounded magnitude.
-
----
+satisfied in the aggregation (16 Oct); missing matching and direction checks; missing
+coverage, vacuity and censoring indicators; the last-τ-seconds drop; the elapsed/absolute
+confusion in a scenario description; declared fault times trusted without evidence; the
+P5 boundary pass and antecedent-bounded magnitude.
 
 ## 10. Limitations
 
