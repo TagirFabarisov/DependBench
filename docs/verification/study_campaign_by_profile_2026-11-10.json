@@ -1,0 +1,108 @@
+{
+ "note": "SEAMS 2027 qualification campaign (unchanged requirements seams-requirements-2026-10-16), seeds 1 and 2, nominal scenario, 7200 s; an observation on these executions with illustrative parameters",
+ "results": {
+  "default | legacy_2026": {
+   "status": "not_qualified",
+   "p1": {
+    "satisfied": 2,
+    "violated": 0,
+    "not_exercised": 0,
+    "pending": 0,
+    "undefined": 0
+   },
+   "p2": {
+    "satisfied": 22,
+    "violated": 2,
+    "not_exercised": 0,
+    "pending": 0,
+    "undefined": 0
+   },
+   "hard": true,
+   "violations": {
+    "command_stuck_on@controller.command: P2a": 1,
+    "link_loss@link.controller->pump: P2a": 1
+   }
+  },
+  "default | minepump_v2_illustrative": {
+   "status": "not_qualified",
+   "p1": {
+    "satisfied": 1,
+    "violated": 1,
+    "not_exercised": 0,
+    "pending": 0,
+    "undefined": 0
+   },
+   "p2": {
+    "satisfied": 7,
+    "violated": 17,
+    "not_exercised": 0,
+    "pending": 0,
+    "undefined": 0
+   },
+   "hard": true,
+   "violations": {
+    "command_stuck_on@controller.command: P2a": 2,
+    "link_delay@link.controller->pump: P2b_response": 2,
+    "link_delay@link.methane_sensor->controller: P2b_response": 2,
+    "link_delay@link.water_sensor->controller: P2b_accumulation": 1,
+    "link_loss@link.controller->pump: P2b_response": 2,
+    "link_loss@link.methane_sensor->controller: P2b_response": 2,
+    "link_loss@link.water_sensor->controller: P2b_response": 2,
+    "nominal: P1b_accumulation": 1,
+    "sensor_dropout@methane_sensor.reading: P2b_response": 2,
+    "sensor_dropout@water_sensor.reading: P2b_response": 2
+   }
+  },
+  "local interlock | legacy_2026": {
+   "status": "qualified",
+   "p1": {
+    "satisfied": 2,
+    "violated": 0,
+    "not_exercised": 0,
+    "pending": 0,
+    "undefined": 0
+   },
+   "p2": {
+    "satisfied": 28,
+    "violated": 0,
+    "not_exercised": 0,
+    "pending": 0,
+    "undefined": 0
+   },
+   "hard": false,
+   "violations": {}
+  },
+  "local interlock | minepump_v2_illustrative": {
+   "status": "not_qualified",
+   "p1": {
+    "satisfied": 1,
+    "violated": 1,
+    "not_exercised": 0,
+    "pending": 0,
+    "undefined": 0
+   },
+   "p2": {
+    "satisfied": 9,
+    "violated": 19,
+    "not_exercised": 0,
+    "pending": 0,
+    "undefined": 0
+   },
+   "hard": true,
+   "violations": {
+    "command_stuck_on@controller.command: P2a": 1,
+    "link_delay@link.controller->pump: P2b_response": 2,
+    "link_delay@link.methane_sensor->controller: P2b_response": 2,
+    "link_delay@link.water_sensor->controller: P2b_accumulation": 1,
+    "link_loss@link.controller->pump: P2b_response": 2,
+    "link_loss@link.methane_sensor->controller: P2b_response": 2,
+    "link_loss@link.water_sensor->controller: P2b_response": 2,
+    "nominal: P1b_accumulation": 1,
+    "sensor_bias@interlock_sensor.reading: P2b_accumulation": 1,
+    "sensor_dropout@interlock_sensor.reading: P2b_response": 2,
+    "sensor_dropout@methane_sensor.reading: P2b_response": 2,
+    "sensor_dropout@water_sensor.reading: P2b_response": 2
+   }
+  }
+ }
+}
