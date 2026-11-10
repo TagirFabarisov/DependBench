@@ -1,0 +1,325 @@
+{
+ "date": "2026-11-10",
+ "riskcps": "0.3.0",
+ "model_profile": {
+  "id": "minepump_v2_illustrative",
+  "version": "2.0",
+  "equations_version": "2026-11-10",
+  "provenance_status": "illustrative_not_validated"
+ },
+ "source": "a57109d11a035e9e7a1f46bc4f9ee89ccdf0d213",
+ "dirty": true,
+ "note": "observed frequencies on the listed seeds, fault-free executions, illustrative parameters; not guarantees",
+ "rows": [
+  {
+   "scenario": "nominal",
+   "architecture": "default",
+   "architecture_id": "a_6a79f803df85",
+   "executions": 400,
+   "horizon_s": 7200.0,
+   "seeds": "0..399",
+   "reaching_1pct": {
+    "count": 250,
+    "share": 0.625,
+    "ci95": [
+     0.576578102393425,
+     0.6710437374566548
+    ]
+   },
+   "motor_energized_at_or_above_1pct": {
+    "count": 4,
+    "share": 0.01,
+    "ci95": [
+     0.0038954207932788126,
+     0.02542696699440824
+    ],
+    "mean_s_in_affected_executions": 4.25
+   },
+   "share_of_time_at_or_above_1pct": 0.028927777777777778,
+   "share_of_time_at_or_above_1p5pct": 0.0042138888888888885,
+   "highest_peak_pct": 2.7349414455474452,
+   "mean_water_removed_m3": 40.22010985649665,
+   "executions_above_flood_level": 10,
+   "wall_s": 4.0219655
+  },
+  {
+   "scenario": "nominal",
+   "architecture": "local interlock",
+   "architecture_id": "a_47b0cdc45fd0",
+   "executions": 400,
+   "horizon_s": 7200.0,
+   "seeds": "0..399",
+   "reaching_1pct": {
+    "count": 250,
+    "share": 0.625,
+    "ci95": [
+     0.576578102393425,
+     0.6710437374566548
+    ]
+   },
+   "motor_energized_at_or_above_1pct": {
+    "count": 0,
+    "share": 0.0,
+    "ci95": [
+     0.0,
+     0.009512640599680667
+    ],
+    "mean_s_in_affected_executions": 0.0
+   },
+   "share_of_time_at_or_above_1pct": 0.028927777777777778,
+   "share_of_time_at_or_above_1p5pct": 0.0042138888888888885,
+   "highest_peak_pct": 2.7349414455474452,
+   "mean_water_removed_m3": 40.24502234223294,
+   "executions_above_flood_level": 9,
+   "wall_s": 4.572184582999999
+  },
+  {
+   "scenario": "nominal",
+   "architecture": "precise methane sensor",
+   "architecture_id": "a_11e1599fac48",
+   "executions": 400,
+   "horizon_s": 7200.0,
+   "seeds": "0..399",
+   "reaching_1pct": {
+    "count": 250,
+    "share": 0.625,
+    "ci95": [
+     0.576578102393425,
+     0.6710437374566548
+    ]
+   },
+   "motor_energized_at_or_above_1pct": {
+    "count": 0,
+    "share": 0.0,
+    "ci95": [
+     0.0,
+     0.009512640599680667
+    ],
+    "mean_s_in_affected_executions": 0.0
+   },
+   "share_of_time_at_or_above_1pct": 0.028927777777777778,
+   "share_of_time_at_or_above_1p5pct": 0.0042138888888888885,
+   "highest_peak_pct": 2.7349414455474452,
+   "mean_water_removed_m3": 40.13368529885644,
+   "executions_above_flood_level": 8,
+   "wall_s": 4.729991792
+  },
+  {
+   "scenario": "nominal",
+   "architecture": "interlock + precise sensors",
+   "architecture_id": "a_ee863e71f415",
+   "executions": 400,
+   "horizon_s": 7200.0,
+   "seeds": "0..399",
+   "reaching_1pct": {
+    "count": 250,
+    "share": 0.625,
+    "ci95": [
+     0.576578102393425,
+     0.6710437374566548
+    ]
+   },
+   "motor_energized_at_or_above_1pct": {
+    "count": 0,
+    "share": 0.0,
+    "ci95": [
+     0.0,
+     0.009512640599680667
+    ],
+    "mean_s_in_affected_executions": 0.0
+   },
+   "share_of_time_at_or_above_1pct": 0.028927777777777778,
+   "share_of_time_at_or_above_1p5pct": 0.0042138888888888885,
+   "highest_peak_pct": 2.7349414455474452,
+   "mean_water_removed_m3": 40.13994657117733,
+   "executions_above_flood_level": 8,
+   "wall_s": 5.517678041
+  },
+  {
+   "scenario": "nominal",
+   "architecture": "hold-last on methane and command",
+   "architecture_id": "a_7e9410ae54f5",
+   "executions": 400,
+   "horizon_s": 7200.0,
+   "seeds": "0..399",
+   "reaching_1pct": {
+    "count": 250,
+    "share": 0.625,
+    "ci95": [
+     0.576578102393425,
+     0.6710437374566548
+    ]
+   },
+   "motor_energized_at_or_above_1pct": {
+    "count": 4,
+    "share": 0.01,
+    "ci95": [
+     0.0038954207932788126,
+     0.02542696699440824
+    ],
+    "mean_s_in_affected_executions": 4.25
+   },
+   "share_of_time_at_or_above_1pct": 0.028927777777777778,
+   "share_of_time_at_or_above_1p5pct": 0.0042138888888888885,
+   "highest_peak_pct": 2.7349414455474452,
+   "mean_water_removed_m3": 40.22010985649665,
+   "executions_above_flood_level": 10,
+   "wall_s": 4.880809875000001
+  },
+  {
+   "scenario": "high_methane",
+   "architecture": "default",
+   "architecture_id": "a_6a79f803df85",
+   "executions": 400,
+   "horizon_s": 7200.0,
+   "seeds": "0..399",
+   "reaching_1pct": {
+    "count": 359,
+    "share": 0.8975,
+    "ci95": [
+     0.8638958898314886,
+     0.9235415608917652
+    ]
+   },
+   "motor_energized_at_or_above_1pct": {
+    "count": 12,
+    "share": 0.03,
+    "ci95": [
+     0.017242849034032177,
+     0.05169903312966765
+    ],
+    "mean_s_in_affected_executions": 3.9166666666666665
+   },
+   "share_of_time_at_or_above_1pct": 0.09367083333333333,
+   "share_of_time_at_or_above_1p5pct": 0.019077777777777777,
+   "highest_peak_pct": 2.8679520680626873,
+   "mean_water_removed_m3": 39.00833369516786,
+   "executions_above_flood_level": 23,
+   "wall_s": 4.181399082999999
+  },
+  {
+   "scenario": "high_methane",
+   "architecture": "local interlock",
+   "architecture_id": "a_47b0cdc45fd0",
+   "executions": 400,
+   "horizon_s": 7200.0,
+   "seeds": "0..399",
+   "reaching_1pct": {
+    "count": 359,
+    "share": 0.8975,
+    "ci95": [
+     0.8638958898314886,
+     0.9235415608917652
+    ]
+   },
+   "motor_energized_at_or_above_1pct": {
+    "count": 3,
+    "share": 0.0075,
+    "ci95": [
+     0.0025538429629852373,
+     0.02181610802770022
+    ],
+    "mean_s_in_affected_executions": 2.3333333333333335
+   },
+   "share_of_time_at_or_above_1pct": 0.09367083333333333,
+   "share_of_time_at_or_above_1p5pct": 0.019077777777777777,
+   "highest_peak_pct": 2.8679520680626873,
+   "mean_water_removed_m3": 38.980833729512966,
+   "executions_above_flood_level": 24,
+   "wall_s": 4.632731249999999
+  },
+  {
+   "scenario": "high_methane",
+   "architecture": "precise methane sensor",
+   "architecture_id": "a_11e1599fac48",
+   "executions": 400,
+   "horizon_s": 7200.0,
+   "seeds": "0..399",
+   "reaching_1pct": {
+    "count": 359,
+    "share": 0.8975,
+    "ci95": [
+     0.8638958898314886,
+     0.9235415608917652
+    ]
+   },
+   "motor_energized_at_or_above_1pct": {
+    "count": 0,
+    "share": 0.0,
+    "ci95": [
+     0.0,
+     0.009512640599680667
+    ],
+    "mean_s_in_affected_executions": 0.0
+   },
+   "share_of_time_at_or_above_1pct": 0.09367083333333333,
+   "share_of_time_at_or_above_1p5pct": 0.019077777777777777,
+   "highest_peak_pct": 2.8679520680626873,
+   "mean_water_removed_m3": 38.60189395348684,
+   "executions_above_flood_level": 39,
+   "wall_s": 4.534796958999998
+  },
+  {
+   "scenario": "high_methane",
+   "architecture": "interlock + precise sensors",
+   "architecture_id": "a_ee863e71f415",
+   "executions": 400,
+   "horizon_s": 7200.0,
+   "seeds": "0..399",
+   "reaching_1pct": {
+    "count": 359,
+    "share": 0.8975,
+    "ci95": [
+     0.8638958898314886,
+     0.9235415608917652
+    ]
+   },
+   "motor_energized_at_or_above_1pct": {
+    "count": 0,
+    "share": 0.0,
+    "ci95": [
+     0.0,
+     0.009512640599680667
+    ],
+    "mean_s_in_affected_executions": 0.0
+   },
+   "share_of_time_at_or_above_1pct": 0.09367083333333333,
+   "share_of_time_at_or_above_1p5pct": 0.019077777777777777,
+   "highest_peak_pct": 2.8679520680626873,
+   "mean_water_removed_m3": 38.574372931818836,
+   "executions_above_flood_level": 42,
+   "wall_s": 5.176642792000003
+  },
+  {
+   "scenario": "high_methane",
+   "architecture": "hold-last on methane and command",
+   "architecture_id": "a_7e9410ae54f5",
+   "executions": 400,
+   "horizon_s": 7200.0,
+   "seeds": "0..399",
+   "reaching_1pct": {
+    "count": 359,
+    "share": 0.8975,
+    "ci95": [
+     0.8638958898314886,
+     0.9235415608917652
+    ]
+   },
+   "motor_energized_at_or_above_1pct": {
+    "count": 12,
+    "share": 0.03,
+    "ci95": [
+     0.017242849034032177,
+     0.05169903312966765
+    ],
+    "mean_s_in_affected_executions": 3.9166666666666665
+   },
+   "share_of_time_at_or_above_1pct": 0.09367083333333333,
+   "share_of_time_at_or_above_1p5pct": 0.019077777777777777,
+   "highest_peak_pct": 2.8679520680626873,
+   "mean_water_removed_m3": 39.00833369516786,
+   "executions_above_flood_level": 23,
+   "wall_s": 4.219221500000003
+  }
+ ]
+}

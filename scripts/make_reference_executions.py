@@ -1,6 +1,6 @@
-"""Store a small set of reference executions of a model profile: 3 seeds x 4 architectures x (fault-free + 4 faults).
+"""Store a small set of reference executions of the model profile: 3 seeds x 4 architectures x (fault-free + 4 faults).
 
-    python scripts/make_reference_executions.py [--profile minepump_v2_illustrative]
+    python scripts/make_reference_executions.py
 
 The file is named after the profile and its version (tests/fixtures/reference_<profile>_v<version>.json) and is never
 overwritten under the same version by accident: when an equation, a law or a parameter is changed on purpose, the
@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from fiblock import Bias, ConstantTime, Deterministic, FaultInjector, Gain, PacketLoss, StuckAt
+from fiblock import Bias, ConstantTime, Deterministic, FaultInjector, Gain, PacketLoss
 
 import riskcps as rc
 
@@ -28,7 +28,7 @@ KEYS = ("final_water_level_m", "peak_water_level_m", "peak_methane_pct", "motor_
 
 
 def architectures(profile):
-    make = rc.Architecture.legacy if rc.get_profile(profile).is_legacy else rc.Architecture
+    make = rc.Architecture
     return {"default": make(), "interlock": make(methane_interlock="local"), "shared_slow": make(comm_topology="shared", link="slow"),
             "interlock_precise_large": make(methane_interlock="local", methane_sensor="precise", water_sensor="precise",
                                             interlock_sensor="precise", pump="large")}

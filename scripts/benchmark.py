@@ -1,6 +1,6 @@
-"""Performance measurements of RiskCPS (specification 09 §9.5).
+"""Performance measurements of RiskCPS.
 
-    python scripts/benchmark.py [--quick] [--out docs/verification/benchmark.json]
+    python scripts/benchmark.py [--quick] [--out records/verification/benchmark.json]
 
 Every figure is a median over repeated serial executions after warm-up, with the interquartile range.
 Measured, not promised: the numbers describe this machine, this Python and these package versions.
@@ -55,35 +55,22 @@ def main(quick, out):
     repeats = 5 if quick else 15
     horizon = 7200.0
     cond = rc.Conditions(horizon_s=horizon)
-    legacy = rc.Conditions(profile="legacy_2026", horizon_s=horizon)
     arch = rc.Architecture()
     seeds = iter(range(10_000))
     rows = {}
-    rows["default profile, record='minimal'"] = timed(lambda: rc.simulate(arch, cond, seed=next(seeds)), repeats)
-    rows["default profile, record='all'"] = timed(lambda: rc.simulate(arch, cond, seed=next(seeds), record="all"), repeats)
-    rows["default profile, 4 selected signals"] = timed(lambda: rc.simulate(arch, cond, seed=next(seeds), record=[
+    rows["record='minimal'"] = timed(lambda: rc.simulate(arch, cond, seed=next(seeds)), repeats)
+    rows["record='all'"] = timed(lambda: rc.simulate(arch, cond, seed=next(seeds), record="all"), repeats)
+    rows["4 selected signals"] = timed(lambda: rc.simulate(arch, cond, seed=next(seeds), record=[
         "sump.level_m", "methane.concentration_pct", "pump.energized", "pump.discharge_m3_s"]), repeats)
-    rows["default profile, one active fault (sensor bias 1800 s), minimal"] = timed(lambda: rc.simulate(arch, cond, faults_one(), seed=next(seeds)), repeats)
-    rows["default profile, four dormant faults, minimal"] = timed(lambda: rc.simulate(arch, cond, faults_dormant(), seed=next(seeds)), repeats)
-    rows["default profile with interlock, minimal"] = timed(lambda: rc.simulate(rc.Architecture(methane_interlock="local"), cond, seed=next(seeds)), repeats)
-    rows["legacy_2026 profile, record='minimal'"] = timed(lambda: rc.simulate(rc.Architecture.legacy(), legacy, seed=next(seeds)), repeats)
-    rows["legacy_2026 profile, record='all' (comparable to the audited full-trace run, 0.140 s)"] = timed(
-        lambda: rc.simulate(rc.Architecture.legacy(), legacy, seed=next(seeds), record="all"), repeats)
+    rows["one active fault (sensor bias 1800 s), minimal"] = timed(lambda: rc.simulate(arch, cond, faults_one(), seed=next(seeds)), repeats)
+    rows["four dormant faults, minimal"] = timed(lambda: rc.simulate(arch, cond, faults_dormant(), seed=next(seeds)), repeats)
+    rows["with the local interlock, minimal"] = timed(lambda: rc.simulate(rc.Architecture(methane_interlock="local"), cond, seed=next(seeds)), repeats)
     full = rc.simulate(arch, cond, seed=1, record="all")
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "r"
         rows["save a full result (record='all')"] = timed(lambda: full.save(path), repeats)
         rows["load a full result"] = timed(lambda: rc.Result.load(path), repeats)
         size_kb = sum(p.stat().st_size for p in path.iterdir()) / 1024
-    try:
-        from riskcps import requirements as req
-        need = rc.simulate(arch, cond, seed=1, record=req.REQUIRED_SIGNALS)
-        rows["optional: evaluate P1 on a finished execution"] = timed(lambda: req.evaluate(need), repeats)
-        rows["simulate (signals for the monitors) + evaluate P1 (comparable to the audited evaluate(), 0.237 s)"] = timed(
-            lambda: req.evaluate(rc.simulate(arch, cond, seed=next(seeds), record=req.REQUIRED_SIGNALS)), repeats)
-    except Exception as e:      # pragma: no cover
-        rows["optional requirement evaluation"] = {"error": str(e)}
-
     throughput = {}
     n = 20 if quick else 80
     for workers in (1, 4, 10):
@@ -113,8 +100,8 @@ def main(quick, out):
               "conditions": "nominal scenario, 7200 s, physics step 1 s, default architecture unless stated", "repeats": repeats,
               "single_execution": rows, "throughput": throughput, "memory": memory,
               "sizes": {"signals_recorded_all": len(full.recorded()), "events_all": len(full.events()), "saved_result_kb": size_kb},
-              "audit_baseline_same_machine": {"raw_run_s": 0.140, "evaluate_s": 0.237, "evaluations_per_s_10_workers": 31.7,
-                                              "trace_records": 64794, "source": "docs/audits/RISKCPS_AUDIT_2026-11-10.md (commit 3089a32)"}}
+              "reference_v0_2_0_same_machine": {"minimal_s": 0.048, "all_s": 0.098, "executions_per_s_10_workers": 78,
+                                                "source": "records/history/verification_v0.2.0/benchmark_2026-11-10.json"}}
     print(f"{report['platform']}, {report['machine']}, {report['cpu_count']} cores, Python {report['python']}, numpy {report['numpy']}, "
           f"riskcps {report['riskcps']}, fiblock {report['fiblock']}")
     print(f"{'single execution (7200 s)':95s} {'median':>9s} {'IQR':>8s}")

@@ -1,11 +1,10 @@
-"""Kernel: explicit event order, timing of physical samples, named random streams, the record-list trace.
+"""Kernel: explicit event order, timing of physical samples, named random streams.
 Acceptance: PHY-12 (simultaneous-event ordering and sample age, independent of construction order)."""
 import numpy as np
 import pytest
 
 import riskcps as rc
-from riskcps.core import (COMMIT, DECISION, DELIVERY, FAULT_CLOCK, PHYSICS, SENSING, Scheduler, Simulation, Trace, fault_seed,
-                          stream, stream_name)
+from riskcps.core import COMMIT, DECISION, DELIVERY, FAULT_CLOCK, PHYSICS, SENSING, Scheduler, Simulation, fault_seed, stream, stream_name
 
 
 def test_events_at_the_same_instant_run_by_priority_whatever_the_order_they_were_scheduled_in():
@@ -45,23 +44,13 @@ def test_named_streams_are_reproducible_and_in_disjoint_namespaces():
     a = Simulation(seed=3).rng("water_sensor.noise").random()
     assert a == Simulation(seed=3).rng("water_sensor.noise").random()
     assert a != Simulation(seed=3).rng("methane_sensor.noise").random() and a != Simulation(seed=4).rng("water_sensor.noise").random()
-    assert stream_name("riskcps-v2", "component", "water_sensor.noise") == "riskcps.component.water_sensor.noise"
-    assert stream_name("riskcps-v2", "environment", "inflow") == "riskcps.environment.inflow"
-    assert stream_name("legacy-2026", "environment", "inflow") == "sump.inflow"
-    assert stream(5, "riskcps-v2", "environment", "inflow").random() == stream(5, "riskcps-v2", "environment", "inflow").random()
+    assert stream_name("component", "water_sensor.noise") == "riskcps.component.water_sensor.noise"
+    assert stream_name("environment", "inflow") == "riskcps.environment.inflow"
+    assert stream(5, "environment", "inflow").random() == stream(5, "environment", "inflow").random()
+    assert stream(5, "environment", "inflow").random() != stream(5, "component", "inflow").random()
     # the fault injector's root seed is derived, so it differs from the execution seed and from every other seed's
     seeds = [fault_seed(s) for s in range(200)]
     assert len(set(seeds)) == 200 and all(fs != s for s, fs in enumerate(seeds)) and fault_seed(7) == fault_seed(7)
-
-
-def test_trace_queries():
-    tr = Trace()
-    tr.record(0.0, "s", "physical", "level", 1.0)
-    tr.record(1.0, "s", "physical", "level", 1.1, {"f"})
-    tr.record(1.0, "p", "actuation", "on", True, {"f"})
-    assert tr.series("s", "level") == [(0.0, 1.0), (1.0, 1.1)]
-    assert [r.component for r in tr.select(tagged="f")] == ["s", "p"]
-    assert list(tr.first_tagged("f")) == ["s", "p"] and tr.components() == ["s", "p"]
 
 
 QUIET = dict(inflow_std_m3_s=0.0, stochastic_releases=False, initial_level_m=2.5, initial_methane_pct=0.3,
@@ -69,19 +58,18 @@ QUIET = dict(inflow_std_m3_s=0.0, stochastic_releases=False, initial_level_m=2.5
 
 
 def test_PHY12_a_sensor_reads_the_state_committed_at_its_sampling_instant():
-    """Default timing: the sample taken at t is the state at t. Legacy timing: it is the state one step earlier."""
+    """The sample a sensor takes at t is the state committed for t (the end of the step that started at t - dt)."""
     noise_free = {"water_sensor.noise_std_m": 0.0}
     r = rc.simulate(rc.Architecture(water_sensor="precise", overrides=noise_free), rc.Conditions(horizon_s=300.0, **QUIET), seed=1, record="all")
     t, reading = r.signal("water_sensor.reading_m")
     grid, level = r.signal("sump.level_m")
     assert r.times["timing"] == "commit_then_sense" and list(t[:3]) == [5.0, 10.0, 15.0]
     assert all(reading[i] == level[int(round(ti)) - 1] for i, ti in enumerate(t)), "reading at t equals the level labelled t"
-    old = rc.simulate(rc.Architecture.legacy(water_sensor="precise", overrides=noise_free),
-                      rc.Conditions(profile="legacy_2026", horizon_s=300.0, **QUIET), seed=1, record="all")
-    t, reading = old.signal("water_sensor.reading_m")
-    level = old.signal("sump.level_m")[1]
-    assert old.times["timing"] == "legacy_one_step_lag"
-    assert all(reading[i] == level[int(round(ti)) - 2] for i, ti in enumerate(t)), "legacy: the level of one step earlier"
+    half = rc.simulate(rc.Architecture(water_sensor="precise", overrides=noise_free), rc.Conditions(horizon_s=300.0, physics_dt_s=0.5, **QUIET),
+                       seed=1, record="all")
+    t, reading = half.signal("water_sensor.reading_m")
+    grid, level = half.signal("sump.level_m")
+    assert all(reading[i] == level[int(round(2 * ti)) - 1] for i, ti in enumerate(t)), "also on a 0.5 s grid"
 
 
 def test_PHY12_a_command_delivered_at_T_acts_on_the_step_that_starts_at_T():

@@ -5,9 +5,8 @@ Units throughout: seconds, metres, cubic metres, cubic metres per second, kilowa
 Methane concentration is a volume fraction inside the methane component and a
 percentage by volume at every public boundary.
 
-The equations of the default profile are those of specification 03 and 04. They are
-a deliberately small model with illustrative parameters; nothing here has been
-validated against measurements.
+The equations are described in docs/PHYSICAL_MODEL.md. They are a deliberately small
+model with illustrative parameters; nothing here has been validated against measurements.
 """
 from __future__ import annotations
 
@@ -76,7 +75,6 @@ class Sump:
                                           "all water entering during the step, surges included, divided by the step"))
         self._surge = rec.sparse(SignalInfo("sump.surge_m3", "m3", "float", "water_environment", "event", "external",
                                             "volume of a surge, at the end of the step in which it entered"))
-        self._tagcol = rec.tag_column("sump")
         sys.connect("water_environment", self.node, "water inflow", "m3/s", "float", "per physics step, exogenous")
 
     def step(self, k: int, label: float, requested_flow: float, tags) -> float:
@@ -107,8 +105,6 @@ class Sump:
             self._bg(inflow)
         if self._total is not None:
             self._total(volume_in / dt)
-        if self._tagcol is not None:
-            self._tagcol(tags)
         return volume_out / dt
 
 
@@ -116,14 +112,10 @@ class Sump:
 class MethaneZone:
     """Methane in the ventilated volume of the station (one well-mixed volume).
 
-    Default law: ``V dc/dt = q - (Q + q) c`` with clean incoming air, integrated exactly over every
-    interval on which the air flow ``Q`` and the methane inflow ``q`` are constant; a physics step is
-    split wherever a release event starts or ends. ``q`` is the background emission plus the sum of the
-    rates of all release events active at that moment (overlapping events add; a later event never
-    changes an earlier one).
-
-    Legacy law (profile ``legacy_2026`` only): explicit Euler on the concentration in percent with
-    concentration bursts, as in the pre-consolidation code.
+    ``V dc/dt = q - (Q + q) c`` with clean incoming air, integrated exactly over every interval on which the
+    air flow ``Q`` and the methane inflow ``q`` are constant; a physics step is split wherever a release event
+    starts or ends. ``q`` is the background emission plus the sum of the rates of all release events active at
+    that moment (overlapping events add; a later event never changes an earlier one).
     """
     node = "methane_zone"
 
@@ -131,7 +123,6 @@ class MethaneZone:
         self.sys = sys
         v, exo, rec = sys.env, sys.exo, sys.rec
         self.volume = v["station.volume_m3"]
-        self.legacy = sys.profile.methane_law == "legacy_euler"
         self.pct = exo.initial_methane_pct
         self.c = self.pct / 100.0
         self.initial_pct = self.pct
@@ -141,91 +132,54 @@ class MethaneZone:
         self.peak = self.pct
         self.thresholds = sys.conditions.methane_thresholds_pct
         self.time_above = [0.0] * len(self.thresholds)
-        if self.legacy:
-            self._base = v["methane.baseline_release_pct_per_s"]
-            self._lam = v["methane.ventilation_per_s"]
-            self._burst_duration = v["methane.burst_duration_s"]
-            self._bursts = dict(exo.legacy_bursts)
-            self._remaining = 0.0
-            self._rate_now = 0.0
-            self._q_nominal = sys.values["ventilation.nominal_flow_m3_s"]
-        else:
-            self._background = v["methane.background_m3_s"]
-            changes: List[Tuple[float, int, float]] = []
-            for e in exo.releases:
-                changes.append((e.onset_s, +1, e.rate_m3_s))
-                changes.append((e.end_s, -1, e.rate_m3_s))
-            changes.sort(key=lambda x: (x[0], x[1]))
-            self._changes = changes
-            self._next = 0
-            self._active = 0
-            self._q_extra = 0.0
+        self._background = v["methane.background_m3_s"]
+        changes: List[Tuple[float, int, float]] = []
+        for e in exo.releases:
+            changes.append((e.onset_s, +1, e.rate_m3_s))
+            changes.append((e.end_s, -1, e.rate_m3_s))
+        changes.sort(key=lambda x: (x[0], x[1]))
+        self._changes = changes
+        self._next = 0
+        self._active = 0
+        self._q_extra = 0.0
         self._conc = rec.grid(SignalInfo("methane.concentration_pct", "%", "float", self.node, STEP_END, "physical",
                                          "true methane concentration by volume (not a sensor reading)"))
         self._emis = rec.grid(SignalInfo("methane.emission_m3_s", "m3/s", "float", "methane_source", STEP_INTERVAL, "external",
                                          "methane entering the station during the step (background plus active releases), step mean"))
-        self._tagcol = rec.tag_column("methane")
         sys.connect("methane_source", self.node, "methane emission", "m3/s", "float", "piecewise constant, exogenous")
         for e in exo.releases:
             rec.event(e.onset_s, "methane_source", "release_start", after=e.to_dict())
-        for k, size in exo.legacy_bursts:
-            rec.event((k + 1) * sys.dt, "methane_source", "burst", after=size)
 
     def step(self, k: int, label: float, air_flow: float, tags) -> None:
         sys = self.sys
         dt = sys.dt
-        if self.legacy:
-            m = self.pct
-            lam = self._lam if air_flow == self._q_nominal else self._lam * air_flow / self._q_nominal
-            removed = lam * m * dt
-            m += (self._base - lam * m) * dt
-            emitted = self._base * dt
-            burst = self._bursts.get(k)
-            if burst is not None:
-                if self._burst_duration <= 0:
-                    m += burst
-                    emitted += burst
-                else:
-                    self._remaining += burst
-                    self._rate_now = self._remaining / self._burst_duration
-            if self._remaining > 0:
-                release = min(self._remaining, self._rate_now * dt)
-                m += release
-                self._remaining -= release
-                emitted += release
-            self.pct = pct = max(0.0, m)
-            self.c = pct / 100.0
-            self.emitted_m3 += emitted / 100.0 * self.volume
-            self.exhausted_m3 += removed / 100.0 * self.volume
-            emitted_m3 = emitted / 100.0 * self.volume
-        else:
-            t0, t1 = k * dt, (k + 1) * dt
-            c, t = self.c, t0
-            changes, i = self._changes, self._next
-            emitted_m3 = 0.0
-            volume = self.volume
-            while i < len(changes) and changes[i][0] < t1:
-                tc, sign, rate = changes[i]
-                if tc > t:
-                    q = self._background + self._q_extra
-                    c, out = methane_step(c, air_flow, q, volume, tc - t)
-                    emitted_m3 += q * (tc - t)
-                    self.exhausted_m3 += out
-                    t = tc
-                self._active += sign
-                self._q_extra = self._q_extra + sign * rate if self._active > 0 else 0.0
-                i += 1
-            self._next = i
-            if t1 > t:
+        t0, t1 = k * dt, (k + 1) * dt
+        c, t = self.c, t0
+        changes, i = self._changes, self._next
+        emitted_m3 = 0.0
+        volume = self.volume
+        while i < len(changes) and changes[i][0] < t1:
+            tc, sign, rate = changes[i]
+            if tc > t:
                 q = self._background + self._q_extra
-                c, out = methane_step(c, air_flow, q, volume, t1 - t)
-                emitted_m3 += q * (t1 - t)
+                c, out = methane_step(c, air_flow, q, volume, tc - t)
+                emitted_m3 += q * (tc - t)
                 self.exhausted_m3 += out
-            if not 0.0 <= c <= 1.0:
-                raise SimulationError(f"methane fraction left [0, 1] at t = {t1:g} s (c = {c!r})")
-            self.c = c
-            self.pct = pct = 100.0 * c
-            self.emitted_m3 += emitted_m3
+                t = tc
+            self._active += sign
+            self._q_extra = self._q_extra + sign * rate if self._active > 0 else 0.0
+            i += 1
+        self._next = i
+        if t1 > t:
+            q = self._background + self._q_extra
+            c, out = methane_step(c, air_flow, q, volume, t1 - t)
+            emitted_m3 += q * (t1 - t)
+            self.exhausted_m3 += out
+        if not 0.0 <= c <= 1.0:
+            raise SimulationError(f"methane fraction left [0, 1] at t = {t1:g} s (c = {c!r})")
+        self.c = c
+        self.pct = pct = 100.0 * c
+        self.emitted_m3 += emitted_m3
         if pct > self.peak:
             self.peak = pct
         ta = self.time_above
@@ -239,8 +193,6 @@ class MethaneZone:
             self._conc(pct)
         if self._emis is not None:
             self._emis(emitted_m3 / dt)
-        if self._tagcol is not None:
-            self._tagcol(tags)
 
     @property
     def content_m3(self) -> float:
@@ -351,29 +303,20 @@ class Pump:
     ``speed_fraction``  rotor speed as a fraction of full speed, a first-order response to ``energized``;
     ``discharge``    water actually leaving the sump.
 
-    Default law: the speed follows ``dr/dt = (target - r) / tau`` exactly; the discharge is the pump curve
-    against a static head (:func:`pump_flow`), averaged over the step's two ends, limited by the water
-    present. Electrical input is the rated power while energized and zero otherwise; flow during coast-down
-    is fed by the rotor's stored energy and draws nothing.
-
-    Legacy law (profile ``legacy_2026`` only): full flow from ``spin_up`` seconds after energization until
-    ``spin_down`` seconds after de-energization.
+    The speed follows ``dr/dt = (target - r) / tau`` exactly; the discharge is the pump curve against a static
+    head (:func:`pump_flow`), averaged over the step's two ends, limited by the water present. Electrical input
+    is the rated power while energized and zero otherwise; flow during coast-down is fed by the rotor's stored
+    energy and draws nothing.
     """
     motor, hydraulics = "pump_motor", "pump_hydraulics"
 
     def __init__(self, sys):
         self.sys = sys
         v, rec, arch = sys.values, sys.rec, sys.architecture
-        self.legacy = sys.profile.pump_law == "legacy_full_flow_delay"
         self.rated_flow = v["pump.rated_flow_m3_s"]
         self.rated_power = v["pump.rated_power_kw"]
-        if self.legacy:
-            self.spin_up, self.spin_down = v["pump.spin_up_time_s"], v["pump.spin_down_time_s"]
-            self._transition_since: Optional[float] = None
-            self.operating = False
-        else:
-            self.tau_up, self.tau_down = v["pump.tau_up_s"], v["pump.tau_down_s"]
-            self.h0, self.hs = v["pump.shutoff_head_m"], v["pump.static_head_m"]
+        self.tau_up, self.tau_down = v["pump.tau_up_s"], v["pump.tau_down_s"]
+        self.h0, self.hs = v["pump.shutoff_head_m"], v["pump.static_head_m"]
         self.fail_safe = arch.command_stale_policy == "fail_safe_on_timeout"
         self.timeout = arch.command_timeout_s
         self.interlock = None
@@ -394,7 +337,7 @@ class Pump:
         self._p_power = sys.point(point("pump.power_available", self.motor, self.motor, "electrical supply", "boolean", None, False,
                                         "whether electrical supply is available to the motor"))
         self._p_capacity = sys.point(point("pump.capacity_m3_s", self.hydraulics, "sump", "rated discharge", "float", "m3/s", False,
-                                           "the pump's rated discharge (loss of effectiveness, seizure)", aliases=("pump.capacity",)))
+                                           "the pump's rated discharge (loss of effectiveness, seizure)"))
         self._s_command = rec.grid(SignalInfo("pump.command", None, "bool", self.motor, STEP_INTERVAL, "control",
                                               "command last delivered to the pump, ON = True (may be old)"))
         self._s_age = rec.grid(SignalInfo("pump.command_age_s", "s", "float", self.motor, STEP_INTERVAL, "control",
@@ -404,12 +347,11 @@ class Pump:
         self._s_power = rec.grid(SignalInfo("pump.power_kw", "kW", "float", self.motor, STEP_INTERVAL, "electrical",
                                             "electrical input during the step"))
         self._s_speed = rec.grid(SignalInfo("pump.speed_fraction", "1", "float", self.motor, STEP_END, "physical",
-                                            "rotor speed as a fraction of full speed (legacy profile: 1 while delivering, else 0)"))
+                                            "rotor speed as a fraction of full speed"))
         self._s_active = rec.grid(SignalInfo("pump.hydraulic_active", None, "bool", self.hydraulics, STEP_INTERVAL, "physical",
-                                             "pump able to deliver flow during the step (speed above cut-off; legacy: operating)"))
+                                             "pump able to deliver flow during the step (speed above the cut-off)"))
         self._s_discharge = rec.grid(SignalInfo("pump.discharge_m3_s", "m3/s", "float", self.hydraulics, STEP_INTERVAL, "physical",
                                                 "water actually removed from the sump during the step, divided by the step"))
-        self._tagcol = rec.tag_column("pump")
         sys.connect(self.motor, self.hydraulics, "rotor speed", "1", "float", "first-order response", ("pump.power_available",))
         sys.connect(self.hydraulics, "sump", "discharge", "m3/s", "float", "per physics step", ("pump.capacity_m3_s",))
 
@@ -467,18 +409,12 @@ class Pump:
             self.energization_changes += 1
             sys.rec.event(label, "pump", "energized" if energized else "de_energized", before=self.energized, after=energized, tags=tags)
         self.energized = energized
-        if self.legacy:
-            operating = self._legacy_state(energized, clock)
-            flow = capacity if operating else 0.0
-            self.speed = 1.0 if operating else 0.0
-            active = operating
-        else:
-            r0 = self.speed
-            r1 = first_order(r0, 1.0 if energized else 0.0, self.tau_up if energized else self.tau_down, dt)
-            self.speed = r1
-            q0, q1 = pump_flow(r0, capacity, self.h0, self.hs), pump_flow(r1, capacity, self.h0, self.hs)
-            flow = 0.5 * (q0 + q1)
-            active = flow > 0.0
+        r0 = self.speed
+        r1 = first_order(r0, 1.0 if energized else 0.0, self.tau_up if energized else self.tau_down, dt)
+        self.speed = r1
+        q0, q1 = pump_flow(r0, capacity, self.h0, self.hs), pump_flow(r1, capacity, self.h0, self.hs)
+        flow = 0.5 * (q0 + q1)
+        active = flow > 0.0
         power_kw = self.rated_power if energized else 0.0
         if energized:
             self.energy_kwh += self.rated_power * dt / 3600.0
@@ -497,8 +433,6 @@ class Pump:
             self._s_speed(self.speed)
         if self._s_active is not None:
             self._s_active(active)
-        if self._tagcol is not None:
-            self._tagcol(tags)
         return flow, tags
 
     def delivered(self, discharge: float) -> None:
@@ -507,15 +441,3 @@ class Pump:
             self.discharging_s += self.sys.dt
         if self._s_discharge is not None:
             self._s_discharge(discharge)
-
-    def _legacy_state(self, energized: bool, clock: float) -> bool:
-        if energized == self.operating:
-            self._transition_since = None
-            return self.operating
-        if self._transition_since is None:
-            self._transition_since = clock
-        delay = self.spin_up if energized else self.spin_down
-        if clock - self._transition_since >= delay:
-            self.operating = energized
-            self._transition_since = None
-        return self.operating

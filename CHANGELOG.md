@@ -1,12 +1,41 @@
 # Changelog
 
-Two independent identifiers: the **package version** (software) and the **physical-model version** (of a model profile).
+Two independent identifiers: the **package version** (software) and the **physical-model version** (of the model profile).
+
+## Package 0.3.0 — 10 November 2026 (not released)
+
+RiskCPS becomes a standalone executable benchmark and nothing else. **The physical model is unchanged**
+(`minepump_v2_illustrative` version 2.0): 272 executions recorded before the removal are reproduced bit for bit.
+
+### Removed
+- Requirement monitors and everything built on them: `riskcps.requirements` (P1–P5, the original five monitors, the
+  temporal-logic utilities), their tests and the constructed-scenario verification harness.
+- The study package `riskcps.studies.seams2027` (study design vector, fixed qualification campaign and verdict, reward,
+  evaluation records, study adapter) and the import location `riskcps.seams`.
+- The model profile `legacy_2026` with its methane, pump, inflow and timing laws, its parameters, `Architecture.legacy`,
+  the 60 stored legacy executions and the scripts and tests that compared against them.
+- Earlier interfaces: `riskcps.station` (`StationConfig`, `run_station`, `build_station`), `riskcps.compat`
+  (record-list trace view), the record-list `Trace`, earlier injection point names (aliases), per-step tag columns.
+- The notebook and desktop viewers (`riskcps.viewer`, `riskcps.viewer_app`) and the `riskcps-viewer` command: they were
+  built on the removed interfaces and the removed model.
+- From the adapters: the `requirements=` argument and the `properties` / `requirements` fields of the DSE observation
+  (schema now `riskcps-dse-observation-2`); the built-in example objective of the Gymnasium adapter.
+- `provenance["requirements"]`; the extras `study`, `viewer`, `desktop`; documents of the removed parts.
+
+### Changed
+- `examples/07_user_defined_evaluation.py` replaces the requirements example: quantities, thresholds and requirements
+  defined by the user on returned signals.
+- Documentation describes only the standalone benchmark and is all in `docs/`, with the developer guide
+  `docs/HOW_TO_USE.md` (every code block executed by `tests/test_how_to_use.py`). Earlier specifications, reports and
+  measured evidence are in `records/`.
+
+Code using any removed name must be adapted; no compatibility layer is provided. The removed code is in the Git history
+(last commit containing it: `a57109d`).
 
 ## Package 0.2.0 — 10 November 2026
 
-Physical model: new default profile **`minepump_v2_illustrative` version 2.0** (specification v1.0, decisions approved
-10 November 2026). The physics of all earlier versions is available as **`legacy_2026` version 1.0** and is not the
-default. Results are not comparable between the two.
+Physical model: new profile **`minepump_v2_illustrative` version 2.0**. (In this version the earlier physics was also
+available as `legacy_2026`; removed in 0.3.0.)
 
 ### Physical model (new profile)
 - Methane: gas balance of one well-mixed volume in m³ and m³/s, `V dc/dt = q − (Q + q) c`, integrated exactly; methane

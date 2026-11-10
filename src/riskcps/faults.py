@@ -22,9 +22,8 @@ import copy
 import difflib
 import json
 import math
-import warnings
 from dataclasses import asdict, dataclass, field
-from typing import Any, Callable, Dict, FrozenSet, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, FrozenSet, List, Mapping, Optional, Tuple
 
 import numpy as np
 from fiblock import (ACTIVATION, DEACTIVATION, MISSING, Bias, BitFlip, Campaign, Delay, Drift, FaultInjector, Freeze, Gain,
@@ -41,7 +40,7 @@ __all__ = ["PointInfo", "FaultActivation", "FaultResults", "FaultBinding", "prep
 _FAMILY_CLASSES = (("Bias", Bias), ("Drift", Drift), ("Noise", Noise), ("Gain", Gain), ("StuckAt", StuckAt),
                    ("Freeze", Freeze), ("Delay", Delay), ("PacketLoss", PacketLoss), ("BitFlip", BitFlip))
 _NUMERIC = ("Bias", "Drift", "Noise", "Gain")
-# value kind -> fault families that can act on it (the point/type matrix of specification 05 §5.3)
+# value kind -> fault families that can act on it (the point / fault-type matrix)
 FAMILIES: Dict[str, Tuple[str, ...]] = {
     "float": _NUMERIC + ("StuckAt", "Freeze", "Delay", "PacketLoss"),
     "boolean": ("StuckAt", "Freeze", "Delay", "PacketLoss"),
@@ -55,8 +54,7 @@ class PointInfo:
 
     ``value_kind`` is ``"float"``, ``"boolean"`` or ``"message"``. ``allows_missing`` says whether the
     value may be suppressed altogether (a reading not sent, a message lost); a physical quantity cannot
-    be, so ``PacketLoss`` there needs a ``substitute`` and ``Delay`` needs ``gap="hold"``. ``aliases`` are
-    the names the point had before the consolidation (accepted with a deprecation notice)."""
+    be, so ``PacketLoss`` there needs a ``substitute`` and ``Delay`` needs ``gap="hold"``."""
     id: str
     source: str
     destination: Optional[str]
@@ -67,7 +65,6 @@ class PointInfo:
     writable: bool = True
     active_in_architecture: bool = True
     allows_missing: bool = False
-    aliases: Tuple[str, ...] = ()
     description: str = ""
 
     def to_dict(self) -> Dict[str, Any]:
@@ -75,10 +72,9 @@ class PointInfo:
 
 
 def point(id: str, source: str, destination: Optional[str], signal: str, value_kind: str, unit: Optional[str],
-          allows_missing: bool, description: str, aliases: Tuple[str, ...] = ()) -> PointInfo:
+          allows_missing: bool, description: str) -> PointInfo:
     return PointInfo(id=id, source=source, destination=destination, signal=signal, value_kind=value_kind, unit=unit,
-                     allowed_fault_families=FAMILIES[value_kind], allows_missing=allows_missing, aliases=tuple(aliases),
-                     description=description)
+                     allowed_fault_families=FAMILIES[value_kind], allows_missing=allows_missing, description=description)
 
 
 def fault_family(fault) -> Optional[str]:
@@ -168,17 +164,10 @@ def _as_point_map(faults) -> Tuple[Dict[str, List[FaultInjector]], Optional[str]
 
 
 def resolve_point(name: str, catalogue: Mapping[str, PointInfo]) -> PointInfo:
-    """The catalogue entry for a point name or one of its earlier names. Raises for unknown / inactive points."""
+    """The catalogue entry for a point name. Raises for unknown points and for points the architecture does not have."""
     info = catalogue.get(name)
     if info is None:
-        for p in catalogue.values():
-            if name in p.aliases:
-                warnings.warn(f"injection point name {name!r} is deprecated; use {p.id!r}", DeprecationWarning, stacklevel=4)
-                info = p
-                break
-    if info is None:
-        names = list(catalogue) + [a for p in catalogue.values() for a in p.aliases]
-        close = difflib.get_close_matches(name, names, n=3, cutoff=0.5)
+        close = difflib.get_close_matches(name, list(catalogue), n=3, cutoff=0.5)
         raise UnknownInjectionPoint(f"unknown injection point {name!r}."
                                     f"{' Did you mean ' + ', '.join(repr(c) for c in close) + '?' if close else ''}"
                                     " List the points of an architecture with riskcps.injection_points(architecture).")
@@ -191,8 +180,8 @@ def resolve_point(name: str, catalogue: Mapping[str, PointInfo]) -> PointInfo:
 def prepare_campaign(faults, catalogue: Mapping[str, PointInfo], seed: int):
     """A fresh campaign for one execution, built from the caller's fault configuration.
 
-    The caller's objects are copied (never modified, never advanced), wired to the canonical point
-    names, checked against the point/type matrix, and seeded with ``seed``. Returns
+    The caller's objects are copied (never modified, never advanced), wired to the points, checked
+    against the point/type matrix, and seeded with ``seed``. Returns
     ``(campaign, configured)`` where ``configured`` describes each injector as plain data, or
     ``(None, ())`` when ``faults`` is ``None`` or empty."""
     if faults is None:
@@ -205,13 +194,8 @@ def prepare_campaign(faults, catalogue: Mapping[str, PointInfo], seed: int):
     except Exception as e:      # an injector holding something that cannot be copied
         raise CampaignReuseError(f"the fault configuration could not be copied for a fresh execution: {e}") from e
     resolved: Dict[str, List[FaultInjector]] = {}
-    seen_alias: Dict[str, str] = {}
     for pname, injs in copied.items():
         info = resolve_point(pname, catalogue)
-        if info.id in resolved and seen_alias.get(info.id) != pname:
-            raise InvalidFaultConfiguration(f"injection point {info.id!r} is configured twice, as {seen_alias[info.id]!r} and as "
-                                            f"{pname!r} (a deprecated name of the same point); use {info.id!r} only")
-        seen_alias[info.id] = pname
         for inj in injs:
             check_fault_at_point(inj, info, catalogue)
             inj.point = None

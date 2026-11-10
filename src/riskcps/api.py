@@ -1,13 +1,11 @@
-"""The public simulation functions. One path: every front end calls :func:`simulate`."""
+"""The public simulation functions. There is one execution path: :func:`simulate`."""
 from __future__ import annotations
 
 import hashlib
 import json
 import math
-import os
 import platform
 import subprocess
-import sys
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -20,6 +18,7 @@ from . import version as _version
 from .architecture import Architecture
 from .build import System, export_graph, point_catalogue, signal_catalogue
 from .conditions import Conditions, Exogenous, generate_exogenous
+from .core import RNG_SCHEMA
 from .core import fault_seed as _derive_fault_seed
 from .errors import InvalidArchitecture, InvalidConditions, InvalidFaultConfiguration, RiskCPSError, SimulationError
 from .faults import FIBLOCK_VERSION, FaultBinding, PointInfo, prepare_campaign
@@ -114,7 +113,7 @@ def _execute(arch: Architecture, cond: Conditions, seed: int, faults, record: Re
     run_id, campaign_digest = _run_id(arch, cond, seed, fseed, binding.spec)
     architecture = dict(arch.to_dict(), components=system.values)
     conditions = dict(cond.to_dict(), exogenous_scenario_id=exo.exogenous_scenario_id, source_event_digest=exo.source_event_digest)
-    times = {"physics_dt_s": system.dt, "horizon_s": cond.horizon_s, "n_steps": system.n_steps, "timing": prof.timing,
+    times = {"physics_dt_s": system.dt, "horizon_s": cond.horizon_s, "n_steps": system.n_steps, "timing": "commit_then_sense",
              "grid": "sample k of a per-step signal carries the time (k + 1) * physics_dt_s",
              "injection_clock_period_s": system.dt, "injection_clock_first_tick_s": 0.0}
     provenance = dict(source_state(), riskcps_version=_version.__version__, fiblock_version=FIBLOCK_VERSION,
@@ -124,11 +123,11 @@ def _execute(arch: Architecture, cond: Conditions, seed: int, faults, record: Re
                                      "provenance_status": prof.provenance_status},
                       conditions_digest=cond.conditions_digest, exogenous_scenario_id=exo.exogenous_scenario_id,
                       source_event_digest=exo.source_event_digest, seed=seed, fault_seed=fseed if campaign is not None else None,
-                      campaign_spec_digest=campaign_digest, rng_schema=prof.rng_schema, recording_schema_version=RESULT_SCHEMA,
+                      campaign_spec_digest=campaign_digest, rng_schema=RNG_SCHEMA, recording_schema_version=RESULT_SCHEMA,
                       record=record if isinstance(record, str) else list(record), pair=pair,
-                      requirements=None, note="illustrative benchmark parameters; finite simulation evidence, not validation or certification")
+                      note="illustrative benchmark parameters; finite simulation evidence, not validation or certification")
     return Result(run_id, architecture, conditions, times, recorder.registry, make_signals(recorder, system.n_steps),
-                  make_events(recorder), fault_results, metrics, units, system.details(), provenance, recorder._tags)
+                  make_events(recorder), fault_results, metrics, units, system.details(), provenance)
 
 
 # ------------------------------------------------------------------------------------ public API
@@ -145,7 +144,7 @@ def simulate(architecture=None, conditions=None, faults=None, seed: int = 0, rec
                       event), or a list of signal names.
     ``fault_seed``    root seed of the fault injector's random streams; derived from ``seed`` when omitted.
 
-    Nothing is evaluated against any requirement and no reward is computed."""
+    The result states what happened; nothing is evaluated."""
     return _execute(_architecture(architecture), _conditions(conditions), _seed(seed), faults, record, fault_seed)
 
 

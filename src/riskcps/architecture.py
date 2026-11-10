@@ -33,7 +33,7 @@ CATEGORICAL: Dict[str, Dict[str, Any]] = {
     "methane_sensor": {"options": ("basic", "precise"), "default": "basic", "structural": False,
                        "description": "the controller's methane sensor variant"},
     "interlock_sensor": {"options": ("basic", "precise"), "default": "basic", "structural": False,
-                         "description": "the interlock's own methane sensor variant, chosen independently (S07)",
+                         "description": "the interlock's own methane sensor variant, chosen independently",
                          "applicable_when": {"methane_interlock": "local"}},
     "link": {"options": ("fast", "slow"), "default": "fast", "structural": False,
              "description": "latency of every communication link"},
@@ -42,13 +42,13 @@ CATEGORICAL: Dict[str, Dict[str, Any]] = {
     "ventilation": {"options": ("baseline",), "default": "baseline", "structural": False,
                     "description": "ventilation variant (rated fresh-air flow); other flows through overrides"},
     "methane_stale_policy": {"options": (FAIL_SAFE, HOLD_LAST), "default": FAIL_SAFE, "structural": False,
-                             "description": "what the controller does when its methane reading is older than the timeout (S06)"},
+                             "description": "what the controller does when its methane reading is older than the timeout"},
     "water_stale_policy": {"options": (HOLD_LAST, FAIL_SAFE), "default": HOLD_LAST, "structural": False,
-                           "description": "what the controller does when its water reading is older than the timeout (S06)"},
+                           "description": "what the controller does when its water reading is older than the timeout"},
     "command_stale_policy": {"options": (FAIL_SAFE, HOLD_LAST), "default": FAIL_SAFE, "structural": False,
-                             "description": "what the pump does when its last command is older than the timeout (S06)"},
+                             "description": "what the pump does when its last command is older than the timeout"},
     "interlock_stale_policy": {"options": (FAIL_SAFE, HOLD_LAST), "default": FAIL_SAFE, "structural": False,
-                               "description": "what the interlock does when its own reading is older than the timeout (S07)",
+                               "description": "what the interlock does when its own reading is older than the timeout",
                                "applicable_when": {"methane_interlock": "local"}},
 }
 
@@ -58,16 +58,16 @@ NUMERICAL: Dict[str, Dict[str, Any]] = {
     "water_low_m": {"default": 1.0, "unit": "m", "range": (0.5, 1.4), "description": "controller stops pumping at or below"},
     "methane_inhibit_pct": {"default": 0.8, "unit": "%", "range": (0.6, 0.95), "description": "controller inhibits the pump at or above"},
     "methane_release_pct": {"default": 0.6, "unit": "%", "range": (0.3, 0.75), "description": "controller allows the pump again at or below"},
-    "interlock_inhibit_pct": {"default": 0.9, "unit": "%", "range": (0.7, 0.95), "description": "interlock cuts the motor supply at or above (S07)",
+    "interlock_inhibit_pct": {"default": 0.9, "unit": "%", "range": (0.7, 0.95), "description": "interlock cuts the motor supply at or above",
                               "applicable_when": {"methane_interlock": "local"}},
     "interlock_hysteresis_pct": {"default": 0.2, "unit": "% points", "range": None,
-                                 "description": "interlock releases at or below inhibit minus this (S07)",
+                                 "description": "interlock releases at or below inhibit minus this",
                                  "applicable_when": {"methane_interlock": "local"}},
-    "methane_timeout_s": {"default": 25.0, "unit": "s", "range": None, "description": "age at or beyond which the controller's methane reading is expired (S06, illustrative)"},
-    "water_timeout_s": {"default": 30.0, "unit": "s", "range": None, "description": "age at or beyond which the controller's water reading is expired (S06, illustrative)"},
-    "command_timeout_s": {"default": 25.0, "unit": "s", "range": None, "description": "age at or beyond which the pump's last command is expired (S06, illustrative)"},
+    "methane_timeout_s": {"default": 25.0, "unit": "s", "range": None, "description": "age at or beyond which the controller's methane reading is expired (illustrative)"},
+    "water_timeout_s": {"default": 30.0, "unit": "s", "range": None, "description": "age at or beyond which the controller's water reading is expired (illustrative)"},
+    "command_timeout_s": {"default": 25.0, "unit": "s", "range": None, "description": "age at or beyond which the pump's last command is expired (illustrative)"},
     "interlock_timeout_s": {"default": 25.0, "unit": "s", "range": None,
-                            "description": "age at or beyond which the interlock's own reading is expired (the methane-input timeout of S06 applied to the interlock)",
+                            "description": "age at or beyond which the interlock's own reading is expired (illustrative)",
                             "applicable_when": {"methane_interlock": "local"}},
 }
 CONSTRAINTS = ("water_low_m < water_high_m", "methane_release_pct < methane_inhibit_pct",
@@ -156,14 +156,6 @@ class Architecture:
             raise InvalidArchitecture(f"unknown architecture choice(s) {unknown}; known: {sorted(names)}")
         return cls(**data)
 
-    @classmethod
-    def legacy(cls, **choices) -> "Architecture":
-        """The default with every expiry policy at ``hold_last``: the only behaviour the ``legacy_2026`` profile has."""
-        base = {"methane_stale_policy": HOLD_LAST, "water_stale_policy": HOLD_LAST, "command_stale_policy": HOLD_LAST,
-                "interlock_stale_policy": HOLD_LAST}
-        base.update(choices)
-        return cls(**base)
-
     def replace(self, **changes) -> "Architecture":
         data = self.choices()
         data.update(changes)
@@ -205,12 +197,7 @@ class Architecture:
             values.update(options[getattr(self, decision)])
         for key, value in self.overrides:
             values[key] = check_parameter(key, value, profile, InvalidArchitecture)
-        for name in ("methane_stale_policy", "water_stale_policy", "command_stale_policy", "interlock_stale_policy"):
-            if getattr(self, name) not in profile.stale_policies:
-                raise InvalidArchitecture(
-                    f"{name}={getattr(self, name)!r} is not available in profile {profile.id!r} "
-                    f"(available: {list(profile.stale_policies)}); use Architecture.legacy(...) for the legacy profile")
-        if profile.pump_law == "speed_and_head_curve" and values["pump.shutoff_head_m"] <= values["pump.static_head_m"]:
+        if values["pump.shutoff_head_m"] <= values["pump.static_head_m"]:
             raise InvalidArchitecture("pump.shutoff_head_m must exceed pump.static_head_m (otherwise the pump can never deliver)")
         if values["ventilation.passive_flow_m3_s"] > values["ventilation.nominal_flow_m3_s"]:
             raise InvalidArchitecture("ventilation.passive_flow_m3_s must not exceed ventilation.nominal_flow_m3_s")
@@ -237,11 +224,7 @@ def design_space(profile: str = DEFAULT_PROFILE, ranges: Optional[Mapping[str, T
         raise InvalidArchitecture(f"ranges given for unknown numerical decision(s) {unknown}; known: {sorted(NUMERICAL)}")
     decisions: List[Dict[str, Any]] = []
     for name, spec in CATEGORICAL.items():
-        options = list(spec["options"])
-        if name.endswith("_stale_policy"):
-            options = [o for o in options if o in prof.stale_policies]
-        decisions.append({"name": name, "kind": "categorical", "options": options,
-                          "default": spec["default"] if spec["default"] in options else options[0],
+        decisions.append({"name": name, "kind": "categorical", "options": list(spec["options"]), "default": spec["default"],
                           "structural": spec["structural"], "unit": None, "applicable_when": spec.get("applicable_when"),
                           "description": spec["description"]})
     for name, spec in NUMERICAL.items():

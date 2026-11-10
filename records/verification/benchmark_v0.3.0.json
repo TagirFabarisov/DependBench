@@ -1,0 +1,103 @@
+{
+ "date": "2026-11-10",
+ "machine": "arm64",
+ "processor": "arm",
+ "cpu_count": 10,
+ "platform": "macOS-26.6.2-arm64-arm-64bit",
+ "python": "3.9.6",
+ "numpy": "2.0.2",
+ "riskcps": "0.3.0",
+ "fiblock": "0.2.0",
+ "source": "a57109d11a035e9e7a1f46bc4f9ee89ccdf0d213",
+ "dirty": true,
+ "conditions": "nominal scenario, 7200 s, physics step 1 s, default architecture unless stated",
+ "repeats": 15,
+ "single_execution": {
+  "record='minimal'": {
+   "median_s": 0.045007458000000056,
+   "iqr_s": 0.0004246250000000673,
+   "min_s": 0.04464799999999991,
+   "repeats": 15
+  },
+  "record='all'": {
+   "median_s": 0.06876858299999977,
+   "iqr_s": 0.0007411240000001484,
+   "min_s": 0.06848674999999993,
+   "repeats": 15
+  },
+  "4 selected signals": {
+   "median_s": 0.04698266699999998,
+   "iqr_s": 0.00032204099999999514,
+   "min_s": 0.04640816599999997,
+   "repeats": 15
+  },
+  "one active fault (sensor bias 1800 s), minimal": {
+   "median_s": 0.06597270799999988,
+   "iqr_s": 0.0005828740000004551,
+   "min_s": 0.0652955839999998,
+   "repeats": 15
+  },
+  "four dormant faults, minimal": {
+   "median_s": 0.10638870799999989,
+   "iqr_s": 0.0011599580000005716,
+   "min_s": 0.10537266700000014,
+   "repeats": 15
+  },
+  "with the local interlock, minimal": {
+   "median_s": 0.051556374999999655,
+   "iqr_s": 0.0014805410000002794,
+   "min_s": 0.049838750000000154,
+   "repeats": 15
+  },
+  "save a full result (record='all')": {
+   "median_s": 0.1611637909999999,
+   "iqr_s": 0.002091208999999594,
+   "min_s": 0.15691858399999958,
+   "repeats": 15
+  },
+  "load a full result": {
+   "median_s": 0.10187829200000031,
+   "iqr_s": 0.0006438749999997384,
+   "min_s": 0.10086800000000018,
+   "repeats": 15
+  }
+ },
+ "throughput": {
+  "1": {
+   "executions": 80,
+   "wall_s": 3.6163390000000017,
+   "per_s": 22.121818863125448,
+   "note": "in-process"
+  },
+  "4": {
+   "executions": 80,
+   "wall_s": 1.112182666999999,
+   "per_s": 71.93057620437632,
+   "note": "includes starting the worker processes"
+  },
+  "10": {
+   "executions": 80,
+   "wall_s": 0.9446059580000004,
+   "per_s": 84.69134287199839,
+   "note": "includes starting the worker processes"
+  }
+ },
+ "memory": {
+  "sequential_runs": 300,
+  "record": "all",
+  "peak_rss_mb_after_20_runs": 85.46875,
+  "peak_rss_mb_after_all": 85.46875,
+  "growth_mb": 0.0
+ },
+ "sizes": {
+  "signals_recorded_all": 28,
+  "events_all": 14403,
+  "saved_result_kb": 2605.5986328125
+ },
+ "reference_v0_2_0_same_machine": {
+  "minimal_s": 0.048,
+  "all_s": 0.098,
+  "executions_per_s_10_workers": 78,
+  "source": "docs/history/verification_v0.2.0/benchmark_2026-11-10.json"
+ }
+}

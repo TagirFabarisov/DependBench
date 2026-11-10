@@ -47,7 +47,7 @@ class IncompatibleResultSchema(RiskCPSError, ValueError):
 
 
 class MissingOptionalDependency(RiskCPSError, ImportError):
-    """An optional package (Gymnasium, NetworkX, a viewer toolkit) is needed for this feature."""
+    """An optional package (Gymnasium) is needed for this feature."""
 
 
 class SimulationError(RiskCPSError, RuntimeError):

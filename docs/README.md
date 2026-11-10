@@ -1,16 +1,19 @@
-# Documentation
+# RiskCPS documentation
 
-**Current** (describe the code as it is):
+Everything a user of RiskCPS needs is in this folder. Start with the guide.
 
-- `PHYSICAL_MODEL.md`, `REFERENCE_TABLES.md`, `API.md`, `FIBLOCK_QUICKSTART.md`, `SCENARIOS_AND_FAULTS.md`,
-  `LIMITATIONS.md`, `MIGRATION.md`
-- `spec/`: the implementation specification, version 1.0, with the decision record
-- `verification/`: measured evidence (baseline logs, benchmark, exposure of the default conditions, installation proof)
+| Document | What it is |
+|---|---|
+| [HOW_TO_USE.md](HOW_TO_USE.md) | **Start here.** The developer guide: installation, architecture, conditions, running simulations, fault injection, results and signals, your own evaluation, connecting a search method, reproducibility, errors and limitations, a complete example. Every code block in it is executed by the tests. |
+| [API.md](API.md) | the public interface in compact form: functions, classes, result structure, errors |
+| [REFERENCE_TABLES.md](REFERENCE_TABLES.md) | every model parameter with unit and status, operating scenarios, architecture decisions, the 27 injection points, all signals, all metrics. Generated from the code (`python scripts/make_reference_tables.py`). |
+| [PHYSICAL_MODEL.md](PHYSICAL_MODEL.md) | the equations, the timing of events and samples, the assumptions |
+| [FIBLOCK_QUICKSTART.md](FIBLOCK_QUICKSTART.md) | fault injection with FIBlock-Python in two pages |
+| [SCENARIOS_AND_FAULTS.md](SCENARIOS_AND_FAULTS.md) | operating scenarios and sample fault configurations to copy |
+| [LIMITATIONS.md](LIMITATIONS.md) | what the model is not: illustrative parameters, simplifications, no validation, no regulatory claim |
 
-**Evidence of earlier states** (kept unchanged; not descriptions of the current code):
+Runnable programs are in `../examples/` (`01` … `08`).
 
-- `audits/RISKCPS_AUDIT_2026-11-10.md`, `audits/PHYSICAL_MODEL_REFERENCES_2026-11-10.md`: the state at commit `3089a32`
-- `ARCHITECTURE.md`, `OLD_MODEL_MAPPING.md`: the first runnable slice (September 2026)
-- `SEAMS_CASE_STUDY.md`, `SEAMS_REQUIREMENTS_SPECIFICATION.md`, `SEAMS_REQUIREMENTS_ADVERSARIAL_VERIFICATION.md`:
-  the SEAMS 2027 study and its requirements (October 2026). The requirement definitions remain those in force for the
-  optional monitor set `seams_p1_p5`; module paths and the physics they mention are those of that time.
+Not documentation of the software: `../records/` holds development records (the historical version 1.0 specification,
+an audit of an earlier state, earlier reports) and measured evidence (benchmark, behaviour digests, installation
+check, test logs). Where a record differs from the documents above, the documents above describe the software.

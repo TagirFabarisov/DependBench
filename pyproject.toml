@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "riskcps"
 dynamic = ["version"]
-description = "RiskCPS: a configurable, executable mine-pump cyber-physical system for dependability research, with fault injection through FIBlock-Python"
+description = "RiskCPS: a configurable, executable mine-pump cyber-physical system benchmark with native FIBlock-Python fault injection"
 readme = "README.md"
 authors = [{name = "Tagir Fabarisov"}]
 requires-python = ">=3.9"
@@ -21,12 +21,6 @@ classifiers = [
 [project.optional-dependencies]
 test = ["pytest>=7"]
 gym = ["gymnasium>=0.29"]
-study = ["networkx>=3"]
-viewer = ["networkx>=3", "jupyterlab>=4", "ipywidgets>=8", "matplotlib>=3.5", "pandas>=1.5"]
-desktop = ["networkx>=3", "PySide6>=6.5", "matplotlib>=3.5"]
-
-[project.scripts]
-riskcps-viewer = "riskcps.viewer_app:main"
 
 [tool.setuptools.dynamic]
 version = {attr = "riskcps.version.__version__"}
@@ -36,8 +30,3 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-filterwarnings = [
-    "ignore:riskcps.station:DeprecationWarning",
-    "ignore:riskcps.seams is deprecated:DeprecationWarning",
-    "ignore:injection point name:DeprecationWarning",
-]

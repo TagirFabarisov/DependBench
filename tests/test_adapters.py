@@ -1,4 +1,4 @@
-"""Adapters. Acceptance: ADP-01 (plain-data DSE interface), ADP-02 (Gymnasium design selection)."""
+"""The generic adapters: ADP-01 (plain-data DSE interface), ADP-02 (Gymnasium design selection)."""
 import json
 import subprocess
 import sys
@@ -17,8 +17,8 @@ def test_ADP01_plain_data_in_plain_data_out_through_the_public_path():
     obs = dse.evaluate(decisions={"methane_interlock": "local", "comm_topology": "independent"}, conditions=SHORT, seeds=[1, 2],
                        faults=None, record="minimal")
     d = obs.to_dict()
-    assert json.loads(json.dumps(d)) == d and d["schema"] == "riskcps-dse-observation-1"
-    assert set(d) == {"schema", "design", "conditions", "seeds", "runs", "metric_units", "graph", "fault_provenance", "versions", "cost", "requirements"}
+    assert json.loads(json.dumps(d)) == d and d["schema"] == "riskcps-dse-observation-2"
+    assert set(d) == {"schema", "design", "conditions", "seeds", "runs", "metric_units", "graph", "fault_provenance", "versions", "cost"}
     arch = rc.Architecture(methane_interlock="local")
     assert d["design"]["architecture_id"] == arch.architecture_id and d["design"]["choices"] == arch.choices()
     direct = rc.simulate_many(arch, [1, 2], rc.Conditions(horizon_s=900.0))
@@ -27,13 +27,16 @@ def test_ADP01_plain_data_in_plain_data_out_through_the_public_path():
     assert d["cost"]["executions"] == 2 and d["cost"]["wall_time_s"] > 0 and d["metric_units"]["water_removed_m3"] == "m3"
     assert d["graph"] == rc.graph(arch) and "methane_interlock_gate" in {n["id"] for n in d["graph"]["nodes"]}
     assert d["versions"]["model_profile"]["id"] == "minepump_v2_illustrative" and d["versions"]["riskcps"] == rc.__version__
-    assert d["runs"][0]["properties"] is None and d["requirements"] is None and d["fault_provenance"] is None
+    assert d["fault_provenance"] is None and set(d["runs"][0]) == {"seed", "run_id", "result_digest", "metrics", "exogenous_scenario_id",
+                                                                    "source_event_digest", "faults", "fault_seed"}
     text = json.dumps(d).lower()
-    assert '"reward' not in text and "qualif" not in text and "pareto" not in text
+    for word in ('"reward', "qualif", "pareto", "requirement", "propert", "objective"):
+        assert word not in text, word
+    assert [r.run_id for r in obs.results] == [r["run_id"] for r in d["runs"]], "the Result objects are there for the caller's own evaluation"
     assert dse.design_space() == rc.design_space() and dse.evaluate(conditions=SHORT, seeds=[1]).design["choices"] == rc.Architecture().choices()
 
 
-def test_ADP01_faults_requirements_on_request_validation_and_workers():
+def test_ADP01_faults_signals_for_the_callers_evaluation_validation_and_workers():
     campaign = Campaign({"methane_sensor.reading_pct": FaultInjector(Bias(-0.3), Deterministic(300.0), ConstantTime(300.0), name="bias")}, seed=1)
     with_objects = dse.evaluate({}, SHORT, [1], faults=campaign)
     with_spec = dse.evaluate({}, SHORT, [1], faults=json.loads(json.dumps(campaign.spec())))        # FIBlock's own plain-data form
@@ -41,9 +44,11 @@ def test_ADP01_faults_requirements_on_request_validation_and_workers():
     f = with_objects.to_dict()
     assert f["runs"][0]["faults"][0]["name"] == "bias" and f["runs"][0]["faults"][0]["activated"] and f["runs"][0]["faults"][0]["effective"]
     assert f["fault_provenance"]["campaign_spec"]["points"]["methane_sensor.reading_pct"][0]["name"] == "bias"
-    asked = dse.evaluate({}, SHORT, [1, 2], requirements="seams_p1_p5").to_dict()
-    assert asked["requirements"] == "seams_p1_p5" and [p["property_id"] for p in asked["runs"][0]["properties"]] == ["P1"]
-    assert asked["runs"][0]["metrics"] == dse.evaluate({}, SHORT, [1, 2]).runs[0]["metrics"], "evaluating requirements changes no execution"
+    with_signals = dse.evaluate({}, SHORT, [1, 2], record=["sump.level_m", "pump.energized"])
+    level = with_signals.results[0].signal("sump.level_m")[1]
+    assert len(level) == 900 and with_signals.runs[0]["metrics"] == dse.evaluate({}, SHORT, [1, 2]).runs[0]["metrics"]
+    with pytest.raises(TypeError):
+        dse.evaluate({}, SHORT, [1], requirements="anything")          # the adapter evaluates nothing
     with pytest.raises(rc.InvalidArchitecture):
         dse.evaluate({"pump": "enormous"}, SHORT)
     with pytest.raises(rc.InvalidArchitecture):
@@ -66,9 +71,14 @@ def test_ADP01_the_adapter_has_no_wiring_or_physics_of_its_own():
 gymnasium = pytest.importorskip("gymnasium", reason="the Gymnasium adapter needs: pip install riskcps[gym]")
 
 
+def user_objective(results, info):
+    """Defined here, by the user of the environment: RiskCPS has no objective of its own."""
+    return float(np.mean([r.metrics["water_removed_m3"] for r in results]))
+
+
 def make_env(**kw):
-    from riskcps.adapters.gym import DesignEnv, water_removed_objective
-    settings = dict(objective=water_removed_objective, conditions={"horizon_s": 600.0}, budget=4)
+    from riskcps.adapters.gym import DesignEnv
+    settings = dict(objective=user_objective, conditions={"horizon_s": 600.0}, budget=4)
     settings.update(kw)
     return DesignEnv(**settings)
 
@@ -109,6 +119,8 @@ def test_ADP02_one_step_evaluates_one_architecture_and_the_reward_is_the_users()
     assert truncated and not terminated and info["total_executions"] == 6, "truncated when the budget of evaluations is used"
     with pytest.raises(TypeError, match="no reward"):
         DesignEnv(objective=None)
+    import riskcps.adapters.gym as adapter
+    assert [n for n in dir(adapter) if "objective" in n.lower() or "reward" in n.lower()] == [], "no built-in objective"
 
 
 def test_ADP02_reset_is_reproducible_and_invalid_actions_follow_the_documented_policy():

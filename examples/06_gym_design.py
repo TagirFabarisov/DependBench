@@ -6,11 +6,17 @@ Needs the optional package: pip install "riskcps[gym]".
 """
 import argparse
 
-from riskcps.adapters.gym import DesignEnv, water_removed_objective
+from riskcps.adapters.gym import DesignEnv
+
+
+def my_objective(results, info) -> float:
+    """The reward of this example, defined here by the user of the environment: mean water removed per execution, in m3.
+    It is only an illustration; RiskCPS defines no objective."""
+    return sum(r.metrics["water_removed_m3"] for r in results) / len(results)
 
 
 def main(quick: bool = False):
-    env = DesignEnv(objective=water_removed_objective,            # illustrative: mean water removed per execution
+    env = DesignEnv(objective=my_objective,
                     conditions={"scenario": "nominal", "horizon_s": 600.0 if quick else 3600.0},
                     executions_per_step=2, budget=3 if quick else 6, invalid_action="penalty", invalid_reward=0.0)
     print(f"action space      : {len(env.action_space.spaces)} entries, e.g. {list(env.action_space.spaces)[:4]} ...")
@@ -28,7 +34,7 @@ def main(quick: bool = False):
             print(f"  step {step}: architecture {info['architecture']['architecture_id']} runs {info['run_ids']} reward {reward:.2f} "
                   f"(executions so far: {info['total_executions']})")
     print(f"\nepisode ended by budget (truncated={truncated}, terminated={terminated}); sum of rewards {total:.2f}")
-    print("The reward above is the example's illustrative objective, supplied by the user of the environment.")
+    print("The reward above is this example's own objective (my_objective), supplied by the user of the environment.")
     return total
 
 

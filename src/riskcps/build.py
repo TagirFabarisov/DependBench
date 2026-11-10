@@ -1,6 +1,6 @@
 """Assembling one mine-pump CPS from an architecture and conditions: the only place where
-components are created and connected. Every front end (``simulate``, the adapters, the
-compatibility wrappers, the viewers) goes through :func:`build_system`.
+components are created and connected. ``simulate`` (and through it every adapter) goes
+through :func:`build_system`.
 
 The wiring made here is also the source of the two public descriptions of an architecture:
 the injection-point catalogue and the dependency graph. Both are read off a system that
@@ -9,7 +9,6 @@ was actually built, so neither can name a connection that does not exist.
 from __future__ import annotations
 
 import itertools
-import math
 from dataclasses import replace
 from functools import lru_cache
 from typing import Any, Dict, List, Optional, Tuple
@@ -20,7 +19,7 @@ from .conditions import Conditions, Exogenous, generate_exogenous
 from .core import FAULT_CLOCK, NO_TAGS, PHYSICS, Simulation
 from .errors import InvalidConditions
 from .faults import FaultBinding, PointInfo
-from .profiles import ModelProfile, get_profile
+from .profiles import ModelProfile
 from .recording import Recorder
 
 _INTERLOCK_NODES = ("methane_interlock_sensor", "methane_interlock_gate")
@@ -52,7 +51,7 @@ class System:
                                     f"({self.values['controller.period_s']:g} s)")
         self.inflow = exo.inflow_m3_s.tolist()
         self.surge = exo.surge_m3.tolist()
-        self.sim = Simulation(exo.seed, self.profile.rng_schema)
+        self.sim = Simulation(exo.seed)
         self.rec, self.fb = recorder, binding
         self.shared = architecture.comm_topology == "shared"
         self.points: Dict[str, PointInfo] = {}
@@ -86,19 +85,19 @@ class System:
         self.pump = pump = Pump(self)
         self.controller = ctrl = Controller(self)
         self.command_link = Link(self, "command_link", pump, "pump_motor", latency, {"command": ("command_link.payload", "boolean", None)},
-                                 "link.controller->pump", ("pump.command_received",))
+                                 ("pump.command_received",))
         ctrl.link = self.command_link
         if self.shared:
             link = Link(self, "sensor_link", ctrl, ctrl.node, latency,
                         {"water_level": ("sensor_link.water_payload_m", "float", "m"), "methane": ("sensor_link.methane_payload_pct", "float", "%")},
-                        "link.sensors->controller", ("controller.water_input_m", "controller.methane_input_pct"))
+                        ("controller.water_input_m", "controller.methane_input_pct"))
             water_link = methane_link = link
             self.links = [link, self.command_link]
         else:
             water_link = Link(self, "water_link", ctrl, ctrl.node, latency, {"water_level": ("water_link.payload_m", "float", "m")},
-                              "link.water_sensor->controller", ("controller.water_input_m",))
+                              ("controller.water_input_m",))
             methane_link = Link(self, "methane_link", ctrl, ctrl.node, latency, {"methane": ("methane_link.payload_pct", "float", "%")},
-                                "link.methane_sensor->controller", ("controller.methane_input_pct",))
+                                ("controller.methane_input_pct",))
             self.links = [water_link, methane_link, self.command_link]
         self.sensors = [
             Sensor(self, "water_sensor", "water_sensor", "water_level", "m", "m", lambda: (sump.level, NO_TAGS), "sump",
@@ -153,11 +152,8 @@ class System:
                     if pct >= thr:
                         unsafe[j] += dt
 
-        # default timing: the step starting at T is computed at T from what is known at T, and its end state is
-        # committed for T + dt. Legacy timing: the same computation happens one step later (at T + dt), so that
-        # sensors sampling at an instant see the state of one step earlier, as in the pre-consolidation code.
-        start = dt if self.profile.timing == "legacy_one_step_lag" else 0.0
-        sched.every(dt, physics, start=start, priority=PHYSICS, count=n)
+        # the step starting at T is computed at T from what is known at T; its end state is committed for T + dt
+        sched.every(dt, physics, start=0.0, priority=PHYSICS, count=n)
         if self.fb.campaign is not None:
             sched.every(dt, lambda: self.fb.advance(sched.t), start=0.0, priority=FAULT_CLOCK, count=n + 1)
 
@@ -209,7 +205,7 @@ class System:
                 "controller": {"decisions": self.controller.decisions, "final_state": self.controller.state},
                 "ventilation": {"saturated_steps": self.ventilation.saturated_steps},
                 "interlock": None if self.interlock is None else {"inhibit_steps": self.interlock.inhibit_steps},
-                "releases": [e.to_dict() for e in self.exo.releases], "legacy_bursts": [list(b) for b in self.exo.legacy_bursts],
+                "releases": [e.to_dict() for e in self.exo.releases],
                 "surges": [list(s) for s in self.exo.surges]}
 
 
@@ -227,8 +223,7 @@ def build_system(architecture: Architecture, conditions: Conditions, seed: int, 
 def _dry(profile: str, topology: str, interlock: str) -> System:
     cond = Conditions(profile=profile, horizon_s=1.0, physics_dt_s=1.0, stochastic_releases=False, initial_level_m=1.0,
                       initial_methane_pct=0.0)
-    make = Architecture.legacy if get_profile(profile).is_legacy else Architecture
-    return build_system(make(comm_topology=topology, methane_interlock=interlock), cond, 0, recorder=Recorder("all"))
+    return build_system(Architecture(comm_topology=topology, methane_interlock=interlock), cond, 0, recorder=Recorder("all"))
 
 
 def point_catalogue(architecture: Architecture, profile: str) -> Dict[str, PointInfo]:

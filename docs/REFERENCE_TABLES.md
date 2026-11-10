@@ -1,38 +1,36 @@
 # Reference tables
 
-Generated from the code by `scripts/make_reference_tables.py`; do not edit by hand. Package version 0.2.0.
+Generated from the code by `scripts/make_reference_tables.py`; do not edit by hand. Package version 0.3.0.
 
-**Every numerical value below is an illustrative benchmark parameter (status `illustrative`) or a value kept from the earlier code for reproduction (status `legacy_unvalidated`). None is measured mine data; none has been validated against an experiment.**
+**Every numerical value below is an illustrative benchmark parameter. None is measured mine data; none has been validated against an experiment.**
 
 ## Model profile `minepump_v2_illustrative`, version 2.0
 
-Status: `illustrative_not_validated`. Equations version 2026-11-10. Methane law `exact_mass_balance`, pump law `speed_and_head_curve`, inflow law `physical_time`, timing `commit_then_sense`, random-stream naming `riskcps-v2`, expiry policies available: hold_last, fail_safe_on_timeout.
-
-specification v1.0: gas balance of one well-mixed volume, ventilation component, release episodes as methane inflow, rotor-speed pump with a head curve, message ages and timeouts.
+Status: `illustrative_not_validated`. Equations version 2026-11-10. Model: gas balance of one well-mixed volume integrated exactly, ventilation component, release episodes as methane inflow, rotor-speed pump with a head curve, message ages and timeouts, physical state committed at the end of the step that starts when it is computed. The equations are in [PHYSICAL_MODEL.md](PHYSICAL_MODEL.md).
 
 | parameter | value | unit | variant | status | meaning |
 |---|---|---|---|---|---|
-| `station.volume_m3` | 300 | m3 | - | illustrative | ventilated volume of the pump station (S02) |
-| `methane.background_m3_s` | 0.0045 | m3/s | - | illustrative | steady methane emission into the station (S02) |
-| `methane.initial_mean_pct` | 0.5 | % | - | illustrative | mean of the initial methane concentration (S02) |
-| `methane.initial_std_pct` | 0.1 | % | - | illustrative | spread of the initial methane concentration (S02) |
-| `methane.release_duration_s` | 120 | s | - | illustrative | duration of a stochastic release episode, rectangular (S03) |
-| `methane.release_volume_scale_m3` | 1.5 | m3 | - | illustrative | scale of the exponential law of a release's methane volume (S03) |
-| `methane.release_volume_cap_m3` | 4.5 | m3 | - | illustrative | cap of a release's methane volume: min(Exp(scale), cap); a design proposal, not a geological maximum (S03) |
+| `station.volume_m3` | 300 | m3 | - | illustrative | ventilated volume of the pump station |
+| `methane.background_m3_s` | 0.0045 | m3/s | - | illustrative | steady methane emission into the station |
+| `methane.initial_mean_pct` | 0.5 | % | - | illustrative | mean of the initial methane concentration |
+| `methane.initial_std_pct` | 0.1 | % | - | illustrative | spread of the initial methane concentration |
+| `methane.release_duration_s` | 120 | s | - | illustrative | duration of a stochastic release episode, rectangular |
+| `methane.release_volume_scale_m3` | 1.5 | m3 | - | illustrative | scale of the exponential law of a release's methane volume |
+| `methane.release_volume_cap_m3` | 4.5 | m3 | - | illustrative | cap of a release's methane volume: min(Exp(scale), cap); a design proposal, not a geological maximum |
 | `sump.area_m2` | 10 | m2 | - | illustrative | cross-section of the sump |
 | `sump.initial_level_mean_m` | 1.5 | m | - | illustrative | mean of the initial water level |
 | `sump.initial_level_std_m` | 0.3 | m | - | illustrative | spread of the initial water level |
-| `sump.inflow_correlation_time_s` | 99.4992 | s | - | illustrative | correlation time of the slow inflow variation; -1/ln(0.99) s keeps the earlier behaviour at a 1 s step (S08) |
+| `sump.inflow_correlation_time_s` | 99.4992 | s | - | illustrative | correlation time of the slow inflow variation, -1/ln(0.99) s |
 | `sump.surge_rate_per_s` | 0.000185185 | 1/s | - | illustrative | rate of sudden water influx events (Poisson in physical time) |
 | `sump.surge_volume_mean_m3` | 3 | m3 | - | illustrative | mean volume of a surge (exponential) |
 | `sump.flood_level_m` | 3 | m | - | illustrative | level above which time is reported as overflow (an observation, no physical diversion) |
-| `ventilation.passive_flow_m3_s` | 0 | m3/s | - | illustrative | air flow that remains when the ventilation is not available (S04) |
-| `ventilation.response_time_s` | 0 | s | - | illustrative | first-order response time of the air flow; 0 = immediate (S04) |
-| `pump.shutoff_head_m` | 12 | m | - | illustrative | head at full speed and zero flow, H0 (S05) |
-| `pump.static_head_m` | 4 | m | - | illustrative | static head the pump works against, Hs (S05) |
+| `ventilation.passive_flow_m3_s` | 0 | m3/s | - | illustrative | air flow that remains when the ventilation is not available |
+| `ventilation.response_time_s` | 0 | s | - | illustrative | first-order response time of the air flow; 0 = immediate |
+| `pump.shutoff_head_m` | 12 | m | - | illustrative | head at full speed and zero flow, H0 |
+| `pump.static_head_m` | 4 | m | - | illustrative | static head the pump works against, Hs |
 | `controller.period_s` | 5 | s | - | illustrative | period of the supervisory controller's decisions |
 | `controller.stuck_after_s` | 3600 | s | - | illustrative | time in one state after which the controller's `stuck` status flag is raised (a status only) |
-| `interlock.response_delay_s` | 0 | s | - | illustrative | delay between the interlock's decision and its gate (S07) |
+| `interlock.response_delay_s` | 0 | s | - | illustrative | delay between the interlock's decision and its gate |
 | `water_sensor.period_s` | 10 | s | water_sensor=basic | illustrative | sampling period of the water-level sensor |
 | `water_sensor.noise_std_m` | 0.05 | m | water_sensor=basic | illustrative | standard deviation of the water-level sensor's white noise |
 | `water_sensor.period_s` | 5 | s | water_sensor=precise | illustrative | sampling period of the water-level sensor |
@@ -41,72 +39,21 @@ specification v1.0: gas balance of one well-mixed volume, ventilation component,
 | `methane_sensor.noise_std_pct` | 0.05 | % | methane_sensor=basic | illustrative | standard deviation of the methane sensor's white noise |
 | `methane_sensor.period_s` | 5 | s | methane_sensor=precise | illustrative | sampling period of the controller's methane sensor |
 | `methane_sensor.noise_std_pct` | 0.01 | % | methane_sensor=precise | illustrative | standard deviation of the methane sensor's white noise |
-| `interlock_sensor.period_s` | 10 | s | interlock_sensor=basic | illustrative | sampling period of the interlock's own methane sensor (S07) |
-| `interlock_sensor.noise_std_pct` | 0.05 | % | interlock_sensor=basic | illustrative | standard deviation of the interlock sensor's white noise (S07) |
-| `interlock_sensor.period_s` | 5 | s | interlock_sensor=precise | illustrative | sampling period of the interlock's own methane sensor (S07) |
-| `interlock_sensor.noise_std_pct` | 0.01 | % | interlock_sensor=precise | illustrative | standard deviation of the interlock sensor's white noise (S07) |
+| `interlock_sensor.period_s` | 10 | s | interlock_sensor=basic | illustrative | sampling period of the interlock's own methane sensor |
+| `interlock_sensor.noise_std_pct` | 0.05 | % | interlock_sensor=basic | illustrative | standard deviation of the interlock sensor's white noise |
+| `interlock_sensor.period_s` | 5 | s | interlock_sensor=precise | illustrative | sampling period of the interlock's own methane sensor |
+| `interlock_sensor.noise_std_pct` | 0.01 | % | interlock_sensor=precise | illustrative | standard deviation of the interlock sensor's white noise |
 | `link.latency_s` | 2 | s | link=slow | illustrative | delay of every communication link |
 | `link.latency_s` | 0.5 | s | link=fast | illustrative | delay of every communication link |
 | `pump.rated_flow_m3_s` | 0.02 | m3/s | pump=standard | illustrative | discharge at full speed against the static head |
-| `pump.rated_power_kw` | 5 | kW | pump=standard | illustrative | electrical input while the motor is energized (S05) |
-| `pump.tau_up_s` | 5 | s | pump=standard | illustrative | time constant of the rotor speed while energized (S05) |
-| `pump.tau_down_s` | 5 | s | pump=standard | illustrative | time constant of the rotor speed while not energized (S05) |
+| `pump.rated_power_kw` | 5 | kW | pump=standard | illustrative | electrical input while the motor is energized |
+| `pump.tau_up_s` | 5 | s | pump=standard | illustrative | time constant of the rotor speed while energized |
+| `pump.tau_down_s` | 5 | s | pump=standard | illustrative | time constant of the rotor speed while not energized |
 | `pump.rated_flow_m3_s` | 0.03 | m3/s | pump=large | illustrative | discharge at full speed against the static head |
-| `pump.rated_power_kw` | 8 | kW | pump=large | illustrative | electrical input while the motor is energized (S05) |
-| `pump.tau_up_s` | 8 | s | pump=large | illustrative | time constant of the rotor speed while energized (S05) |
-| `pump.tau_down_s` | 8 | s | pump=large | illustrative | time constant of the rotor speed while not energized (S05) |
-| `ventilation.nominal_flow_m3_s` | 0.9 | m3/s | ventilation=baseline | illustrative | fresh-air flow requested from and rated for the ventilation (S02, S04) |
-
-## Model profile `legacy_2026`, version 1.0
-
-Status: `legacy_unvalidated`. Equations version 2026-10-16. Methane law `legacy_euler`, pump law `legacy_full_flow_delay`, inflow law `legacy_per_step`, timing `legacy_one_step_lag`, random-stream naming `legacy-2026`, expiry policies available: hold_last.
-
-physics of the code before the consolidation (commit 3089a32); for reproduction only.
-
-| parameter | value | unit | variant | status | meaning |
-|---|---|---|---|---|---|
-| `station.volume_m3` | 300 | m3 | - | illustrative | ventilated volume of the pump station (S02) |
-| `methane.baseline_release_pct_per_s` | 0.0015 | %/s | - | legacy_unvalidated | legacy: rise of concentration per second |
-| `methane.ventilation_per_s` | 0.003 | 1/s | - | legacy_unvalidated | legacy: fraction of methane removed per second at nominal air flow |
-| `methane.burst_size_mean_pct` | 0.5 | % | - | legacy_unvalidated | legacy: mean concentration added by a burst (unbounded exponential) |
-| `methane.burst_duration_s` | 120 | s | - | legacy_unvalidated | legacy: time over which a burst is added |
-| `methane.initial_mean_pct` | 0.5 | % | - | illustrative | mean of the initial methane concentration (S02) |
-| `methane.initial_std_pct` | 0.1 | % | - | illustrative | spread of the initial methane concentration (S02) |
-| `sump.area_m2` | 10 | m2 | - | illustrative | cross-section of the sump |
-| `sump.initial_level_mean_m` | 1.5 | m | - | illustrative | mean of the initial water level |
-| `sump.initial_level_std_m` | 0.3 | m | - | illustrative | spread of the initial water level |
-| `sump.inflow_correlation_per_step` | 0.99 | 1 | - | legacy_unvalidated | legacy: persistence of the inflow per physics step (step-dependent) |
-| `sump.surge_rate_per_s` | 0.000185185 | 1/s | - | illustrative | rate of sudden water influx events (Poisson in physical time) |
-| `sump.surge_volume_mean_m3` | 3 | m3 | - | illustrative | mean volume of a surge (exponential) |
-| `sump.flood_level_m` | 3 | m | - | illustrative | level above which time is reported as overflow (an observation, no physical diversion) |
-| `ventilation.passive_flow_m3_s` | 0 | m3/s | - | illustrative | air flow that remains when the ventilation is not available (S04) |
-| `ventilation.response_time_s` | 0 | s | - | illustrative | first-order response time of the air flow; 0 = immediate (S04) |
-| `controller.period_s` | 5 | s | - | illustrative | period of the supervisory controller's decisions |
-| `controller.stuck_after_s` | 3600 | s | - | illustrative | time in one state after which the controller's `stuck` status flag is raised (a status only) |
-| `interlock.response_delay_s` | 0 | s | - | illustrative | delay between the interlock's decision and its gate (S07) |
-| `water_sensor.period_s` | 10 | s | water_sensor=basic | illustrative | sampling period of the water-level sensor |
-| `water_sensor.noise_std_m` | 0.05 | m | water_sensor=basic | illustrative | standard deviation of the water-level sensor's white noise |
-| `water_sensor.period_s` | 5 | s | water_sensor=precise | illustrative | sampling period of the water-level sensor |
-| `water_sensor.noise_std_m` | 0.01 | m | water_sensor=precise | illustrative | standard deviation of the water-level sensor's white noise |
-| `methane_sensor.period_s` | 10 | s | methane_sensor=basic | illustrative | sampling period of the controller's methane sensor |
-| `methane_sensor.noise_std_pct` | 0.05 | % | methane_sensor=basic | illustrative | standard deviation of the methane sensor's white noise |
-| `methane_sensor.period_s` | 5 | s | methane_sensor=precise | illustrative | sampling period of the controller's methane sensor |
-| `methane_sensor.noise_std_pct` | 0.01 | % | methane_sensor=precise | illustrative | standard deviation of the methane sensor's white noise |
-| `interlock_sensor.period_s` | 10 | s | interlock_sensor=basic | illustrative | sampling period of the interlock's own methane sensor (S07) |
-| `interlock_sensor.noise_std_pct` | 0.05 | % | interlock_sensor=basic | illustrative | standard deviation of the interlock sensor's white noise (S07) |
-| `interlock_sensor.period_s` | 5 | s | interlock_sensor=precise | illustrative | sampling period of the interlock's own methane sensor (S07) |
-| `interlock_sensor.noise_std_pct` | 0.01 | % | interlock_sensor=precise | illustrative | standard deviation of the interlock sensor's white noise (S07) |
-| `link.latency_s` | 2 | s | link=slow | illustrative | delay of every communication link |
-| `link.latency_s` | 0.5 | s | link=fast | illustrative | delay of every communication link |
-| `pump.rated_flow_m3_s` | 0.02 | m3/s | pump=standard | illustrative | discharge at full speed against the static head |
-| `pump.rated_power_kw` | 5 | kW | pump=standard | illustrative | electrical input while the motor is energized (S05) |
-| `pump.spin_up_time_s` | 5 | s | pump=standard | legacy_unvalidated | legacy: delay from energization to full flow |
-| `pump.spin_down_time_s` | 15 | s | pump=standard | legacy_unvalidated | legacy: time of full flow after de-energization |
-| `pump.rated_flow_m3_s` | 0.03 | m3/s | pump=large | illustrative | discharge at full speed against the static head |
-| `pump.rated_power_kw` | 8 | kW | pump=large | illustrative | electrical input while the motor is energized (S05) |
-| `pump.spin_up_time_s` | 8 | s | pump=large | legacy_unvalidated | legacy: delay from energization to full flow |
-| `pump.spin_down_time_s` | 25 | s | pump=large | legacy_unvalidated | legacy: time of full flow after de-energization |
-| `ventilation.nominal_flow_m3_s` | 0.9 | m3/s | ventilation=baseline | illustrative | fresh-air flow requested from and rated for the ventilation (S02, S04) |
+| `pump.rated_power_kw` | 8 | kW | pump=large | illustrative | electrical input while the motor is energized |
+| `pump.tau_up_s` | 8 | s | pump=large | illustrative | time constant of the rotor speed while energized |
+| `pump.tau_down_s` | 8 | s | pump=large | illustrative | time constant of the rotor speed while not energized |
+| `ventilation.nominal_flow_m3_s` | 0.9 | m3/s | ventilation=baseline | illustrative | fresh-air flow requested from and rated for the ventilation |
 
 ## Operating scenarios
 
@@ -125,24 +72,24 @@ physics of the code before the consolidation (commit 3089a32); for reproduction 
 | `methane_interlock` | categorical, structural | none, local | none | - | - | optional independent protection: own methane sensor and a gate on the motor supply |
 | `water_sensor` | categorical | basic, precise | basic | - | - | water-level sensor variant (sampling period, noise) |
 | `methane_sensor` | categorical | basic, precise | basic | - | - | the controller's methane sensor variant |
-| `interlock_sensor` | categorical | basic, precise | basic | - | {'methane_interlock': 'local'} | the interlock's own methane sensor variant, chosen independently (S07) |
+| `interlock_sensor` | categorical | basic, precise | basic | - | {'methane_interlock': 'local'} | the interlock's own methane sensor variant, chosen independently |
 | `link` | categorical | fast, slow | fast | - | - | latency of every communication link |
 | `pump` | categorical | standard, large | standard | - | - | pump variant (rated flow, rated power, rotor time constants) |
 | `ventilation` | categorical | baseline | baseline | - | - | ventilation variant (rated fresh-air flow); other flows through overrides |
-| `methane_stale_policy` | categorical | fail_safe_on_timeout, hold_last | fail_safe_on_timeout | - | - | what the controller does when its methane reading is older than the timeout (S06) |
-| `water_stale_policy` | categorical | hold_last, fail_safe_on_timeout | hold_last | - | - | what the controller does when its water reading is older than the timeout (S06) |
-| `command_stale_policy` | categorical | fail_safe_on_timeout, hold_last | fail_safe_on_timeout | - | - | what the pump does when its last command is older than the timeout (S06) |
-| `interlock_stale_policy` | categorical | fail_safe_on_timeout, hold_last | fail_safe_on_timeout | - | {'methane_interlock': 'local'} | what the interlock does when its own reading is older than the timeout (S07) |
+| `methane_stale_policy` | categorical | fail_safe_on_timeout, hold_last | fail_safe_on_timeout | - | - | what the controller does when its methane reading is older than the timeout |
+| `water_stale_policy` | categorical | hold_last, fail_safe_on_timeout | hold_last | - | - | what the controller does when its water reading is older than the timeout |
+| `command_stale_policy` | categorical | fail_safe_on_timeout, hold_last | fail_safe_on_timeout | - | - | what the pump does when its last command is older than the timeout |
+| `interlock_stale_policy` | categorical | fail_safe_on_timeout, hold_last | fail_safe_on_timeout | - | {'methane_interlock': 'local'} | what the interlock does when its own reading is older than the timeout |
 | `water_high_m` | numerical | 1.5 .. 2.6 | 2 | m | - | controller starts pumping at or above |
 | `water_low_m` | numerical | 0.5 .. 1.4 | 1 | m | - | controller stops pumping at or below |
 | `methane_inhibit_pct` | numerical | 0.6 .. 0.95 | 0.8 | % | - | controller inhibits the pump at or above |
 | `methane_release_pct` | numerical | 0.3 .. 0.75 | 0.6 | % | - | controller allows the pump again at or below |
-| `interlock_inhibit_pct` | numerical | 0.7 .. 0.95 | 0.9 | % | {'methane_interlock': 'local'} | interlock cuts the motor supply at or above (S07) |
-| `interlock_hysteresis_pct` | numerical | no range agreed (settable) | 0.2 | % points | {'methane_interlock': 'local'} | interlock releases at or below inhibit minus this (S07) |
-| `methane_timeout_s` | numerical | no range agreed (settable) | 25 | s | - | age at or beyond which the controller's methane reading is expired (S06, illustrative) |
-| `water_timeout_s` | numerical | no range agreed (settable) | 30 | s | - | age at or beyond which the controller's water reading is expired (S06, illustrative) |
-| `command_timeout_s` | numerical | no range agreed (settable) | 25 | s | - | age at or beyond which the pump's last command is expired (S06, illustrative) |
-| `interlock_timeout_s` | numerical | no range agreed (settable) | 25 | s | {'methane_interlock': 'local'} | age at or beyond which the interlock's own reading is expired (the methane-input timeout of S06 applied to the interlock) |
+| `interlock_inhibit_pct` | numerical | 0.7 .. 0.95 | 0.9 | % | {'methane_interlock': 'local'} | interlock cuts the motor supply at or above |
+| `interlock_hysteresis_pct` | numerical | no range agreed (settable) | 0.2 | % points | {'methane_interlock': 'local'} | interlock releases at or below inhibit minus this |
+| `methane_timeout_s` | numerical | no range agreed (settable) | 25 | s | - | age at or beyond which the controller's methane reading is expired (illustrative) |
+| `water_timeout_s` | numerical | no range agreed (settable) | 30 | s | - | age at or beyond which the controller's water reading is expired (illustrative) |
+| `command_timeout_s` | numerical | no range agreed (settable) | 25 | s | - | age at or beyond which the pump's last command is expired (illustrative) |
+| `interlock_timeout_s` | numerical | no range agreed (settable) | 25 | s | {'methane_interlock': 'local'} | age at or beyond which the interlock's own reading is expired (illustrative) |
 
 Constraints: `water_low_m < water_high_m`; `methane_release_pct < methane_inhibit_pct`; `0 <= interlock_hysteresis_pct <= interlock_inhibit_pct`.
 
@@ -152,35 +99,35 @@ Component parameters that can be overridden through `Architecture(overrides={...
 
 Fault families by kind of value: **float**: Bias, Drift, Noise, Gain, StuckAt, Freeze, Delay, PacketLoss; **boolean**: StuckAt, Freeze, Delay, PacketLoss; **message**: PacketLoss, Delay, Freeze. Where the value cannot be absent, `PacketLoss` needs a `substitute` and `Delay` needs `gap="hold"`. `BitFlip` is not supported anywhere (no point carries an integer-encoded value).
 
-| point | from | to | kind | unit | may be absent | exists when | earlier name | what passes |
-|---|---|---|---|---|---|---|---|---|
-| `ventilation.request_m3_s` | ventilation | ventilation | float | m3/s | no | always | - | air flow asked from the ventilation |
-| `ventilation.available` | ventilation | ventilation | boolean | - | no | always | - | whether the ventilation can run (power, mechanical availability) |
-| `ventilation.actual_m3_s` | ventilation | methane_zone | float | m3/s | no | always | - | fresh-air flow delivered to the station |
-| `pump.command_received` | command_link | pump_motor | boolean | - | yes | always | - | the command word as it arrives at the pump |
-| `pump.power_available` | pump_motor | pump_motor | boolean | - | no | always | - | whether electrical supply is available to the motor |
-| `pump.capacity_m3_s` | pump_hydraulics | sump | float | m3/s | no | always | `pump.capacity` | the pump's rated discharge (loss of effectiveness, seizure) |
-| `controller.water_input_m` | water_link | supervisory_controller | float | m | yes | always | - | the water reading as it reaches the controller |
-| `controller.methane_input_pct` | methane_link | supervisory_controller | float | % | yes | always | - | the methane reading as it reaches the controller |
-| `controller.command` | supervisory_controller | command_link | boolean | - | yes | always | - | the command word as the controller issues it (True = ON) |
-| `command_link.payload` | command_link | pump_motor | boolean | - | no | always | - | the command value inside messages on command_link |
-| `command_link.message` | command_link | pump_motor | message | - | yes | always | `link.controller->pump` | delivery of messages on command_link (loss, delay, repetition) |
-| `water_link.payload_m` | water_link | supervisory_controller | float | m | no | topology = independent | - | the water_level value inside messages on water_link |
-| `water_link.message` | water_link | supervisory_controller | message | - | yes | topology = independent | `link.water_sensor->controller` | delivery of messages on water_link (loss, delay, repetition) |
-| `methane_link.payload_pct` | methane_link | supervisory_controller | float | % | no | topology = independent | - | the methane value inside messages on methane_link |
-| `methane_link.message` | methane_link | supervisory_controller | message | - | yes | topology = independent | `link.methane_sensor->controller` | delivery of messages on methane_link (loss, delay, repetition) |
-| `water_sensor.input_m` | sump | water_sensor | float | m | no | always | - | the true value entering water_sensor (plant-to-sensor boundary) |
-| `water_sensor.reading_m` | water_sensor | water_link | float | m | yes | always | `water_sensor.reading` | the reading leaving water_sensor |
-| `methane_sensor.input_pct` | methane_zone | methane_sensor | float | % | no | always | - | the true value entering methane_sensor (plant-to-sensor boundary) |
-| `methane_sensor.reading_pct` | methane_sensor | methane_link | float | % | yes | always | `methane_sensor.reading` | the reading leaving methane_sensor |
-| `interlock.sensor_input_pct` | methane_interlock_sensor | methane_interlock_gate | float | % | yes | interlock = local | - | the interlock sensor's reading as it reaches the interlock |
-| `interlock.enable` | methane_interlock_gate | methane_interlock_gate | boolean | - | no | interlock = local | - | the interlock's decision before the gate (True = power permitted) |
-| `interlock.gate` | methane_interlock_gate | pump_motor | boolean | - | no | interlock = local | - | the state of the gate in the motor's supply (True = lets power through) |
-| `interlock_sensor.input_pct` | methane_zone | methane_interlock_sensor | float | % | no | interlock = local | - | the true value entering interlock_sensor (plant-to-sensor boundary) |
-| `interlock_sensor.reading_pct` | methane_interlock_sensor | methane_interlock_gate | float | % | yes | interlock = local | `interlock_sensor.reading` | the reading leaving interlock_sensor |
-| `sensor_link.water_payload_m` | sensor_link | supervisory_controller | float | m | no | topology = shared | - | the water_level value inside messages on sensor_link |
-| `sensor_link.methane_payload_pct` | sensor_link | supervisory_controller | float | % | no | topology = shared | - | the methane value inside messages on sensor_link |
-| `sensor_link.message` | sensor_link | supervisory_controller | message | - | yes | topology = shared | `link.sensors->controller` | delivery of messages on sensor_link (loss, delay, repetition) |
+| point | from | to | kind | unit | may be absent | exists when | what passes |
+|---|---|---|---|---|---|---|---|
+| `ventilation.request_m3_s` | ventilation | ventilation | float | m3/s | no | always | air flow asked from the ventilation |
+| `ventilation.available` | ventilation | ventilation | boolean | - | no | always | whether the ventilation can run (power, mechanical availability) |
+| `ventilation.actual_m3_s` | ventilation | methane_zone | float | m3/s | no | always | fresh-air flow delivered to the station |
+| `pump.command_received` | command_link | pump_motor | boolean | - | yes | always | the command word as it arrives at the pump |
+| `pump.power_available` | pump_motor | pump_motor | boolean | - | no | always | whether electrical supply is available to the motor |
+| `pump.capacity_m3_s` | pump_hydraulics | sump | float | m3/s | no | always | the pump's rated discharge (loss of effectiveness, seizure) |
+| `controller.water_input_m` | water_link | supervisory_controller | float | m | yes | always | the water reading as it reaches the controller |
+| `controller.methane_input_pct` | methane_link | supervisory_controller | float | % | yes | always | the methane reading as it reaches the controller |
+| `controller.command` | supervisory_controller | command_link | boolean | - | yes | always | the command word as the controller issues it (True = ON) |
+| `command_link.payload` | command_link | pump_motor | boolean | - | no | always | the command value inside messages on command_link |
+| `command_link.message` | command_link | pump_motor | message | - | yes | always | delivery of messages on command_link (loss, delay, repetition) |
+| `water_link.payload_m` | water_link | supervisory_controller | float | m | no | topology = independent | the water_level value inside messages on water_link |
+| `water_link.message` | water_link | supervisory_controller | message | - | yes | topology = independent | delivery of messages on water_link (loss, delay, repetition) |
+| `methane_link.payload_pct` | methane_link | supervisory_controller | float | % | no | topology = independent | the methane value inside messages on methane_link |
+| `methane_link.message` | methane_link | supervisory_controller | message | - | yes | topology = independent | delivery of messages on methane_link (loss, delay, repetition) |
+| `water_sensor.input_m` | sump | water_sensor | float | m | no | always | the true value entering water_sensor (plant-to-sensor boundary) |
+| `water_sensor.reading_m` | water_sensor | water_link | float | m | yes | always | the reading leaving water_sensor |
+| `methane_sensor.input_pct` | methane_zone | methane_sensor | float | % | no | always | the true value entering methane_sensor (plant-to-sensor boundary) |
+| `methane_sensor.reading_pct` | methane_sensor | methane_link | float | % | yes | always | the reading leaving methane_sensor |
+| `interlock.sensor_input_pct` | methane_interlock_sensor | methane_interlock_gate | float | % | yes | interlock = local | the interlock sensor's reading as it reaches the interlock |
+| `interlock.enable` | methane_interlock_gate | methane_interlock_gate | boolean | - | no | interlock = local | the interlock's decision before the gate (True = power permitted) |
+| `interlock.gate` | methane_interlock_gate | pump_motor | boolean | - | no | interlock = local | the state of the gate in the motor's supply (True = lets power through) |
+| `interlock_sensor.input_pct` | methane_zone | methane_interlock_sensor | float | % | no | interlock = local | the true value entering interlock_sensor (plant-to-sensor boundary) |
+| `interlock_sensor.reading_pct` | methane_interlock_sensor | methane_interlock_gate | float | % | yes | interlock = local | the reading leaving interlock_sensor |
+| `sensor_link.water_payload_m` | sensor_link | supervisory_controller | float | m | no | topology = shared | the water_level value inside messages on sensor_link |
+| `sensor_link.methane_payload_pct` | sensor_link | supervisory_controller | float | % | no | topology = shared | the methane value inside messages on sensor_link |
+| `sensor_link.message` | sensor_link | supervisory_controller | message | - | yes | topology = shared | delivery of messages on sensor_link (loss, delay, repetition) |
 
 ## Signals (`riskcps.signal_registry()`)
 
@@ -202,8 +149,8 @@ Sampling: `step_end` = state at the sample's time; `step_interval` = value that 
 | `pump.command_age_s` | s | float | pump_motor | step_interval | control | age of the command last delivered, from its creation; NaN before the first command |
 | `pump.energized` | - | bool | pump_motor | step_interval | electrical | motor actually supplied with power during the step |
 | `pump.power_kw` | kW | float | pump_motor | step_interval | electrical | electrical input during the step |
-| `pump.speed_fraction` | 1 | float | pump_motor | step_end | physical | rotor speed as a fraction of full speed (legacy profile: 1 while delivering, else 0) |
-| `pump.hydraulic_active` | - | bool | pump_hydraulics | step_interval | physical | pump able to deliver flow during the step (speed above cut-off; legacy: operating) |
+| `pump.speed_fraction` | 1 | float | pump_motor | step_end | physical | rotor speed as a fraction of full speed |
+| `pump.hydraulic_active` | - | bool | pump_hydraulics | step_interval | physical | pump able to deliver flow during the step (speed above the cut-off) |
 | `pump.discharge_m3_s` | m3/s | float | pump_hydraulics | step_interval | physical | water actually removed from the sump during the step, divided by the step |
 | `controller.water_input_m` | m | float | supervisory_controller | event | measured | water reading as delivered to the controller |
 | `controller.methane_input_pct` | % | float | supervisory_controller | event | measured | methane reading as delivered to the controller |
@@ -224,7 +171,7 @@ Sampling: `step_end` = state at the sample's time; `step_interval` = value that 
 
 ## Metrics (`Result.metrics`)
 
-Descriptive physical quantities. None is a reward, a requirement outcome or a verdict.
+Descriptive physical quantities and counts. Nothing here is an evaluation.
 
 | metric | unit | meaning |
 |---|---|---|
@@ -241,7 +188,7 @@ Descriptive physical quantities. None is a reward, a requirement outcome or a ve
 | `peak_methane_pct` | % | highest true methane concentration (initial value included) |
 | `final_methane_pct` | % | true methane concentration at the end |
 | `methane_time_above_1pct_s` | s | time with the true concentration at or above 1.0 % (step-end samples); one such metric per level in Conditions.methane_thresholds_pct |
-| `motor_energized_above_1pct_s` | s | time the motor was energized during a step that ended at or above 1.0 % (a descriptive quantity, not a verdict); one per level |
+| `motor_energized_above_1pct_s` | s | time the motor was energized during a step that ended at or above 1.0 %; one such metric per level |
 | `methane_time_above_1p5pct_s` | s | as the 1 % metric, for the level 1.5 % (requested in this example) |
 | `motor_energized_above_1p5pct_s` | s | as the 1 % metric, for the level 1.5 % (requested in this example) |
 | `methane_emitted_m3` | m3 | methane that entered the station |

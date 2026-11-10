@@ -51,7 +51,6 @@ class Recorder:
         self._sparse: Dict[str, Tuple[list, list]] = {}
         self._events: List[tuple] = []
         self._reach: Dict[str, Dict[str, float]] = {}
-        self._tags: Dict[str, list] = {}
 
     # -------------------------------------------------------------- declaration
     def _keep(self, name: str) -> bool:
@@ -79,14 +78,6 @@ class Recorder:
             _t(t)
             _v(value)
         return put
-
-    def tag_column(self, component: str) -> Optional[Callable[[FrozenSet[str]], None]]:
-        """Per-step fault tags of a component's physical records (kept with ``record='all'`` only)."""
-        if not self.detail:
-            return None
-        column: list = []
-        self._tags[component] = column
-        return column.append
 
     def check_requested(self) -> None:
         if self._wanted is None:

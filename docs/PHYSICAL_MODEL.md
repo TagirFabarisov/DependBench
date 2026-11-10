@@ -1,9 +1,9 @@
 # Physical model
 
-Default profile `minepump_v2_illustrative`, version 2.0 (specification v1.0, decisions S02–S08). All values are in
-[REFERENCE_TABLES.md](REFERENCE_TABLES.md). **The form of the equations is established practice (see
-`docs/audits/PHYSICAL_MODEL_REFERENCES_2026-11-10.md`); the parameter values are illustrative and nothing has been
-validated against measurements.**
+Model profile `minepump_v2_illustrative`, version 2.0: the one physical model of RiskCPS. All values are in
+[REFERENCE_TABLES.md](REFERENCE_TABLES.md). **The equations are simple mass balances and first-order responses,
+verified against their closed forms; the parameter values are illustrative and nothing has been validated against
+measurements.**
 
 Units: seconds, metres, cubic metres, m³/s, kW, kWh. Methane concentration is a volume fraction inside the model and a
 percentage by volume (`*_pct`) at every public boundary.
@@ -127,11 +127,8 @@ explicit setting). Under fail-safe (default) it also inhibits while it has no re
 gate, on the enable signal or on the interlock's sensor can defeat the protection, and the motor's recorded electrical
 state then shows it. It is not a certified safety function.
 
-## 6. Legacy profile
+## 6. What changes the model version
 
-`legacy_2026` reproduces the code of commit `3089a32`: explicit-Euler methane in percent with unbounded exponential
-concentration bursts whose remaining amount is re-spread when another burst arrives; full pump flow from 5 / 8 s after
-energization until 15 / 25 s after de-energization; hold-last everywhere; inflow persistence per step; physical state
-committed one step late (a sensor reads the state of one step earlier). It is marked `legacy_unvalidated`, is never the
-default, and exists so that earlier results can be reproduced; `tests/test_legacy_profile.py` checks 60 stored
-executions exactly.
+Any change of an equation, a stochastic law or a parameter value above is a new version of the profile
+(`riskcps.get_profile(...).version`), recorded in every result's provenance. Results of different model versions
+are not comparable as if they came from the same model.

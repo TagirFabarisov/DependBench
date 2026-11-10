@@ -1,8 +1,8 @@
-"""Physical model of the default (illustrative) profile. Acceptance: PHY-01 .. PHY-09.
+"""The physical model (profile minepump_v2_illustrative). PHY-01 .. PHY-09.
 
 Reference values are computed here independently of the production code (closed forms written out again,
-a fourth-order Runge-Kutta integration, sums over recorded signals). Tolerance for balances, as agreed in
-specification 09 §9.3: |residual| <= 1e-9 * max(1, volume processed)."""
+a fourth-order Runge-Kutta integration, sums over recorded signals). Tolerance for balances:
+|residual| <= 1e-9 * max(1, volume processed)."""
 import math
 
 import numpy as np
@@ -96,7 +96,7 @@ def test_PHY02_no_air_and_no_methane_flow_leaves_the_concentration_unchanged():
 
 @pytest.mark.parametrize("dt", [0.5, 1.0, 2.0])
 def test_PHY02_closed_form_at_600_s_for_every_step_size(dt):
-    expected_pct = 100.0 * (q / (Q + q)) * (1.0 - math.exp(-((Q + q) / V) * 600.0))        # specification 12 §12.4
+    expected_pct = 100.0 * (q / (Q + q)) * (1.0 - math.exp(-((Q + q) / V) * 600.0))        # the closed form
     cond = rc.Conditions(horizon_s=600.0, physics_dt_s=dt, stochastic_releases=False, initial_methane_pct=0.0)
     r = rc.simulate(conditions=cond, seed=1, record=["methane.concentration_pct"])
     t, c = r.signal("methane.concentration_pct")
@@ -197,11 +197,6 @@ def test_PHY06_inflow_correlation_and_surge_rate_are_the_same_in_physical_time_f
         n = len(exo.surges)
         assert abs(n - rate * horizon) < 4 * math.sqrt(rate * horizon), f"dt={dt}: {n} surges"
         assert abs(exo.surge_m3.sum() - sum(v for _, v in exo.surges)) < 1e-9
-    legacy = {dt: autocorrelation(rc.generate_exogenous(rc.Conditions(profile="legacy_2026", horizon_s=horizon, physics_dt_s=dt), 3).inflow_m3_s,
-                                  int(round(60.0 / dt))) for dt in (0.5, 2.0)}
-    assert legacy[2.0] - legacy[0.5] > 0.3, "the legacy per-step persistence depends on the step (audit D2), kept in the legacy profile only"
-    with pytest.raises(rc.InvalidConditions, match="exceeds 1"):
-        rc.Conditions(profile="legacy_2026", physics_dt_s=2.0, overrides={"sump.surge_rate_per_s": 0.6})
 
 
 # ------------------------------------------------------------------------------------ ventilation
@@ -293,17 +288,15 @@ def test_PHY08_PHY09_speed_discharge_and_energy_through_start_and_loss_of_supply
     assert r.metrics["pump_electrical_energy_kwh"] >= 0 and r.metrics["pump_discharging_s"] > r.metrics["motor_energized_s"] - 10
 
 
-def test_PHY09_the_legacy_full_flow_plateau_exists_only_in_the_legacy_profile():
+def test_PHY09_there_is_no_period_of_full_flow_after_the_motor_loses_power():
     cut = {"pump.power_available": FaultInjector(StuckAt(False), *at(200, 100), name="no_supply")}
-    new = rc.simulate(rc.Architecture(), rc.Conditions(**STEADY), cut, seed=1, record=PUMP)
-    old = rc.simulate(rc.Architecture.legacy(), rc.Conditions(profile="legacy_2026", **STEADY), cut, seed=1, record=PUMP)
-    en_old, flow_old = old.signal("pump.energized")[1], old.signal("pump.discharge_m3_s")[1]
-    off = int(np.flatnonzero(~en_old[1:] & en_old[:-1])[0]) + 1
-    assert (flow_old[off:off + 15] == 0.02).all() and flow_old[off + 15] == 0.0, "legacy: 15 s at full flow without power"
-    en_new, flow_new = new.signal("pump.energized")[1], new.signal("pump.discharge_m3_s")[1]
-    off = int(np.flatnonzero(~en_new[1:] & en_new[:-1])[0]) + 1
-    assert (flow_new[off:off + 15] < 0.02).all() and (flow_new[off + 4:off + 15] == 0.0).all(), "default: no plateau"
-    assert new.provenance["model_profile"]["id"] == "minepump_v2_illustrative" and old.provenance["model_profile"]["provenance_status"] == "legacy_unvalidated"
+    r = rc.simulate(rc.Architecture(), rc.Conditions(**STEADY), cut, seed=1, record=PUMP)
+    en, flow = r.signal("pump.energized")[1], r.signal("pump.discharge_m3_s")[1]
+    off = int(np.flatnonzero(~en[1:] & en[:-1])[0]) + 1
+    assert abs(flow[off - 1] - 0.02) < 1e-7, "rated flow just before"
+    assert (flow[off:off + 15] < 0.02).all() and (flow[off + 4:off + 15] == 0.0).all(), "declining at once, zero within a few seconds"
+    assert r.provenance["model_profile"] == {"id": "minepump_v2_illustrative", "version": "2.0", "equations_version": "2026-11-10",
+                                             "provenance_status": "illustrative_not_validated"}
 
 
 def test_capacity_fault_scales_the_discharge_and_a_negative_capacity_is_recorded_as_saturated():

@@ -1,13 +1,12 @@
 """A Gymnasium environment for *design selection*: one action chooses an architecture, one step runs its
 prescribed finite experiment. It is an episodic design evaluator, not runtime control of the pump.
 
-    import gymnasium
     from riskcps.adapters.gym import DesignEnv
-    env = DesignEnv(objective=lambda results, info: sum(r.metrics["water_removed_m3"] for r in results) / len(results))
+    env = DesignEnv(objective=my_objective)          # my_objective(results, info) -> float, defined by you
     obs, info = env.reset(seed=0)
     obs, reward, terminated, truncated, info = env.step(env.action_space.sample())
 
-The reward is whatever ``objective`` returns; RiskCPS supplies none. Requires ``pip install riskcps[gym]``.
+The reward is whatever your ``objective`` returns; RiskCPS defines none. Requires ``pip install riskcps[gym]``.
 """
 from __future__ import annotations
 
@@ -19,7 +18,6 @@ from .. import api
 from ..architecture import Architecture, design_space
 from ..conditions import Conditions
 from ..errors import InvalidArchitecture, MissingOptionalDependency
-from ..profiles import DEFAULT_PROFILE
 
 try:
     import gymnasium
@@ -29,12 +27,6 @@ except ImportError as e:        # pragma: no cover - exercised only without the 
 
 OBSERVED_METRICS = ("water_removed_m3", "pump_electrical_energy_kwh", "motor_energized_s", "peak_water_level_m",
                     "time_above_flood_level_s", "peak_methane_pct", "methane_time_above_1pct_s", "motor_energized_above_1pct_s")
-
-
-def water_removed_objective(results, info) -> float:
-    """An **illustrative** objective for runnable examples only: mean water removed per execution, in m3.
-    It is not a dependability objective and not the reward of any earlier study."""
-    return float(np.mean([r.metrics["water_removed_m3"] for r in results]))
 
 
 class DesignEnv(gymnasium.Env):

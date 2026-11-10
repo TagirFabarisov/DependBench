@@ -27,14 +27,14 @@ jobs:
         run: |
           python -m pip install _wheels/fiblock-*.whl
           python -m pip install _wheels/riskcps-*.whl pytest
-          python -c "import sys, riskcps; riskcps.simulate(seed=1); assert not {'gymnasium', 'networkx', 'matplotlib'} & {m.split('.')[0] for m in sys.modules}"
+          python -c "import sys, riskcps; riskcps.simulate(seed=1); assert 'gymnasium' not in {m.split('.')[0] for m in sys.modules}"
       - name: FIBlock's own tests
         run: cd _fiblock && python -m pytest -q
-      - name: Core tests (optional parts are skipped when their packages are absent)
+      - name: Tests (the Gymnasium tests are skipped while Gymnasium is absent)
         run: |
-          mkdir _run && cp -r tests examples verification scripts _run/ && cd _run
+          mkdir _run && cp -r tests examples scripts _run/ && cd _run
           python -m pytest -q -p no:cacheprovider tests
-      - name: With the optional packages
+      - name: With the optional Gymnasium adapter
         run: |
-          python -m pip install "$(ls _wheels/riskcps-*.whl)[gym,study]"
+          python -m pip install "$(ls _wheels/riskcps-*.whl)[gym]"
           cd _run && python -m pytest -q -p no:cacheprovider tests

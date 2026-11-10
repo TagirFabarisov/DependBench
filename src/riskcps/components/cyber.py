@@ -43,7 +43,7 @@ class Sensor:
         self._p_input = sys.point(point(f"{name}.input_{suffix}", source_node, node, f"true {quantity} at the sensor", "float", unit, False,
                                         f"the true value entering {name} (plant-to-sensor boundary)"))
         self._p_reading = sys.point(point(f"{name}.reading_{suffix}", node, receiver_node, f"{quantity} reading", "float", unit, True,
-                                          f"the reading leaving {name}", aliases=(f"{name}.reading",)))
+                                          f"the reading leaving {name}"))
         self._s_reading = rec.sparse(SignalInfo(f"{name}.reading_{suffix}", unit, "float", node, EVENT, "measured",
                                                 f"reading of {name} as sent (after noise and any fault); absent readings are not listed"))
         sys.connect(source_node, node, f"true {quantity}", unit, "float", f"sampled every {period:g} s", (f"{name}.input_{suffix}",))
@@ -87,9 +87,8 @@ class Link:
     message point never does arithmetic on the message."""
 
     def __init__(self, sys, name: str, receiver, receiver_node: str, latency: float,
-                 payloads: Dict[str, Tuple[str, str, Optional[str]]], legacy_name: str, receiver_points: Tuple[str, ...] = ()):
+                 payloads: Dict[str, Tuple[str, str, Optional[str]]], receiver_points: Tuple[str, ...] = ()):
         self.sys, self.name, self.receiver, self.latency = sys, name, receiver, latency
-        self.legacy_name = legacy_name
         self.sent = self.delivered = self.dropped = 0
         self._p_payload = {}
         ids = []
@@ -98,7 +97,7 @@ class Link:
                                                     f"the {kind} value inside messages on {name}"))
             ids.append(pid)
         self._p_message = sys.point(point(f"{name}.message", name, receiver_node, "message delivery", "message", None, True,
-                                          f"delivery of messages on {name} (loss, delay, repetition)", aliases=(legacy_name,)))
+                                          f"delivery of messages on {name} (loss, delay, repetition)"))
         ids.append(f"{name}.message")
         sys.connect(name, receiver_node, "delivered messages", None, "message", f"delivered {latency:g} s after sending",
                     tuple(ids) + tuple(receiver_points))
@@ -134,7 +133,7 @@ class Link:
 # ------------------------------------------------------------------------------------ controller
 class Controller:
     """Supervisory pump control: pump when the water is high, stop when it is low, never while methane is
-    at or above the inhibition level. Five states, as before:
+    at or above the inhibition level. Five states:
 
         Stopped -> Ready -(water high and methane below inhibit)-> Running
         Running -(water low)-> WaterLowStopped -(water high)-> Running

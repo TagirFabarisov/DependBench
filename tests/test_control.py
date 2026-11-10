@@ -1,4 +1,4 @@
-"""Supervisory control, communication loss, and the independent interlock. Acceptance: PHY-10, PHY-11."""
+"""Supervisory control, communication loss, and the independent interlock (PHY-10, PHY-11)."""
 import numpy as np
 import pytest
 from fiblock import ConstantTime, Delay, Deterministic, FaultInjector, Freeze, PacketLoss, StuckAt

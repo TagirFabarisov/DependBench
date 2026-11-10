@@ -71,10 +71,3 @@ The fault injector is advanced on a fixed clock: once per physics step, the firs
 active from the first instant. `FailureProbability(p)` means probability `p` per tick of that clock (so it depends on
 the step); `FailureRate(λ)` is a rate per second and does not. A fault that is active at tick `T` acts on the physics
 step that starts at `T` and on every sample, message and decision from `T` on.
-
-## Names before 10 November 2026
-
-`methane_sensor.reading`, `water_sensor.reading`, `interlock_sensor.reading`, `pump.capacity`,
-`link.water_sensor->controller`, `link.methane_sensor->controller`, `link.sensors->controller`, `link.controller->pump`
-are still accepted (with a `DeprecationWarning`) and mean the points listed as "earlier name" in
-[REFERENCE_TABLES.md](REFERENCE_TABLES.md).

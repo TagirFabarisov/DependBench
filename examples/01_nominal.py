@@ -29,7 +29,7 @@ def main(quick: bool = False):
     print("\nmetrics:")
     for name, value in result.metrics.items():
         print(f"  {name:38s} {value:12.4f} {result.metric_units[name]}" if isinstance(value, float) else f"  {name:38s} {value:12d} {result.metric_units[name]}")
-    print("\nNo requirement was evaluated and no reward was computed: a result states what happened.")
+    print("\nA result states what happened. RiskCPS evaluates nothing: no requirement, no objective, no verdict.")
     return result
 
 

@@ -2,8 +2,8 @@
 
 ## Operating scenarios
 
-`Conditions(scenario=...)` selects the inflow statistics and the methane release rate. The four scenarios are those of
-the earlier study, unchanged in name and meaning; the values are in [REFERENCE_TABLES.md](REFERENCE_TABLES.md).
+`Conditions(scenario=...)` selects the inflow statistics and the methane release rate. The values are in
+[REFERENCE_TABLES.md](REFERENCE_TABLES.md).
 
 | Scenario | In words |
 |---|---|
@@ -16,10 +16,11 @@ Anything else is set explicitly: `Conditions(inflow_mean_m3_s=..., methane_relea
 ventilation_schedule=[...], initial_level_m=..., overrides={...})`. With `stochastic_releases=False` only the events you
 list occur, which makes an execution fully deterministic apart from sensor noise and inflow.
 
-How demanding these conditions are is reported, not tuned. Observed on 400 executions of 7,200 s per scenario with the
-default architecture and the default profile (seeds 0–399; `docs/verification/exposure_2026-11-10.json`): see the
-compliance report, section "Exposure of the default conditions". These frequencies are observations on those seeds with
-illustrative parameters; they are not guarantees and not statements about any real mine.
+How demanding these conditions are is measured, not tuned: `python scripts/exposure.py` runs many fault-free
+executions and reports, with counts and 95 % intervals, how often the true methane concentration reaches a level and
+how long it stays there (results for seeds 0–399 in `records/verification/`). For example, with the nominal scenario
+250 of 400 executions of 7,200 s reach 1.0 % methane at some time, and 359 of 400 with `high_methane`. These are
+observations on those seeds with illustrative parameters; they are not statements about any real mine.
 
 ## Sample fault configurations
 
@@ -69,6 +70,5 @@ INTERLOCK = {                                                                   
 ```
 
 Several injectors can be given at once (merge the dictionaries; injector names must be unique); one can trigger another
-(`trigger=Trigger(by="name", delay=...)`). The nine fault types of the earlier study's catalogue
-(`riskcps.studies.seams2027.FAULT_CATALOGUE`) remain available there as a study-specific helper; the core has no
-catalogue and no restriction to one fault per execution.
+(`trigger=Trigger(by="name", delay=...)`). RiskCPS has no built-in fault catalogue and no restriction on the number of
+faults per execution: these dictionaries are examples to copy.

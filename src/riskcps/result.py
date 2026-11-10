@@ -1,13 +1,13 @@
 """The result of one execution: signals, events, fault evidence, descriptive metrics and provenance.
 
-A result states what happened. It contains no reward, no requirement verdict and no
-qualification; those are computed, if wanted, by optional code that reads a result.
+A result states what happened: it contains no evaluation of any kind. What the signals,
+events and metrics mean for a requirement, an objective or a verdict is defined by whoever
+reads the result.
 """
 from __future__ import annotations
 
 import hashlib
 import json
-import os
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
@@ -17,7 +17,7 @@ import numpy as np
 
 from .errors import IncompatibleResultSchema, SignalNotRecorded, UnknownSignal
 from .faults import FaultResults
-from .recording import EVENT, SignalInfo
+from .recording import SignalInfo
 
 RESULT_SCHEMA = "riskcps-result-1"
 _DTYPES = {"float": np.float64, "bool": np.bool_, "str": np.str_}
@@ -73,7 +73,7 @@ class Result:
     def __init__(self, run_id: str, architecture: Mapping, conditions: Mapping, times: Mapping, registry: Mapping[str, SignalInfo],
                  signals: Mapping[str, Tuple[Optional[np.ndarray], np.ndarray]], events: Sequence[Event], faults: FaultResults,
                  metrics: Mapping[str, Any], metric_units: Mapping[str, str], details: Mapping, provenance: Mapping,
-                 step_tags: Optional[Mapping[str, Sequence]] = None, schema_version: str = RESULT_SCHEMA):
+                 schema_version: str = RESULT_SCHEMA):
         self.run_id = run_id
         self.schema_version = schema_version
         self.architecture = MappingProxyType(dict(architecture))
@@ -91,7 +91,6 @@ class Result:
         self._signals: Dict[str, Tuple[np.ndarray, np.ndarray]] = {}
         for name, (t, v) in signals.items():
             self._signals[name] = (self._grid if t is None else _readonly(t), _readonly(v))
-        self._step_tags = {k: tuple(v) for k, v in (step_tags or {}).items()}
 
     _MAPPINGS = ("architecture", "conditions", "times", "registry", "metrics", "metric_units", "details", "provenance")
 
@@ -200,15 +199,6 @@ class Result:
         for i, name in enumerate(self.faults.names()):
             arrays[f"f{i}"] = self.faults.effect_times(name)
             fault_table[name] = f"f{i}"
-        tag_table = {}
-        for component, column in self._step_tags.items():
-            changes = []
-            last = None
-            for k, tags in enumerate(column):
-                if tags != last:
-                    changes.append([k, sorted(tags)])
-                    last = tags
-            tag_table[component] = changes
         npz = path / "arrays.npz"
         np.savez_compressed(npz, **arrays)
         manifest = {"schema_version": self.schema_version, "run_id": self.run_id, "architecture": dict(self.architecture),
@@ -216,7 +206,7 @@ class Result:
                     "metric_units": dict(self.metric_units), "details": dict(self.details), "provenance": dict(self.provenance),
                     "signal_registry": {k: v.to_dict() for k, v in self.registry.items()}, "signals": table,
                     "events": [e.to_dict() for e in self._events], "faults": self.faults.to_dict(), "fault_effect_times": fault_table,
-                    "step_tags": tag_table, "result_digest": self.digest(),
+                    "result_digest": self.digest(),
                     "integrity": {"arrays_sha256": hashlib.sha256(npz.read_bytes()).hexdigest()}}
         body = json.dumps(manifest, default=_jsonable, indent=1, sort_keys=True)
         manifest["integrity"]["manifest_sha256"] = hashlib.sha256(body.encode()).hexdigest()
@@ -251,19 +241,9 @@ class Result:
         events = [Event(e["time_s"], e["component"], e["kind"], e["before"], e["after"], tuple(e["caused_by"]), e["order"])
                   for e in manifest["events"]]
         faults = FaultResults.from_dict(manifest["faults"], {n: arrays[k] for n, k in manifest["fault_effect_times"].items()})
-        n = int(manifest["times"]["n_steps"])
-        step_tags = {}
-        for component, changes in manifest.get("step_tags", {}).items():
-            column, j, current = [], 0, frozenset()
-            for k in range(n):
-                while j < len(changes) and changes[j][0] <= k:
-                    current = frozenset(changes[j][1])
-                    j += 1
-                column.append(current)
-            step_tags[component] = column
         result = cls(manifest["run_id"], manifest["architecture"], manifest["conditions"], manifest["times"], registry, signals,
                      events, faults, manifest["metrics"], manifest["metric_units"], manifest["details"], manifest["provenance"],
-                     step_tags, schema)
+                     schema)
         if result.digest() != manifest["result_digest"]:
             raise IncompatibleResultSchema(f"{path}: the loaded content does not reproduce the saved result digest")
         return result

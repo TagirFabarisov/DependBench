@@ -4,8 +4,7 @@ that fall on the same instant.
 Everything in RiskCPS runs off this scheduler: the fault-injection clock, message
 deliveries, controller and interlock decisions, sensor sampling and the physics
 step. Events due at the same time run by *priority* (smaller first) and, within
-one priority, in the order they were scheduled. The priorities below are the
-contract of specification 02 §2.5; the order never depends on the order in which
+one priority, in the order they were scheduled. The order never depends on the order in which
 components were constructed.
 """
 from __future__ import annotations

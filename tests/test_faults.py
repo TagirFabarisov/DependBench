@@ -1,4 +1,4 @@
-"""Native FIBlock-Python connection. Acceptance: FI-01 .. FI-06 and the ten scenarios of specification 05 §5.7."""
+"""Native FIBlock-Python connection: FI-01 .. FI-06 and ten end-to-end scenarios."""
 import importlib.metadata
 import subprocess
 import sys
@@ -109,7 +109,7 @@ def test_FI02_numeric_fault_on_a_payload_works_and_on_a_message_is_rejected_befo
 
 
 def test_FI02_unknown_inactive_duplicate_and_malformed_fault_configurations_fail_before_the_run():
-    with pytest.raises(rc.UnknownInjectionPoint, match="Did you mean.*methane_sensor.reading_pct"):
+    with pytest.raises(rc.UnknownInjectionPoint, match="Did you mean 'methane_sensor.reading_pct'"):
         rc.simulate(faults={"methane_sensor.readin_pct": inj(Bias(0.1), 1, 1)}, seed=1)
     with pytest.raises(rc.UnavailableInjectionPoint, match="interlock.gate"):
         rc.simulate(faults={"interlock.gate": inj(StuckAt(True), 1, 1)}, seed=1)
@@ -122,11 +122,10 @@ def test_FI02_unknown_inactive_duplicate_and_malformed_fault_configurations_fail
     for bad in ([inj(Bias(0.1), 1, 1)], {"pump.capacity_m3_s": Bias(0.1)}, "bias"):
         with pytest.raises(rc.InvalidFaultConfiguration):
             rc.simulate(faults=bad, seed=1)
-    with pytest.warns(DeprecationWarning, match="methane_sensor.reading_pct"):
-        r = rc.simulate(None, SHORT, {"methane_sensor.reading": inj(Bias(0.1), 10, 30, "old_name")}, seed=1)
-    assert r.faults.activation("old_name").point == "methane_sensor.reading_pct"
-    with pytest.raises(rc.InvalidFaultConfiguration, match="configured twice"), pytest.warns(DeprecationWarning):
-        rc.simulate(None, SHORT, {"methane_sensor.reading": inj(Bias(0.1), 10, 30), "methane_sensor.reading_pct": inj(Bias(0.2), 10, 30)}, seed=1)
+    r = rc.simulate(None, SHORT, {"methane_sensor.reading_pct": inj(Bias(0.1), 10, 30, "one")}, seed=1)
+    assert r.faults.activation("one").point == "methane_sensor.reading_pct"
+    with pytest.raises(rc.UnknownInjectionPoint):                      # names of earlier versions are not accepted
+        rc.simulate(None, SHORT, {"methane_sensor.reading": inj(Bias(0.1), 10, 30)}, seed=1)
 
 
 # --------------------------------------------------------------------------- scenario 1, FI-03, FI-04

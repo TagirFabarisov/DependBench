@@ -39,7 +39,6 @@ the thresholds `water_high_m`, `water_low_m`, `methane_inhibit_pct`, `methane_re
 `interlock_hysteresis_pct`, the timeouts `methane_timeout_s`, `water_timeout_s`, `command_timeout_s`,
 `interlock_timeout_s`, and `overrides` (component parameters, e.g. `{"pump.tau_down_s": 3.0}`).
 `architecture_id` is a digest of the canonical JSON (independent of key order, seed and conditions).
-`Architecture.legacy(...)` gives hold-last everywhere, the only behaviour of the legacy profile.
 `to_dict()`, `from_dict()`, `replace(...)`, `choices()`, `canonical_json()`.
 
 ## Conditions
@@ -63,7 +62,7 @@ Environmental quantities are conditions, not architectural choices.
 | `faults` | `FaultResults` (below) |
 | `metrics`, `metric_units` | descriptive physical quantities with units |
 | `details` | initial state, per-link and per-sensor counts, release events, surges |
-| `provenance` | source commit and cleanliness, package / FIBlock / Python / NumPy versions, model profile, digests, seeds, record mode, pair information |
+| `provenance` | source commit and cleanliness, package / FIBlock / Python / NumPy versions, model profile and its version, digests, seeds, record mode, pair information |
 | `digest()` | digest of everything produced (signals, events, metrics, fault evidence); equal digests = same outcome |
 | `summary()` | plain data without signals |
 | `save(path)`, `Result.load(path)` | a directory with `manifest.json` and `arrays.npz` (compressed, no pickle); schema and integrity digests are checked on load |
@@ -101,7 +100,7 @@ All derive from `RiskCPSError`: `InvalidArchitecture`, `InvalidConditions`, `Inv
 ```
 InvalidArchitecture: pump='huge' is not one of ['standard', 'large']
 InvalidConditions: unknown scenario 'storm'; known scenarios: ['high_demand', 'high_methane', 'low_demand', 'nominal']
-UnknownInjectionPoint: unknown injection point 'methane_sensor.readin'. Did you mean 'methane_sensor.reading', ...?
+UnknownInjectionPoint: unknown injection point 'methane_sensor.readin'. Did you mean 'methane_sensor.reading_pct', ...?
 UnavailableInjectionPoint: injection point 'interlock.gate' does not exist in this architecture (...)
 UnsupportedFaultAtPoint: fault Bias cannot be injected at point 'water_link.message' (value kind: message): Bias does
     not apply to a message. Supported fault types at this point: PacketLoss, Delay, Freeze. A message is not a number;
@@ -119,11 +118,22 @@ so no two independent streams can coincide. Executions with the same conditions 
 endogenous quantities (water level, methane concentration, readings, motor state) differ when the design or a fault
 makes them differ.
 
-## Optional parts
+## Evaluation is yours
 
-- `riskcps.requirements.evaluate(results, requirement_set="seams_p1_p5", relation=None, ...)`: per-property records
-  (`property_id, requirement_version, role, context, input_run_ids, matched_pair_verified, robustness_or_measure,
-  status, reason, coverage, ...`), statuses `satisfied, violated, not_exercised, pending, undefined`.
-- `riskcps.adapters.dse.evaluate(decisions, conditions, seeds, faults, record, requirements, workers) -> Observation`.
-- `riskcps.adapters.gym.DesignEnv(objective, conditions, faults, executions_per_step, budget, fixed, ranges, ...)`.
-- `riskcps.compat.legacy_trace(result)`: a result as the record-list trace of the first slice.
+A `Result` contains no evaluation: no requirement outcome, no objective value, no verdict. Requirements (for example
+in signal temporal logic), statistics over many executions, objectives and decisions are written by the user on the
+returned signals, events and metrics. `examples/07_user_defined_evaluation.py` shows the pattern.
+
+## Generic adapters (optional)
+
+- `riskcps.adapters.dse.design_space(...)` and
+  `riskcps.adapters.dse.evaluate(decisions, conditions, seeds, faults, record, workers) -> Observation`: validates the
+  decisions, runs the executions, returns plain data (`to_dict()`): design, conditions, per-run identities, metrics
+  with units and fault summaries, the graph of the built architecture, fault provenance, versions, and the cost in
+  executions. `faults` may also be FIBlock's plain-data campaign specification. `Observation.results` holds the
+  `Result` objects for your own evaluation.
+- `riskcps.adapters.gym.DesignEnv(objective, conditions, faults, executions_per_step, budget, fixed, ranges, run_seeds,
+  invalid_action, invalid_reward, terminate_when, observed_metrics, record)`: one action selects an architecture, one
+  step runs its executions; the reward is the value of the `objective(results, info)` **you** supply. Needs Gymnasium.
+
+Neither adapter contains an objective, a requirement or a verdict.

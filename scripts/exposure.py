@@ -1,6 +1,6 @@
 """How demanding are the default conditions? Observed frequencies over many seeds, with counts and 95 % intervals.
 
-    python scripts/exposure.py [--seeds 400] [--workers 8] [--out docs/verification/exposure.json]
+    python scripts/exposure.py [--seeds 400] [--workers 8] [--out records/verification/exposure.json]
 
 Reported, not tuned: nothing in the model is chosen to make these numbers small. They are observations on the listed
 seeds with illustrative parameters; they are not guarantees and say nothing about a real mine.
@@ -18,7 +18,7 @@ ARCHITECTURES = {
     "local interlock": rc.Architecture(methane_interlock="local"),
     "precise methane sensor": rc.Architecture(methane_sensor="precise"),
     "interlock + precise sensors": rc.Architecture(methane_interlock="local", methane_sensor="precise", interlock_sensor="precise"),
-    "hold-last on methane (earlier behaviour)": rc.Architecture(methane_stale_policy="hold_last", command_stale_policy="hold_last"),
+    "hold-last on methane and command": rc.Architecture(methane_stale_policy="hold_last", command_stale_policy="hold_last"),
 }
 
 

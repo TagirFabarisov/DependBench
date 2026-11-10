@@ -1,5 +1,4 @@
-"""Public API, results, recording, persistence, reproducibility, independence of the core.
-Acceptance: API-01 .. API-05, SCI-02."""
+"""Public API, results, recording, persistence, reproducibility, independence of the package (API-01 .. API-04, SCI-02)."""
 import json
 import subprocess
 import sys
@@ -32,13 +31,13 @@ def test_API01_simulate_with_nothing_but_a_seed():
     p = r.provenance
     assert p["model_profile"] == {"id": "minepump_v2_illustrative", "version": "2.0", "equations_version": "2026-11-10",
                                   "provenance_status": "illustrative_not_validated"}
-    assert p["seed"] == 1 and p["requirements"] is None and p["riskcps_version"] == rc.__version__ and p["fault_seed"] is None
+    assert p["seed"] == 1 and p["riskcps_version"] == rc.__version__ and p["fault_seed"] is None and p["rng_schema"] == "riskcps-v2"
     for key in ("source_sha", "dirty_state", "fiblock_version", "python_version", "numpy_version", "architecture_id", "conditions_digest",
                 "exogenous_scenario_id", "source_event_digest", "campaign_spec_digest", "rng_schema", "recording_schema_version"):
         assert key in p, key
 
 
-def test_API01_the_normative_usage_of_the_specification_runs():
+def test_API01_the_documented_usage_runs():
     arch = rc.Architecture(comm_topology="independent", methane_interlock="local", pump="standard", methane_sensor="basic",
                            ventilation="baseline", methane_stale_policy="fail_safe_on_timeout", command_stale_policy="fail_safe_on_timeout")
     conditions = rc.Conditions(profile="minepump_v2_illustrative", scenario="nominal", horizon_s=7200.0, physics_dt_s=1.0)
@@ -98,7 +97,9 @@ def test_API01_design_space_graph_and_random_architecture():
     assert by["water_high_m"]["range"] == [1.5, 2.6] and by["water_high_m"]["unit"] == "m" and by["methane_timeout_s"]["range"] is None
     assert by["interlock_inhibit_pct"]["applicable_when"] == {"methane_interlock": "local"} and by["comm_topology"]["structural"]
     assert rc.design_space(ranges={"methane_timeout_s": (10.0, 60.0)})["decisions"][names.index("methane_timeout_s")]["range"] == [10.0, 60.0]
-    assert [d["options"] for d in rc.design_space("legacy_2026")["decisions"] if d["name"] == "methane_stale_policy"] == [["hold_last"]]
+    assert sorted(rc.PROFILES) == ["minepump_v2_illustrative"] == [rc.DEFAULT_PROFILE]
+    with pytest.raises(rc.InvalidConditions, match="unknown model profile"):
+        rc.design_space("legacy_2026")
     archs = [rc.random_architecture(s) for s in range(30)]
     assert archs[3] == rc.random_architecture(3) and len({a.architecture_id for a in archs}) == 30
     assert all(a.water_low_m < a.water_high_m and a.methane_release_pct < a.methane_inhibit_pct for a in archs)
@@ -302,51 +303,52 @@ def test_API04_run_identity_separates_everything_that_changes_the_execution():
            rc.simulate(None, HOUR.replace(scenario="high_methane"), seed=1).run_id,
            rc.simulate(None, HOUR, BIAS, seed=1).run_id,
            rc.simulate(None, HOUR, BIAS, seed=1, fault_seed=3).run_id,
-           rc.simulate(rc.Architecture.legacy(), HOUR.replace(profile="legacy_2026"), seed=1).run_id}
+           rc.simulate(None, HOUR.replace(physics_dt_s=0.5), seed=1).run_id}
     assert len(ids) == 7 and rc.simulate(None, HOUR, seed=1, record="all").run_id == base.run_id
 
 
 # ------------------------------------------------------------------------------------------ SCI-02
-def test_SCI02_the_core_imports_no_optional_package_and_evaluates_no_requirement():
+def test_SCI02_the_package_imports_nothing_optional_and_evaluates_nothing():
     code = ("import sys, riskcps as rc\n"
             "r = rc.simulate(conditions=rc.Conditions(horizon_s=300.0), seed=1, record='all')\n"
             "bad = [m for m in sys.modules if m.split('.')[0] in ('gymnasium', 'gym', 'torch', 'networkx', 'matplotlib', 'PySide6', 'pandas', 'ipywidgets', 'scipy')"
-            " or m.startswith(('riskcps.requirements', 'riskcps.studies', 'riskcps.adapters', 'riskcps.seams', 'riskcps.viewer', 'riskcps.station', 'riskcps.compat'))]\n"
+            " or m.startswith('riskcps.adapters')]\n"
             "print(bad)")
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert out.stdout.strip() == "[]", out.stdout + out.stderr
     r = rc.simulate(conditions=rc.Conditions(horizon_s=300.0), seed=1)
     text = json.dumps({"metrics": dict(r.metrics), "provenance": dict(r.provenance), "details": dict(r.details)}).lower()
-    for word in ("reward", "qualified", "p1", "p2", "attention", "qde"):
+    for word in ("reward", "qualif", "requirement", "p1", "p2", "objective", "verdict", "satisf"):
         assert f'"{word}' not in text, word
     assert not hasattr(r, "reward") and not hasattr(r, "properties") and not hasattr(r, "qualified")
     import riskcps
-    assert "does not establish certification, regulatory compliance, or universal dependability guarantees" in " ".join(riskcps.__doc__.split())
+    doc = " ".join(riskcps.__doc__.split())
+    assert "does not establish certification, regulatory compliance, or universal dependability guarantees" in doc
+    assert "prescribes no requirement, no objective and no verdict" in doc
 
 
-# ------------------------------------------------------------------------------------------ API-05
-def test_API05_earlier_import_paths_still_resolve_to_modules_with_their_version_constants():
-    """What an existing client does: importlib.import_module("riskcps.seams.<name>") and read version constants."""
+def test_removed_research_infrastructure_is_gone_from_the_package():
+    """No requirement monitors, study code, reward, legacy model or earlier interfaces remain."""
     import importlib
-    import types
-    pytest.importorskip("fiblock")
-    with pytest.warns(DeprecationWarning, match="riskcps.seams is deprecated") if "riskcps.seams" not in sys.modules else _no_warning():
-        mods = {m: importlib.import_module(f"riskcps.seams.{m}") for m in ("adapter", "campaign", "evaluate", "scenarios", "properties", "stl",
-                                                                           "reward", "design", "architecture")}
-    assert all(isinstance(m, types.ModuleType) for m in mods.values())
-    assert mods["evaluate"].RECORD_VERSION == "seams-record-2026-11-10" and callable(mods["evaluate"].evaluate)
-    assert mods["adapter"].CASE_STUDY_VERSION and mods["campaign"].CAMPAIGN_VERSION == "seams-qualification-2026-10-16"
-    assert mods["campaign"].REQUIREMENTS.to_dict()["version"] == "seams-requirements-2026-10-16" and mods["campaign"].RESPONSE_COVERAGE_POLICY == "none"
-    assert mods["evaluate"].STUDY_PROFILE == "legacy_2026", "the study keeps the physics its records were produced with"
-    import riskcps.seams as seams
-    assert callable(seams.evaluate) and callable(seams.reward) and seams.properties is mods["properties"]
-    from riskcps import StationConfig, run_station          # the first slice's entry points, loaded on demand
-    assert callable(run_station) and StationConfig().dt == 1.0
-
-
-class _no_warning:
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *a):
-        return False
+    import pkgutil
+    from pathlib import Path
+    import riskcps
+    modules = sorted(m.name for m in pkgutil.walk_packages(riskcps.__path__, "riskcps.") if m.name != "riskcps.adapters.gym")
+    assert modules == ["riskcps.adapters", "riskcps.adapters.dse", "riskcps.api", "riskcps.architecture",
+                       "riskcps.build", "riskcps.components", "riskcps.components.cyber", "riskcps.components.plant",
+                       "riskcps.conditions", "riskcps.core", "riskcps.core.message", "riskcps.core.scheduler",
+                       "riskcps.core.simulation", "riskcps.errors", "riskcps.faults", "riskcps.profiles", "riskcps.recording",
+                       "riskcps.result", "riskcps.version"]
+    for name in ("riskcps.requirements", "riskcps.studies", "riskcps.seams", "riskcps.station", "riskcps.compat", "riskcps.viewer",
+                 "riskcps.viewer_app", "riskcps.properties"):
+        with pytest.raises(ModuleNotFoundError):
+            importlib.import_module(name)
+    for name in ("StationConfig", "run_station", "LEGACY_PROFILE", "evaluate", "qualify", "reward"):
+        assert not hasattr(riskcps, name), name
+    assert not hasattr(rc.Architecture, "legacy")
+    with pytest.raises(rc.InvalidConditions, match="unknown model profile"):
+        rc.Conditions(profile="legacy_2026")
+    for path in Path(riskcps.__file__).parent.rglob("*.py"):
+        source = path.read_text().lower()
+        for word in ("legacy", "seams", "qualif", "stationconfig", "run_station", "networkx", "deprecat", "p1", "hyperstl"):
+            assert word not in source, f"{word!r} still appears in {path.name}"
