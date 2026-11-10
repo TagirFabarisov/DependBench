@@ -1,7 +1,2 @@
-import os
-import sys
-
-# fiblock is a sibling clone during development; make it importable when not installed
-_sibling = os.path.join(os.path.dirname(__file__), "..", "..", "FIBlock-Py", "src")
-if os.path.isdir(_sibling) and _sibling not in sys.path:
-    sys.path.insert(0, os.path.abspath(_sibling))
+"""The tests run against the *installed* packages (riskcps and fiblock): no import path is added here.
+Install both first, for example ``pip install -e ../FIBlock-Py -e ".[test,gym,study]"``."""

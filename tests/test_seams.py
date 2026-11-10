@@ -6,10 +6,11 @@ import json
 import numpy as np
 import pytest
 
-from riskcps.actuation import Pump, PumpType
-from riskcps.core import Message, Simulation
+pytest.importorskip("networkx", reason="the SEAMS study package needs NetworkX (pip install riskcps[study])")
+
+import riskcps as rc
 from riskcps.seams import (FAULT_CATALOGUE, OPERATING_SCENARIOS, RECORD_VERSION, REQUIREMENTS, VARIANTS, Design, architecture_cost,
-                           build_graph, build_system, default_design, evaluate, exploration_fault_plan, fault_locations,
+                           build_graph, default_design, evaluate, exploration_fault_plan, fault_locations,
                            fault_scenario, nominal_faulty_pair, qualification_campaign, qualify, rank_fault_locations,
                            reach, stability_pair, workload_pair)
 from riskcps.seams.properties import P3, P4
@@ -27,23 +28,16 @@ def test_original_station_still_runs():
     assert en and [v for _, v in en] == [v for _, v in op]    # no response delay by default: operating = energized
 
 
-def test_pump_physical_response_lags_the_command():
-    sim = Simulation(seed=0)
-    pump = Pump(sim, "pump", PumpType(capacity=0.02, spin_up_time=5.0, spin_down_time=15.0))
-    on, off = Message("command", "c", 1, 0.0), Message("command", "c", 0, 0.0)
-    pump.receive(on)
-    flows = []
-    for k in range(10):
-        sim.scheduler.run(k + 1.0)
-        flows.append(pump.outflow(1.0)[0])
-    assert flows[:5] == [0.0] * 5 and flows[5] == 0.02           # delivering 5 s after being energized
-    pump.receive(off)
-    flows = []
-    for k in range(10, 30):
-        sim.scheduler.run(k + 1.0)
-        flows.append(pump.outflow(1.0)[0])
-    assert flows[:15] == [0.02] * 15 and flows[15] == 0.0        # spin-down: 15 s of flow after de-energizing
-    assert pump.operating_time == 20.0 and pump.running_time == 10.0
+def test_legacy_pump_physical_response_lags_the_electrical_state():
+    """Legacy profile only: full flow starts 5 s after energization and lasts 15 s after de-energization."""
+    r = rc.simulate(default_design(pump_model="standard").to_architecture("legacy_2026"), rc.Conditions(profile="legacy_2026"),
+                    seed=1, record=["pump.energized", "pump.hydraulic_active", "pump.discharge_m3_s"])
+    en, act = r.signal("pump.energized")[1], r.signal("pump.hydraulic_active")[1]
+    rise = int(np.flatnonzero(en[1:] & ~en[:-1])[0]) + 1
+    assert not act[rise:rise + 5].any() and act[rise + 5]                 # delivering 5 s after being energized
+    fall = int(np.flatnonzero(~en[1:] & en[:-1])[0]) + 1
+    assert act[fall:fall + 15].all() and not act[fall + 15]               # 15 s of flow after de-energizing
+    assert float(act.sum()) - float(en.sum()) > 0                         # the plateau the default profile no longer has
 
 
 def test_designs_validate_and_identify():
@@ -79,10 +73,12 @@ def test_graphs_are_structurally_different_and_typed():
 
 
 def test_graph_locations_exist_in_the_simulator():
+    """Every fault location of the study's graph is an injection point of the system that is actually built."""
     for design in (BASE, ALT):
-        sim = build_system(design, NOMINAL, seed=1)
-        assert set(fault_locations(build_graph(design))) == set(sim.injection_points())
-        assert set(build_graph(design).nodes) - {"fn:drainage", "fn:methane_protection"} == set(sim.components)
+        points = rc.injection_points(design.to_architecture("legacy_2026"), "legacy_2026")
+        earlier_names = {alias for p in points if p.active_in_architecture for alias in p.aliases} | {
+            p.id for p in points if p.active_in_architecture}
+        assert set(fault_locations(build_graph(design))) <= earlier_names
 
 
 def test_fault_injected_at_graph_location_reaches_components():

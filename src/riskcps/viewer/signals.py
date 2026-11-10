@@ -13,7 +13,7 @@ SIGNALS = [
     ("methane, sensed [%]", "methane_sensor", "reading", "samples"),
     ("controller state", "controller", "state", "categorical"),
     ("controller command", "controller", "command", "step"),
-    ("pump on", "pump", "on", "step"),
+    ("pump on", "pump", "energized", "step"),          # the motor's actual electrical state, not the received command
     ("stuck flag", "controller", "stuck", "step"),
 ]
 

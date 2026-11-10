@@ -143,7 +143,7 @@ def plot_signals(trace: Trace, campaign=None, nominal: Optional[Trace] = None, f
     ax_p.set_ylim(-0.1, 1.2)
     ax_p.set_yticks([0, 1]); ax_p.set_yticklabels(["off", "on"], fontsize=7)
     ax_w.set_ylabel("water level [m]"); ax_m.set_ylabel("methane [% vol]"); ax_s.set_ylabel("controller state")
-    ax_p.set_ylabel("command / pump")
+    ax_p.set_ylabel("command / motor energized")
     ax_p.set_xlabel("time [min]" if minutes else "time [s]")
     for w in fault_windows(campaign):
         end = w["end"] if w["end"] is not None else t_end

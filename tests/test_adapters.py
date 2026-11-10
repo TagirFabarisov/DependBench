@@ -1,0 +1,151 @@
+"""Adapters. Acceptance: ADP-01 (plain-data DSE interface), ADP-02 (Gymnasium design selection)."""
+import json
+import subprocess
+import sys
+
+import numpy as np
+import pytest
+from fiblock import Bias, Campaign, ConstantTime, Deterministic, FaultInjector
+
+import riskcps as rc
+from riskcps.adapters import dse
+
+SHORT = {"scenario": "nominal", "horizon_s": 900.0}
+
+
+def test_ADP01_plain_data_in_plain_data_out_through_the_public_path():
+    obs = dse.evaluate(decisions={"methane_interlock": "local", "comm_topology": "independent"}, conditions=SHORT, seeds=[1, 2],
+                       faults=None, record="minimal")
+    d = obs.to_dict()
+    assert json.loads(json.dumps(d)) == d and d["schema"] == "riskcps-dse-observation-1"
+    assert set(d) == {"schema", "design", "conditions", "seeds", "runs", "metric_units", "graph", "fault_provenance", "versions", "cost", "requirements"}
+    arch = rc.Architecture(methane_interlock="local")
+    assert d["design"]["architecture_id"] == arch.architecture_id and d["design"]["choices"] == arch.choices()
+    direct = rc.simulate_many(arch, [1, 2], rc.Conditions(horizon_s=900.0))
+    assert [r["run_id"] for r in d["runs"]] == [r.run_id for r in direct] and [r["result_digest"] for r in d["runs"]] == [r.digest() for r in direct]
+    assert [r["seed"] for r in d["runs"]] == [1, 2] and d["runs"][0]["metrics"] == dict(direct[0].metrics)
+    assert d["cost"]["executions"] == 2 and d["cost"]["wall_time_s"] > 0 and d["metric_units"]["water_removed_m3"] == "m3"
+    assert d["graph"] == rc.graph(arch) and "methane_interlock_gate" in {n["id"] for n in d["graph"]["nodes"]}
+    assert d["versions"]["model_profile"]["id"] == "minepump_v2_illustrative" and d["versions"]["riskcps"] == rc.__version__
+    assert d["runs"][0]["properties"] is None and d["requirements"] is None and d["fault_provenance"] is None
+    text = json.dumps(d).lower()
+    assert '"reward' not in text and "qualif" not in text and "pareto" not in text
+    assert dse.design_space() == rc.design_space() and dse.evaluate(conditions=SHORT, seeds=[1]).design["choices"] == rc.Architecture().choices()
+
+
+def test_ADP01_faults_requirements_on_request_validation_and_workers():
+    campaign = Campaign({"methane_sensor.reading_pct": FaultInjector(Bias(-0.3), Deterministic(300.0), ConstantTime(300.0), name="bias")}, seed=1)
+    with_objects = dse.evaluate({}, SHORT, [1], faults=campaign)
+    with_spec = dse.evaluate({}, SHORT, [1], faults=json.loads(json.dumps(campaign.spec())))        # FIBlock's own plain-data form
+    assert with_objects.runs[0]["result_digest"] == with_spec.runs[0]["result_digest"]
+    f = with_objects.to_dict()
+    assert f["runs"][0]["faults"][0]["name"] == "bias" and f["runs"][0]["faults"][0]["activated"] and f["runs"][0]["faults"][0]["effective"]
+    assert f["fault_provenance"]["campaign_spec"]["points"]["methane_sensor.reading_pct"][0]["name"] == "bias"
+    asked = dse.evaluate({}, SHORT, [1, 2], requirements="seams_p1_p5").to_dict()
+    assert asked["requirements"] == "seams_p1_p5" and [p["property_id"] for p in asked["runs"][0]["properties"]] == ["P1"]
+    assert asked["runs"][0]["metrics"] == dse.evaluate({}, SHORT, [1, 2]).runs[0]["metrics"], "evaluating requirements changes no execution"
+    with pytest.raises(rc.InvalidArchitecture):
+        dse.evaluate({"pump": "enormous"}, SHORT)
+    with pytest.raises(rc.InvalidArchitecture):
+        dse.evaluate({"water_low_m": 2.5}, SHORT)
+    with pytest.raises(rc.InvalidConditions):
+        dse.evaluate({}, {"scenario": "storm"})
+    with pytest.raises(rc.UnknownInjectionPoint):
+        dse.evaluate({}, SHORT, [1], faults={"nowhere": FaultInjector(Bias(1.0), Deterministic(1.0), ConstantTime(1.0))})
+    serial = dse.evaluate({"pump": "large"}, SHORT, [5, 3, 9, 1], workers=1)
+    parallel = dse.evaluate({"pump": "large"}, SHORT, [5, 3, 9, 1], workers=2)
+    assert [r["result_digest"] for r in serial.runs] == [r["result_digest"] for r in parallel.runs] and [r["seed"] for r in parallel.runs] == [5, 3, 9, 1]
+
+
+def test_ADP01_the_adapter_has_no_wiring_or_physics_of_its_own():
+    import inspect
+    source = inspect.getsource(dse)
+    assert "build_system" not in source and "components" not in source and "api.simulate_many" in source
+
+
+gymnasium = pytest.importorskip("gymnasium", reason="the Gymnasium adapter needs: pip install riskcps[gym]")
+
+
+def make_env(**kw):
+    from riskcps.adapters.gym import DesignEnv, water_removed_objective
+    settings = dict(objective=water_removed_objective, conditions={"horizon_s": 600.0}, budget=4)
+    settings.update(kw)
+    return DesignEnv(**settings)
+
+
+def test_ADP02_environment_checker_passes():
+    from gymnasium.utils.env_checker import check_env
+    check_env(make_env(invalid_action="penalty"), skip_render_check=True)
+    always_valid = make_env(ranges={"methane_release_pct": (0.3, 0.55)})            # every action is a valid architecture
+    check_env(always_valid, skip_render_check=True)
+
+
+def test_ADP02_one_step_evaluates_one_architecture_and_the_reward_is_the_users():
+    from riskcps.adapters.gym import DesignEnv
+    calls = []
+
+    def objective(results, info):
+        calls.append((len(results), info["executions"]))
+        return -float(np.mean([r.metrics["pump_electrical_energy_kwh"] for r in results]))
+    env = make_env(objective=objective, executions_per_step=2, budget=3)
+    obs, info = env.reset(seed=0)
+    schema = env.observation_schema()
+    assert obs.shape == (len(schema),) and obs.dtype == np.float32 and not obs[:-1].any() and obs[-1] == 1.0 and info["executions"] == 0
+    arch = rc.Architecture(methane_interlock="local", pump="large", water_high_m=2.2)
+    action = env.encode_architecture(arch)
+    assert env.action_space.contains(action) and env.decode_action(action) == arch
+    obs, reward, terminated, truncated, info = env.step(action)
+    assert calls == [(2, 2)] and not terminated and not truncated and info["architecture"]["architecture_id"] == arch.architecture_id
+    direct = rc.simulate_many(arch, info["seeds"], rc.Conditions(horizon_s=600.0))
+    assert info["run_ids"] == [r.run_id for r in direct] and [r.digest() for r in info["results"]] == [r.digest() for r in direct]
+    assert reward == pytest.approx(-np.mean([r.metrics["pump_electrical_energy_kwh"] for r in direct]))
+    named = dict(zip(schema, obs.tolist()))
+    assert named["has_design"] == 1.0 and named["design.pump"] == 1.0 and named["mask.water_removed_m3"] == 1.0
+    assert named["metric.water_removed_m3"] == pytest.approx(np.mean([r.metrics["water_removed_m3"] for r in direct]), rel=1e-6)
+    assert named["design.water_high_m"] == pytest.approx((2.2 - 1.5) / 1.1, rel=1e-6) and named["budget_remaining"] == pytest.approx(2 / 3)
+    assert info["summaries"][0]["metrics"] == dict(direct[0].metrics) and info["total_executions"] == 2 and np.isfinite(obs).all()
+    env.step(action)
+    _, _, terminated, truncated, info = env.step(action)
+    assert truncated and not terminated and info["total_executions"] == 6, "truncated when the budget of evaluations is used"
+    with pytest.raises(TypeError, match="no reward"):
+        DesignEnv(objective=None)
+
+
+def test_ADP02_reset_is_reproducible_and_invalid_actions_follow_the_documented_policy():
+    def episode(seed):
+        env = make_env()
+        env.reset(seed=seed)
+        env.action_space.seed(1)
+        out = []
+        for _ in range(2):
+            a = env.encode_architecture(rc.random_architecture(len(out) + 3))
+            o, r, _, _, info = env.step(a)
+            out.append((o.tolist(), r, info["run_ids"]))
+        return out
+    assert episode(5) == episode(5) and episode(5) != episode(6), "reset(seed) fixes the stream of execution seeds"
+    fixed = make_env(run_seeds=[1])
+    fixed.reset(seed=0)
+    a = fixed.encode_architecture(rc.Architecture())
+    assert fixed.step(a)[4]["run_ids"] == fixed.step(a)[4]["run_ids"]
+    env = make_env()
+    env.reset(seed=0)
+    invalid = env.encode_architecture(rc.Architecture())
+    invalid["methane_release_pct"] = np.array([0.74]); invalid["methane_inhibit_pct"] = np.array([0.62])
+    with pytest.raises(rc.InvalidArchitecture, match="methane_release_pct"):
+        env.step(invalid)
+    lenient = make_env(invalid_action="penalty", invalid_reward=-1.0)
+    lenient.reset(seed=0)
+    obs, reward, terminated, truncated, info = lenient.step(invalid)
+    assert reward == -1.0 and "methane_release_pct" in info["invalid_action"] and info["executions"] == 0 and obs[0] == 0.0
+    pinned = make_env(fixed={"methane_interlock": "local", "comm_topology": "shared"})
+    assert "methane_interlock" not in pinned.action_space.spaces and pinned.decode_action(pinned.action_space.sample()).methane_interlock == "local"
+    stop = make_env(terminate_when=lambda results, info: True)
+    stop.reset(seed=0)
+    assert stop.step(stop.encode_architecture(rc.Architecture()))[2] is True
+
+
+def test_ADP02_gymnasium_is_optional_for_the_core():
+    code = ("import sys\nsys.modules['gymnasium'] = None\nimport riskcps as rc\nrc.simulate(conditions=rc.Conditions(horizon_s=60.0), seed=1)\n"
+            "try:\n    import riskcps.adapters.gym\nexcept rc.MissingOptionalDependency as e:\n    print('ok', 'riskcps[gym]' in str(e))")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert out.stdout.strip() == "ok True", out.stdout + out.stderr

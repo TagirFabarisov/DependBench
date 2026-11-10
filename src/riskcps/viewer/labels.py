@@ -267,7 +267,8 @@ VARIABLE_LABELS: Dict[str, str] = {
     "initial_concentration": "Initial methane concentration", "reading": "Reading", "sent": "Message sent",
     "delivered": "Message delivered", "dropped": "Message dropped", "received_water_level": "Received water level",
     "received_methane": "Received methane concentration", "state": "Controller state", "stuck": "Stuck flag",
-    "command": "Pump command", "on": "Pump running",
+    "command": "Pump command", "on": "Command received by the pump", "energized": "Pump motor energized",
+    "operating": "Pump delivering flow", "actual_flow": "Ventilation air flow", "release_m3": "Methane release",
 }
 VARIABLE_UNITS: Dict[str, str] = {
     "level": "m", "initial_level": "m", "inflow": "m³/s", "outflow": "m³/s", "surge": "m³",
