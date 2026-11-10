@@ -39,8 +39,6 @@ from typing import Any, Callable, Dict, List, Optional
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "FIBlock-Py" / "src"))
 
 from riskcps.seams import stl  # noqa: E402
 from riskcps.seams.campaign import aggregate, qualification_decision  # noqa: E402

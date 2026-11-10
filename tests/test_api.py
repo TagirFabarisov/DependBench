@@ -322,3 +322,31 @@ def test_SCI02_the_core_imports_no_optional_package_and_evaluates_no_requirement
     assert not hasattr(r, "reward") and not hasattr(r, "properties") and not hasattr(r, "qualified")
     import riskcps
     assert "does not establish certification, regulatory compliance, or universal dependability guarantees" in " ".join(riskcps.__doc__.split())
+
+
+# ------------------------------------------------------------------------------------------ API-05
+def test_API05_earlier_import_paths_still_resolve_to_modules_with_their_version_constants():
+    """What an existing client does: importlib.import_module("riskcps.seams.<name>") and read version constants."""
+    import importlib
+    import types
+    pytest.importorskip("fiblock")
+    with pytest.warns(DeprecationWarning, match="riskcps.seams is deprecated") if "riskcps.seams" not in sys.modules else _no_warning():
+        mods = {m: importlib.import_module(f"riskcps.seams.{m}") for m in ("adapter", "campaign", "evaluate", "scenarios", "properties", "stl",
+                                                                           "reward", "design", "architecture")}
+    assert all(isinstance(m, types.ModuleType) for m in mods.values())
+    assert mods["evaluate"].RECORD_VERSION == "seams-record-2026-11-10" and callable(mods["evaluate"].evaluate)
+    assert mods["adapter"].CASE_STUDY_VERSION and mods["campaign"].CAMPAIGN_VERSION == "seams-qualification-2026-10-16"
+    assert mods["campaign"].REQUIREMENTS.to_dict()["version"] == "seams-requirements-2026-10-16" and mods["campaign"].RESPONSE_COVERAGE_POLICY == "none"
+    assert mods["evaluate"].STUDY_PROFILE == "legacy_2026", "the study keeps the physics its records were produced with"
+    import riskcps.seams as seams
+    assert callable(seams.evaluate) and callable(seams.reward) and seams.properties is mods["properties"]
+    from riskcps import StationConfig, run_station          # the first slice's entry points, loaded on demand
+    assert callable(run_station) and StationConfig().dt == 1.0
+
+
+class _no_warning:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False

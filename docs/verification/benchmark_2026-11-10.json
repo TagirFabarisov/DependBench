@@ -1,0 +1,128 @@
+{
+ "date": "2026-11-10",
+ "machine": "arm64",
+ "processor": "arm",
+ "cpu_count": 10,
+ "platform": "macOS-26.6.2-arm64-arm-64bit",
+ "python": "3.9.6",
+ "numpy": "2.0.2",
+ "riskcps": "0.2.0",
+ "fiblock": "0.2.0",
+ "source": "eece0582cdc71a6d0ab8d2bc6794178c6627be00",
+ "dirty": true,
+ "conditions": "nominal scenario, 7200 s, physics step 1 s, default architecture unless stated",
+ "repeats": 15,
+ "single_execution": {
+  "default profile, record='minimal'": {
+   "median_s": 0.048207416999999975,
+   "iqr_s": 0.0009882079999998794,
+   "min_s": 0.047321375,
+   "repeats": 15
+  },
+  "default profile, record='all'": {
+   "median_s": 0.09789995800000018,
+   "iqr_s": 0.029346916000000167,
+   "min_s": 0.07739450000000003,
+   "repeats": 15
+  },
+  "default profile, 4 selected signals": {
+   "median_s": 0.05321404199999957,
+   "iqr_s": 0.01804079199999986,
+   "min_s": 0.04915045799999973,
+   "repeats": 15
+  },
+  "default profile, one active fault (sensor bias 1800 s), minimal": {
+   "median_s": 0.0733031249999998,
+   "iqr_s": 0.003179291999999556,
+   "min_s": 0.07097312500000008,
+   "repeats": 15
+  },
+  "default profile, four dormant faults, minimal": {
+   "median_s": 0.1183682079999997,
+   "iqr_s": 0.021023250000000715,
+   "min_s": 0.1095442499999999,
+   "repeats": 15
+  },
+  "default profile with interlock, minimal": {
+   "median_s": 0.054830292000000114,
+   "iqr_s": 0.005940874999998513,
+   "min_s": 0.05229562500000107,
+   "repeats": 15
+  },
+  "legacy_2026 profile, record='minimal'": {
+   "median_s": 0.046304375000000064,
+   "iqr_s": 0.0025349579999982552,
+   "min_s": 0.04448587499999945,
+   "repeats": 15
+  },
+  "legacy_2026 profile, record='all' (comparable to the audited full-trace run, 0.140 s)": {
+   "median_s": 0.07192362500000016,
+   "iqr_s": 0.0029830420000003244,
+   "min_s": 0.06985579200000025,
+   "repeats": 15
+  },
+  "save a full result (record='all')": {
+   "median_s": 0.1546822919999986,
+   "iqr_s": 0.001952959000000476,
+   "min_s": 0.15394162499999986,
+   "repeats": 15
+  },
+  "load a full result": {
+   "median_s": 0.10448662499999983,
+   "iqr_s": 0.0012801249999991882,
+   "min_s": 0.10365125000000042,
+   "repeats": 15
+  },
+  "optional: evaluate P1 on a finished execution": {
+   "median_s": 0.004906250000001222,
+   "iqr_s": 0.0002527490000012733,
+   "min_s": 0.004503125000002939,
+   "repeats": 15
+  },
+  "simulate (signals for the monitors) + evaluate P1 (comparable to the audited evaluate(), 0.237 s)": {
+   "median_s": 0.053278167000001986,
+   "iqr_s": 0.0020898749999993527,
+   "min_s": 0.052193500000001336,
+   "repeats": 15
+  }
+ },
+ "throughput": {
+  "1": {
+   "executions": 80,
+   "wall_s": 3.9492033749999997,
+   "per_s": 20.257248484926,
+   "note": "in-process"
+  },
+  "4": {
+   "executions": 80,
+   "wall_s": 1.2677140000000016,
+   "per_s": 63.10568516159542,
+   "note": "includes starting the worker processes"
+  },
+  "10": {
+   "executions": 80,
+   "wall_s": 1.0324584170000008,
+   "per_s": 77.48489831438877,
+   "note": "includes starting the worker processes"
+  }
+ },
+ "memory": {
+  "sequential_runs": 300,
+  "record": "all",
+  "peak_rss_mb_after_20_runs": 83.46875,
+  "peak_rss_mb_after_all": 83.46875,
+  "growth_mb": 0.0
+ },
+ "sizes": {
+  "signals_recorded_all": 28,
+  "events_all": 14403,
+  "saved_result_kb": 2605.8447265625
+ },
+ "audit_baseline_same_machine": {
+  "raw_run_s": 0.14,
+  "evaluate_s": 0.237,
+  "evaluations_per_s_10_workers": 31.7,
+  "trace_records": 64794,
+  "source": "docs/audits/RISKCPS_AUDIT_2026-11-10.md (commit 3089a32)"
+ }
+}

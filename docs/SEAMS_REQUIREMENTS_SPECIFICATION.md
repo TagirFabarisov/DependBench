@@ -1,3 +1,6 @@
+> **Note (10 November 2026).** The requirement definitions below are those in force for the optional monitor set
+> `seams_p1_p5` (`riskcps.requirements`). Module paths, and any physics mentioned, are those of October 2026.
+
 # SEAMS 2027 — Engineering requirements of the mine-pump CPS: specification, implementation, verification
 
 **Date:** 15 October 2026, updated 16 October (D21; aggregation precedence; D15, D16, D17/D18, D22 agreed and implemented: P2b = P1b). **Status:** living requirements document. It holds, for every

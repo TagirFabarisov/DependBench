@@ -1,3 +1,8 @@
+import pytest
+
+for _module in ('matplotlib', 'ipywidgets', 'networkx'):
+    pytest.importorskip(_module, reason="viewer tests need the optional viewer packages")
+
 import matplotlib
 
 matplotlib.use("Agg")

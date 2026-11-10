@@ -1,0 +1,67 @@
+Clean-environment installation check, 10 November 2026
+Wheels built with 'pip wheel --no-deps' from ../FIBlock-Py (commit 1ae6d5d) and this repository; installed into an empty virtual environment; tests run from a copy of tests/, examples/, scripts/, verification/ outside the repository (no source tree, no sibling path).
+
+$ ls wheels
+fiblock-0.2.0-py3-none-any.whl
+riskcps-0.2.0-py3-none-any.whl
+
+$ pip list
+Package           Version
+----------------- -------
+exceptiongroup    1.3.1
+fiblock           0.2.0
+iniconfig         2.1.0
+numpy             2.0.2
+packaging         26.3
+pip               26.0.1
+pluggy            1.6.0
+Pygments          2.21.0
+pytest            8.4.2
+riskcps           0.2.0
+setuptools        58.0.4
+tomli             2.5.0
+typing_extensions 4.16.0
+
+$ python -c 'import riskcps, fiblock; ...'
+riskcps 0.2.0 imported from venv/lib/python3.9/site-packages/riskcps/__init__.py
+fiblock 0.2.0 imported from venv/lib/python3.9/site-packages/fiblock/__init__.py
+simulate(seed=1): run_9932775df4434fb5 water_removed_m3 = 48.57465536330982
+optional packages imported by the core: []
+source_sha: None (None: installed from a wheel, not a git checkout)
+
+$ python -m pytest -q tests        (RiskCPS, core-only install)
+
+tests/test_legacy_station.py::test_command_dropped_to_zero_switches_the_pump_off_unlike_a_lost_message
+
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_adapters.py:66: the Gymnasium adapter needs: pip install riskcps[gym]
+SKIPPED [1] tests/test_presentation.py:4: viewer tests need the optional viewer packages
+SKIPPED [1] tests/test_seams.py:9: the SEAMS study package needs NetworkX (pip install riskcps[study])
+SKIPPED [1] tests/test_viewer.py:4: viewer tests need the optional viewer packages
+SKIPPED [1] tests/test_viewer_app.py:7: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_examples.py:37: 06_gym_design.py needs the optional package gymnasium
+SKIPPED [1] tests/test_examples.py:50: the documentation is not next to the tests (running from a copy of tests/ only)
+222 passed, 7 skipped, 14 warnings in 24.28s
+
+$ python -m pytest -q tests        (FIBlock-Python's own tests, against the installed wheel)
+57 passed in 0.43s
+
+$ pip install 'riskcps[gym,study]' (from the wheel) ; python -m pytest -q tests
+tests/test_seams.py::test_original_station_still_runs
+
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_presentation.py:4: viewer tests need the optional viewer packages
+SKIPPED [1] tests/test_viewer.py:4: viewer tests need the optional viewer packages
+SKIPPED [1] tests/test_viewer_app.py:7: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_examples.py:50: the documentation is not next to the tests (running from a copy of tests/ only)
+245 passed, 4 skipped, 18 warnings in 28.21s
+
+$ for each example: python examples/NN_*.py --quick
+ok   examples/01_nominal.py
+ok   examples/02_fiblock_fault.py
+ok   examples/03_ventilation_fault.py
+ok   examples/04_matched_pair.py
+ok   examples/05_external_dse.py
+ok   examples/06_gym_design.py
+ok   examples/07_properties_optional.py
+ok   examples/08_batch_and_save.py

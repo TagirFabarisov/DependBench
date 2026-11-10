@@ -1,3 +1,6 @@
+> **Historical document.** It describes the repository before the consolidation of 10 November 2026 (module paths, signal
+> names and physics of that time). For the current code see `docs/README.md`.
+
 # RiskCPS architecture, first slice
 
 ## Boundaries

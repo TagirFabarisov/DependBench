@@ -16,14 +16,24 @@ from __future__ import annotations
 
 from typing import Dict, List, Set
 
-import networkx as nx
-
+from ...errors import MissingOptionalDependency
 from .design import Design
+
+try:
+    import networkx as nx
+except ImportError:          # the study's graph analysis is optional; everything else in the study imports without it
+    nx = None
+
+
+def _need_networkx():
+    if nx is None:
+        raise MissingOptionalDependency("the SEAMS study's graph analysis needs the optional package NetworkX: pip install riskcps[study]")
 
 CRITICAL_FUNCTIONS = ["fn:drainage", "fn:methane_protection"]
 
 
-def build_graph(design: Design) -> nx.DiGraph:
+def build_graph(design: Design) -> "nx.DiGraph":
+    _need_networkx()
     v = design.variants
     g = nx.DiGraph(design_id=design.design_id, subspace_id=design.subspace_id)
 
@@ -97,18 +107,18 @@ def export_graph(design: Design) -> Dict[str, object]:
             "decision_elements": {k: f(g) for k, f in DECISION_ELEMENTS.items()}}
 
 
-def fault_locations(graph: nx.DiGraph) -> Dict[str, str]:
+def fault_locations(graph: "nx.DiGraph") -> Dict[str, str]:
     """Injection point -> node, for every injectable node of the design."""
     return {d["point"]: n for n, d in graph.nodes(data=True) if "point" in d}
 
 
-def reach(graph: nx.DiGraph, point: str) -> Set[str]:
+def reach(graph: "nx.DiGraph", point: str) -> Set[str]:
     """Critical functions structurally reachable from the node that offers ``point``."""
     node = fault_locations(graph)[point]
     return {fn for fn in CRITICAL_FUNCTIONS if nx.has_path(graph, node, fn)}
 
 
-def shared_dependency(graph: nx.DiGraph, node: str) -> int:
+def shared_dependency(graph: "nx.DiGraph", node: str) -> int:
     """How many sensors' information reaches the controller or interlock through ``node``."""
     count = 0
     for s, d in graph.nodes(data=True):
@@ -123,7 +133,7 @@ def shared_dependency(graph: nx.DiGraph, node: str) -> int:
     return count
 
 
-def rank_fault_locations(graph: nx.DiGraph) -> List[Dict[str, object]]:
+def rank_fault_locations(graph: "nx.DiGraph") -> List[Dict[str, object]]:
     """Injection points ordered by how informative a fault there may be: locations
     whose reach touches both critical functions first, then shared dependencies.
     A location with empty reach is still listed (last) because the graph may be

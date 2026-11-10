@@ -1,0 +1,1737 @@
+{
+ "fixture": "reference_minepump_v2_illustrative_v2.0",
+ "model_profile": {
+  "id": "minepump_v2_illustrative",
+  "version": "2.0",
+  "equations_version": "2026-11-10",
+  "provenance_status": "illustrative_not_validated"
+ },
+ "conditions": "nominal scenario, 7200 s, physics step 1 s",
+ "fault_onset_s": 1800.0,
+ "fault_duration_s": 1800.0,
+ "riskcps": "0.2.0",
+ "fiblock": "0.2.0",
+ "source": "eece0582cdc71a6d0ab8d2bc6794178c6627be00",
+ "dirty": true,
+ "python": "3.9.6",
+ "numpy": "2.0.2",
+ "machine": "arm64",
+ "runs": {
+  "default|nominal|1": {
+   "metrics": {
+    "final_water_level_m": 1.7612869964202587,
+    "peak_water_level_m": 3.1718106720427968,
+    "peak_methane_pct": 1.9429722275228565,
+    "motor_energized_s": 2449.0,
+    "water_removed_m3": 48.57465536330982,
+    "pump_electrical_energy_kwh": 3.4013888888891013,
+    "methane_emitted_m3": 40.96406527788433,
+    "methane_exhausted_m3": 40.23267070102659,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 9,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.5392275022440591,
+    "methane_pct": 0.45361635553586493
+   },
+   "activations": [],
+   "exogenous_scenario_id": "x_1d720387791e0327",
+   "source_event_digest": "s_b47606054f718c2a"
+  },
+  "default|nominal|2": {
+   "metrics": {
+    "final_water_level_m": 1.6083299067768857,
+    "peak_water_level_m": 2.6976026101374555,
+    "peak_methane_pct": 1.627225742496631,
+    "motor_energized_s": 2385.0,
+    "water_removed_m3": 47.32721729194441,
+    "pump_electrical_energy_kwh": 3.3125000000001985,
+    "methane_emitted_m3": 37.12705057138729,
+    "methane_exhausted_m3": 36.73261062284833,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 9,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.8428041534768778,
+    "methane_pct": 0.4293466703834583
+   },
+   "activations": [],
+   "exogenous_scenario_id": "x_e614b2fe3e439963",
+   "source_event_digest": "s_0c6227fd95d8940e"
+  },
+  "default|nominal|3": {
+   "metrics": {
+    "final_water_level_m": 1.9828235982453704,
+    "peak_water_level_m": 3.049808483311755,
+    "peak_methane_pct": 1.435074710218457,
+    "motor_energized_s": 2554.0,
+    "water_removed_m3": 50.43351380996235,
+    "pump_electrical_energy_kwh": 3.5472222222224574,
+    "methane_emitted_m3": 37.761385217945694,
+    "methane_exhausted_m3": 37.49109410303434,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 12,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.6911073013625844,
+    "methane_pct": 0.5379915127937733
+   },
+   "activations": [],
+   "exogenous_scenario_id": "x_acee1512022f9262",
+   "source_event_digest": "s_4dcc447a341b9552"
+  },
+  "default|methane_sensor_bias|1": {
+   "metrics": {
+    "final_water_level_m": 1.311286996420257,
+    "peak_water_level_m": 2.7218125293851827,
+    "peak_methane_pct": 1.9429722275228565,
+    "motor_energized_s": 2674.0,
+    "water_removed_m3": 53.074655363310555,
+    "pump_electrical_energy_kwh": 3.71388888888915,
+    "methane_emitted_m3": 40.96406527788433,
+    "methane_exhausted_m3": 40.23267070102659,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 10,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.5392275022440591,
+    "methane_pct": 0.45361635553586493
+   },
+   "activations": [
+    [
+     "methane_sensor_bias",
+     1800.0,
+     3600.0,
+     180
+    ]
+   ],
+   "exogenous_scenario_id": "x_1d720387791e0327",
+   "source_event_digest": "s_b47606054f718c2a"
+  },
+  "default|methane_sensor_bias|2": {
+   "metrics": {
+    "final_water_level_m": 1.798329906776892,
+    "peak_water_level_m": 2.6549251583847617,
+    "peak_methane_pct": 1.627225742496631,
+    "motor_energized_s": 2290.0,
+    "water_removed_m3": 45.42721729194412,
+    "pump_electrical_energy_kwh": 3.1805555555557334,
+    "methane_emitted_m3": 37.12705057138729,
+    "methane_exhausted_m3": 36.73261062284833,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 9,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.8428041534768778,
+    "methane_pct": 0.4293466703834583
+   },
+   "activations": [
+    [
+     "methane_sensor_bias",
+     1800.0,
+     3600.0,
+     180
+    ]
+   ],
+   "exogenous_scenario_id": "x_e614b2fe3e439963",
+   "source_event_digest": "s_0c6227fd95d8940e"
+  },
+  "default|methane_sensor_bias|3": {
+   "metrics": {
+    "final_water_level_m": 1.9828235982453704,
+    "peak_water_level_m": 3.049808483311755,
+    "peak_methane_pct": 1.435074710218457,
+    "motor_energized_s": 2554.0,
+    "water_removed_m3": 50.43351380996235,
+    "pump_electrical_energy_kwh": 3.5472222222224574,
+    "methane_emitted_m3": 37.761385217945694,
+    "methane_exhausted_m3": 37.49109410303434,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 12,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.6911073013625844,
+    "methane_pct": 0.5379915127937733
+   },
+   "activations": [
+    [
+     "methane_sensor_bias",
+     1800.0,
+     3600.0,
+     180
+    ]
+   ],
+   "exogenous_scenario_id": "x_acee1512022f9262",
+   "source_event_digest": "s_4dcc447a341b9552"
+  },
+  "default|methane_link_loss|1": {
+   "metrics": {
+    "final_water_level_m": 1.4537130866888142,
+    "peak_water_level_m": 2.8330321253098227,
+    "peak_methane_pct": 1.9429722275228565,
+    "motor_energized_s": 2609.0,
+    "water_removed_m3": 51.65039446062416,
+    "pump_electrical_energy_kwh": 3.6236111111113583,
+    "methane_emitted_m3": 40.96406527788433,
+    "methane_exhausted_m3": 40.23267070102659,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 11,
+    "messages_dropped": 180
+   },
+   "initial": {
+    "water_level_m": 1.5392275022440591,
+    "methane_pct": 0.45361635553586493
+   },
+   "activations": [
+    [
+     "methane_link_loss",
+     1800.0,
+     3600.0,
+     180
+    ]
+   ],
+   "exogenous_scenario_id": "x_1d720387791e0327",
+   "source_event_digest": "s_b47606054f718c2a"
+  },
+  "default|methane_link_loss|2": {
+   "metrics": {
+    "final_water_level_m": 1.0283299067768932,
+    "peak_water_level_m": 2.9900098307227707,
+    "peak_methane_pct": 1.627225742496631,
+    "motor_energized_s": 2675.0,
+    "water_removed_m3": 53.127217291945314,
+    "pump_electrical_energy_kwh": 3.7152777777780392,
+    "methane_emitted_m3": 37.12705057138729,
+    "methane_exhausted_m3": 36.73261062284833,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 9,
+    "messages_dropped": 180
+   },
+   "initial": {
+    "water_level_m": 1.8428041534768778,
+    "methane_pct": 0.4293466703834583
+   },
+   "activations": [
+    [
+     "methane_link_loss",
+     1800.0,
+     3600.0,
+     180
+    ]
+   ],
+   "exogenous_scenario_id": "x_e614b2fe3e439963",
+   "source_event_digest": "s_0c6227fd95d8940e"
+  },
+  "default|methane_link_loss|3": {
+   "metrics": {
+    "final_water_level_m": 1.823453250047094,
+    "peak_water_level_m": 3.468243188006267,
+    "peak_methane_pct": 1.435074710218457,
+    "motor_energized_s": 2620.0,
+    "water_removed_m3": 52.027217291945774,
+    "pump_electrical_energy_kwh": 3.6388888888891384,
+    "methane_emitted_m3": 37.761385217945694,
+    "methane_exhausted_m3": 37.49109410303434,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 12,
+    "messages_dropped": 180
+   },
+   "initial": {
+    "water_level_m": 1.6911073013625844,
+    "methane_pct": 0.5379915127937733
+   },
+   "activations": [
+    [
+     "methane_link_loss",
+     1800.0,
+     3600.0,
+     180
+    ]
+   ],
+   "exogenous_scenario_id": "x_acee1512022f9262",
+   "source_event_digest": "s_4dcc447a341b9552"
+  },
+  "default|pump_capacity_loss|1": {
+   "metrics": {
+    "final_water_level_m": 1.0096130396862366,
+    "peak_water_level_m": 2.3241900220624725,
+    "peak_methane_pct": 1.9429722275228565,
+    "motor_energized_s": 2955.0,
+    "water_removed_m3": 56.09139493065078,
+    "pump_electrical_energy_kwh": 4.1041666666669885,
+    "methane_emitted_m3": 40.96406527788433,
+    "methane_exhausted_m3": 40.23267070102659,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 12,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.5392275022440591,
+    "methane_pct": 0.45361635553586493
+   },
+   "activations": [
+    [
+     "pump_capacity_loss",
+     1800.0,
+     3600.0,
+     1800
+    ]
+   ],
+   "exogenous_scenario_id": "x_1d720387791e0327",
+   "source_event_digest": "s_b47606054f718c2a"
+  },
+  "default|pump_capacity_loss|2": {
+   "metrics": {
+    "final_water_level_m": 1.3394887652108396,
+    "peak_water_level_m": 2.697717341167452,
+    "peak_methane_pct": 1.627225742496631,
+    "motor_energized_s": 2825.0,
+    "water_removed_m3": 50.0156287076058,
+    "pump_electrical_energy_kwh": 3.923611111111405,
+    "methane_emitted_m3": 37.12705057138729,
+    "methane_exhausted_m3": 36.73261062284833,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 9,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.8428041534768778,
+    "methane_pct": 0.4293466703834583
+   },
+   "activations": [
+    [
+     "pump_capacity_loss",
+     1800.0,
+     3600.0,
+     1800
+    ]
+   ],
+   "exogenous_scenario_id": "x_e614b2fe3e439963",
+   "source_event_digest": "s_0c6227fd95d8940e"
+  },
+  "default|pump_capacity_loss|3": {
+   "metrics": {
+    "final_water_level_m": 1.8872943916080198,
+    "peak_water_level_m": 3.2009673417457023,
+    "peak_methane_pct": 1.435074710218457,
+    "motor_energized_s": 2804.0,
+    "water_removed_m3": 51.38880587633618,
+    "pump_electrical_energy_kwh": 3.894444444444734,
+    "methane_emitted_m3": 37.761385217945694,
+    "methane_exhausted_m3": 37.49109410303434,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 11,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.6911073013625844,
+    "methane_pct": 0.5379915127937733
+   },
+   "activations": [
+    [
+     "pump_capacity_loss",
+     1800.0,
+     3600.0,
+     1800
+    ]
+   ],
+   "exogenous_scenario_id": "x_acee1512022f9262",
+   "source_event_digest": "s_4dcc447a341b9552"
+  },
+  "default|ventilation_at_40_percent|1": {
+   "metrics": {
+    "final_water_level_m": 1.2233197718694147,
+    "peak_water_level_m": 2.704836799674888,
+    "peak_methane_pct": 2.7561639174660213,
+    "motor_energized_s": 2724.0,
+    "water_removed_m3": 53.95432760881847,
+    "pump_electrical_energy_kwh": 3.7833333333336054,
+    "methane_emitted_m3": 40.96406527788433,
+    "methane_exhausted_m3": 40.232606137234704,
+    "ventilation_air_volume_m3": 5507.999999999615,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 11,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.5392275022440591,
+    "methane_pct": 0.45361635553586493
+   },
+   "activations": [
+    [
+     "ventilation_at_40_percent",
+     1800.0,
+     3600.0,
+     1800
+    ]
+   ],
+   "exogenous_scenario_id": "x_1d720387791e0327",
+   "source_event_digest": "s_b47606054f718c2a"
+  },
+  "default|ventilation_at_40_percent|2": {
+   "metrics": {
+    "final_water_level_m": 1.8552733732735913,
+    "peak_water_level_m": 3.2394586425722416,
+    "peak_methane_pct": 2.099778441347894,
+    "motor_energized_s": 2260.0,
+    "water_removed_m3": 44.85778262697753,
+    "pump_electrical_energy_kwh": 3.1388888888890603,
+    "methane_emitted_m3": 37.12705057138729,
+    "methane_exhausted_m3": 36.73255862986725,
+    "ventilation_air_volume_m3": 5507.999999999615,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 10,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.8428041534768778,
+    "methane_pct": 0.4293466703834583
+   },
+   "activations": [
+    [
+     "ventilation_at_40_percent",
+     1800.0,
+     3600.0,
+     1800
+    ]
+   ],
+   "exogenous_scenario_id": "x_e614b2fe3e439963",
+   "source_event_digest": "s_0c6227fd95d8940e"
+  },
+  "default|ventilation_at_40_percent|3": {
+   "metrics": {
+    "final_water_level_m": 1.6210271597785226,
+    "peak_water_level_m": 4.04852969496233,
+    "peak_methane_pct": 1.6079625829477777,
+    "motor_energized_s": 2715.0,
+    "water_removed_m3": 54.05147819463163,
+    "pump_electrical_energy_kwh": 3.7708333333336035,
+    "methane_emitted_m3": 37.761385217945694,
+    "methane_exhausted_m3": 37.49105574871694,
+    "ventilation_air_volume_m3": 5507.999999999615,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 8,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.6911073013625844,
+    "methane_pct": 0.5379915127937733
+   },
+   "activations": [
+    [
+     "ventilation_at_40_percent",
+     1800.0,
+     3600.0,
+     1800
+    ]
+   ],
+   "exogenous_scenario_id": "x_acee1512022f9262",
+   "source_event_digest": "s_4dcc447a341b9552"
+  },
+  "interlock|nominal|1": {
+   "metrics": {
+    "final_water_level_m": 1.7612869964202587,
+    "peak_water_level_m": 3.1718106720427968,
+    "peak_methane_pct": 1.9429722275228565,
+    "motor_energized_s": 2449.0,
+    "water_removed_m3": 48.57465536330982,
+    "pump_electrical_energy_kwh": 3.4013888888891013,
+    "methane_emitted_m3": 40.96406527788433,
+    "methane_exhausted_m3": 40.23267070102659,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 9,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.5392275022440591,
+    "methane_pct": 0.45361635553586493
+   },
+   "activations": [],
+   "exogenous_scenario_id": "x_1d720387791e0327",
+   "source_event_digest": "s_b47606054f718c2a"
+  },
+  "interlock|nominal|2": {
+   "metrics": {
+    "final_water_level_m": 1.6083299067768857,
+    "peak_water_level_m": 2.6976026101374555,
+    "peak_methane_pct": 1.627225742496631,
+    "motor_energized_s": 2385.0,
+    "water_removed_m3": 47.32721729194441,
+    "pump_electrical_energy_kwh": 3.3125000000001985,
+    "methane_emitted_m3": 37.12705057138729,
+    "methane_exhausted_m3": 36.73261062284833,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 9,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.8428041534768778,
+    "methane_pct": 0.4293466703834583
+   },
+   "activations": [],
+   "exogenous_scenario_id": "x_e614b2fe3e439963",
+   "source_event_digest": "s_0c6227fd95d8940e"
+  },
+  "interlock|nominal|3": {
+   "metrics": {
+    "final_water_level_m": 1.9828235982453704,
+    "peak_water_level_m": 3.049808483311755,
+    "peak_methane_pct": 1.435074710218457,
+    "motor_energized_s": 2554.0,
+    "water_removed_m3": 50.43351380996235,
+    "pump_electrical_energy_kwh": 3.5472222222224574,
+    "methane_emitted_m3": 37.761385217945694,
+    "methane_exhausted_m3": 37.49109410303434,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 12,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.6911073013625844,
+    "methane_pct": 0.5379915127937733
+   },
+   "activations": [],
+   "exogenous_scenario_id": "x_acee1512022f9262",
+   "source_event_digest": "s_4dcc447a341b9552"
+  },
+  "interlock|methane_sensor_bias|1": {
+   "metrics": {
+    "final_water_level_m": 1.2792869964202556,
+    "peak_water_level_m": 2.68981252938518,
+    "peak_methane_pct": 1.9429722275228565,
+    "motor_energized_s": 2690.0,
+    "water_removed_m3": 53.394655363310605,
+    "pump_electrical_energy_kwh": 3.736111111111376,
+    "methane_emitted_m3": 40.96406527788433,
+    "methane_exhausted_m3": 40.23267070102659,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 10,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.5392275022440591,
+    "methane_pct": 0.45361635553586493
+   },
+   "activations": [
+    [
+     "methane_sensor_bias",
+     1800.0,
+     3600.0,
+     180
+    ]
+   ],
+   "exogenous_scenario_id": "x_1d720387791e0327",
+   "source_event_digest": "s_b47606054f718c2a"
+  },
+  "interlock|methane_sensor_bias|2": {
+   "metrics": {
+    "final_water_level_m": 1.798329906776892,
+    "peak_water_level_m": 2.6549251583847617,
+    "peak_methane_pct": 1.627225742496631,
+    "motor_energized_s": 2290.0,
+    "water_removed_m3": 45.42721729194412,
+    "pump_electrical_energy_kwh": 3.1805555555557334,
+    "methane_emitted_m3": 37.12705057138729,
+    "methane_exhausted_m3": 36.73261062284833,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 9,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.8428041534768778,
+    "methane_pct": 0.4293466703834583
+   },
+   "activations": [
+    [
+     "methane_sensor_bias",
+     1800.0,
+     3600.0,
+     180
+    ]
+   ],
+   "exogenous_scenario_id": "x_e614b2fe3e439963",
+   "source_event_digest": "s_0c6227fd95d8940e"
+  },
+  "interlock|methane_sensor_bias|3": {
+   "metrics": {
+    "final_water_level_m": 1.9828235982453704,
+    "peak_water_level_m": 3.049808483311755,
+    "peak_methane_pct": 1.435074710218457,
+    "motor_energized_s": 2554.0,
+    "water_removed_m3": 50.43351380996235,
+    "pump_electrical_energy_kwh": 3.5472222222224574,
+    "methane_emitted_m3": 37.761385217945694,
+    "methane_exhausted_m3": 37.49109410303434,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 12,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.6911073013625844,
+    "methane_pct": 0.5379915127937733
+   },
+   "activations": [
+    [
+     "methane_sensor_bias",
+     1800.0,
+     3600.0,
+     180
+    ]
+   ],
+   "exogenous_scenario_id": "x_acee1512022f9262",
+   "source_event_digest": "s_4dcc447a341b9552"
+  },
+  "interlock|methane_link_loss|1": {
+   "metrics": {
+    "final_water_level_m": 1.4537130866888142,
+    "peak_water_level_m": 2.8330321253098227,
+    "peak_methane_pct": 1.9429722275228565,
+    "motor_energized_s": 2609.0,
+    "water_removed_m3": 51.65039446062416,
+    "pump_electrical_energy_kwh": 3.6236111111113583,
+    "methane_emitted_m3": 40.96406527788433,
+    "methane_exhausted_m3": 40.23267070102659,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 11,
+    "messages_dropped": 180
+   },
+   "initial": {
+    "water_level_m": 1.5392275022440591,
+    "methane_pct": 0.45361635553586493
+   },
+   "activations": [
+    [
+     "methane_link_loss",
+     1800.0,
+     3600.0,
+     180
+    ]
+   ],
+   "exogenous_scenario_id": "x_1d720387791e0327",
+   "source_event_digest": "s_b47606054f718c2a"
+  },
+  "interlock|methane_link_loss|2": {
+   "metrics": {
+    "final_water_level_m": 1.0283299067768932,
+    "peak_water_level_m": 2.9900098307227707,
+    "peak_methane_pct": 1.627225742496631,
+    "motor_energized_s": 2675.0,
+    "water_removed_m3": 53.127217291945314,
+    "pump_electrical_energy_kwh": 3.7152777777780392,
+    "methane_emitted_m3": 37.12705057138729,
+    "methane_exhausted_m3": 36.73261062284833,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 9,
+    "messages_dropped": 180
+   },
+   "initial": {
+    "water_level_m": 1.8428041534768778,
+    "methane_pct": 0.4293466703834583
+   },
+   "activations": [
+    [
+     "methane_link_loss",
+     1800.0,
+     3600.0,
+     180
+    ]
+   ],
+   "exogenous_scenario_id": "x_e614b2fe3e439963",
+   "source_event_digest": "s_0c6227fd95d8940e"
+  },
+  "interlock|methane_link_loss|3": {
+   "metrics": {
+    "final_water_level_m": 1.823453250047094,
+    "peak_water_level_m": 3.468243188006267,
+    "peak_methane_pct": 1.435074710218457,
+    "motor_energized_s": 2620.0,
+    "water_removed_m3": 52.027217291945774,
+    "pump_electrical_energy_kwh": 3.6388888888891384,
+    "methane_emitted_m3": 37.761385217945694,
+    "methane_exhausted_m3": 37.49109410303434,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 12,
+    "messages_dropped": 180
+   },
+   "initial": {
+    "water_level_m": 1.6911073013625844,
+    "methane_pct": 0.5379915127937733
+   },
+   "activations": [
+    [
+     "methane_link_loss",
+     1800.0,
+     3600.0,
+     180
+    ]
+   ],
+   "exogenous_scenario_id": "x_acee1512022f9262",
+   "source_event_digest": "s_4dcc447a341b9552"
+  },
+  "interlock|pump_capacity_loss|1": {
+   "metrics": {
+    "final_water_level_m": 1.0096130396862366,
+    "peak_water_level_m": 2.3241900220624725,
+    "peak_methane_pct": 1.9429722275228565,
+    "motor_energized_s": 2955.0,
+    "water_removed_m3": 56.09139493065078,
+    "pump_electrical_energy_kwh": 4.1041666666669885,
+    "methane_emitted_m3": 40.96406527788433,
+    "methane_exhausted_m3": 40.23267070102659,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 12,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.5392275022440591,
+    "methane_pct": 0.45361635553586493
+   },
+   "activations": [
+    [
+     "pump_capacity_loss",
+     1800.0,
+     3600.0,
+     1800
+    ]
+   ],
+   "exogenous_scenario_id": "x_1d720387791e0327",
+   "source_event_digest": "s_b47606054f718c2a"
+  },
+  "interlock|pump_capacity_loss|2": {
+   "metrics": {
+    "final_water_level_m": 1.3394887652108396,
+    "peak_water_level_m": 2.697717341167452,
+    "peak_methane_pct": 1.627225742496631,
+    "motor_energized_s": 2825.0,
+    "water_removed_m3": 50.0156287076058,
+    "pump_electrical_energy_kwh": 3.923611111111405,
+    "methane_emitted_m3": 37.12705057138729,
+    "methane_exhausted_m3": 36.73261062284833,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 9,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.8428041534768778,
+    "methane_pct": 0.4293466703834583
+   },
+   "activations": [
+    [
+     "pump_capacity_loss",
+     1800.0,
+     3600.0,
+     1800
+    ]
+   ],
+   "exogenous_scenario_id": "x_e614b2fe3e439963",
+   "source_event_digest": "s_0c6227fd95d8940e"
+  },
+  "interlock|pump_capacity_loss|3": {
+   "metrics": {
+    "final_water_level_m": 1.8872943916080198,
+    "peak_water_level_m": 3.2009673417457023,
+    "peak_methane_pct": 1.435074710218457,
+    "motor_energized_s": 2804.0,
+    "water_removed_m3": 51.38880587633618,
+    "pump_electrical_energy_kwh": 3.894444444444734,
+    "methane_emitted_m3": 37.761385217945694,
+    "methane_exhausted_m3": 37.49109410303434,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 11,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.6911073013625844,
+    "methane_pct": 0.5379915127937733
+   },
+   "activations": [
+    [
+     "pump_capacity_loss",
+     1800.0,
+     3600.0,
+     1800
+    ]
+   ],
+   "exogenous_scenario_id": "x_acee1512022f9262",
+   "source_event_digest": "s_4dcc447a341b9552"
+  },
+  "interlock|ventilation_at_40_percent|1": {
+   "metrics": {
+    "final_water_level_m": 1.2233197718694147,
+    "peak_water_level_m": 2.704836799674888,
+    "peak_methane_pct": 2.7561639174660213,
+    "motor_energized_s": 2724.0,
+    "water_removed_m3": 53.95432760881847,
+    "pump_electrical_energy_kwh": 3.7833333333336054,
+    "methane_emitted_m3": 40.96406527788433,
+    "methane_exhausted_m3": 40.232606137234704,
+    "ventilation_air_volume_m3": 5507.999999999615,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 11,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.5392275022440591,
+    "methane_pct": 0.45361635553586493
+   },
+   "activations": [
+    [
+     "ventilation_at_40_percent",
+     1800.0,
+     3600.0,
+     1800
+    ]
+   ],
+   "exogenous_scenario_id": "x_1d720387791e0327",
+   "source_event_digest": "s_b47606054f718c2a"
+  },
+  "interlock|ventilation_at_40_percent|2": {
+   "metrics": {
+    "final_water_level_m": 1.8552733732735913,
+    "peak_water_level_m": 3.2394586425722416,
+    "peak_methane_pct": 2.099778441347894,
+    "motor_energized_s": 2260.0,
+    "water_removed_m3": 44.85778262697753,
+    "pump_electrical_energy_kwh": 3.1388888888890603,
+    "methane_emitted_m3": 37.12705057138729,
+    "methane_exhausted_m3": 36.73255862986725,
+    "ventilation_air_volume_m3": 5507.999999999615,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 10,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.8428041534768778,
+    "methane_pct": 0.4293466703834583
+   },
+   "activations": [
+    [
+     "ventilation_at_40_percent",
+     1800.0,
+     3600.0,
+     1800
+    ]
+   ],
+   "exogenous_scenario_id": "x_e614b2fe3e439963",
+   "source_event_digest": "s_0c6227fd95d8940e"
+  },
+  "interlock|ventilation_at_40_percent|3": {
+   "metrics": {
+    "final_water_level_m": 1.6210271597785226,
+    "peak_water_level_m": 4.04852969496233,
+    "peak_methane_pct": 1.6079625829477777,
+    "motor_energized_s": 2715.0,
+    "water_removed_m3": 54.05147819463163,
+    "pump_electrical_energy_kwh": 3.7708333333336035,
+    "methane_emitted_m3": 37.761385217945694,
+    "methane_exhausted_m3": 37.49105574871694,
+    "ventilation_air_volume_m3": 5507.999999999615,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 8,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.6911073013625844,
+    "methane_pct": 0.5379915127937733
+   },
+   "activations": [
+    [
+     "ventilation_at_40_percent",
+     1800.0,
+     3600.0,
+     1800
+    ]
+   ],
+   "exogenous_scenario_id": "x_acee1512022f9262",
+   "source_event_digest": "s_4dcc447a341b9552"
+  },
+  "shared_slow|nominal|1": {
+   "metrics": {
+    "final_water_level_m": 1.7632869964202627,
+    "peak_water_level_m": 3.1738102608142467,
+    "peak_methane_pct": 1.9429722275228565,
+    "motor_energized_s": 2448.0,
+    "water_removed_m3": 48.55465536330982,
+    "pump_electrical_energy_kwh": 3.400000000000212,
+    "methane_emitted_m3": 40.96406527788433,
+    "methane_exhausted_m3": 40.23267070102659,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 9,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.5392275022440591,
+    "methane_pct": 0.45361635553586493
+   },
+   "activations": [],
+   "exogenous_scenario_id": "x_1d720387791e0327",
+   "source_event_digest": "s_b47606054f718c2a"
+  },
+  "shared_slow|nominal|2": {
+   "metrics": {
+    "final_water_level_m": 1.6083299067768881,
+    "peak_water_level_m": 2.697874951923225,
+    "peak_methane_pct": 1.627225742496631,
+    "motor_energized_s": 2385.0,
+    "water_removed_m3": 47.32721729194441,
+    "pump_electrical_energy_kwh": 3.3125000000001985,
+    "methane_emitted_m3": 37.12705057138729,
+    "methane_exhausted_m3": 36.73261062284833,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 9,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.8428041534768778,
+    "methane_pct": 0.4293466703834583
+   },
+   "activations": [],
+   "exogenous_scenario_id": "x_e614b2fe3e439963",
+   "source_event_digest": "s_0c6227fd95d8940e"
+  },
+  "shared_slow|nominal|3": {
+   "metrics": {
+    "final_water_level_m": 1.9848235982442335,
+    "peak_water_level_m": 3.0518084833117545,
+    "peak_methane_pct": 1.435074710218457,
+    "motor_energized_s": 2553.0,
+    "water_removed_m3": 50.4135138099737,
+    "pump_electrical_energy_kwh": 3.5458333333335683,
+    "methane_emitted_m3": 37.761385217945694,
+    "methane_exhausted_m3": 37.49109410303434,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 12,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.6911073013625844,
+    "methane_pct": 0.5379915127937733
+   },
+   "activations": [],
+   "exogenous_scenario_id": "x_acee1512022f9262",
+   "source_event_digest": "s_4dcc447a341b9552"
+  },
+  "shared_slow|methane_sensor_bias|1": {
+   "metrics": {
+    "final_water_level_m": 1.3132869964202571,
+    "peak_water_level_m": 2.7238125293851825,
+    "peak_methane_pct": 1.9429722275228565,
+    "motor_energized_s": 2673.0,
+    "water_removed_m3": 53.05465536331055,
+    "pump_electrical_energy_kwh": 3.712500000000261,
+    "methane_emitted_m3": 40.96406527788433,
+    "methane_exhausted_m3": 40.23267070102659,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 10,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.5392275022440591,
+    "methane_pct": 0.45361635553586493
+   },
+   "activations": [
+    [
+     "methane_sensor_bias",
+     1800.0,
+     3600.0,
+     180
+    ]
+   ],
+   "exogenous_scenario_id": "x_1d720387791e0327",
+   "source_event_digest": "s_b47606054f718c2a"
+  },
+  "shared_slow|methane_sensor_bias|2": {
+   "metrics": {
+    "final_water_level_m": 1.7983299067768954,
+    "peak_water_level_m": 2.6554761885942613,
+    "peak_methane_pct": 1.627225742496631,
+    "motor_energized_s": 2290.0,
+    "water_removed_m3": 45.42721729194412,
+    "pump_electrical_energy_kwh": 3.1805555555557334,
+    "methane_emitted_m3": 37.12705057138729,
+    "methane_exhausted_m3": 36.73261062284833,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 9,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.8428041534768778,
+    "methane_pct": 0.4293466703834583
+   },
+   "activations": [
+    [
+     "methane_sensor_bias",
+     1800.0,
+     3600.0,
+     180
+    ]
+   ],
+   "exogenous_scenario_id": "x_e614b2fe3e439963",
+   "source_event_digest": "s_0c6227fd95d8940e"
+  },
+  "shared_slow|methane_sensor_bias|3": {
+   "metrics": {
+    "final_water_level_m": 1.9848235982442335,
+    "peak_water_level_m": 3.0518084833117545,
+    "peak_methane_pct": 1.435074710218457,
+    "motor_energized_s": 2553.0,
+    "water_removed_m3": 50.4135138099737,
+    "pump_electrical_energy_kwh": 3.5458333333335683,
+    "methane_emitted_m3": 37.761385217945694,
+    "methane_exhausted_m3": 37.49109410303434,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 12,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.6911073013625844,
+    "methane_pct": 0.5379915127937733
+   },
+   "activations": [
+    [
+     "methane_sensor_bias",
+     1800.0,
+     3600.0,
+     180
+    ]
+   ],
+   "exogenous_scenario_id": "x_acee1512022f9262",
+   "source_event_digest": "s_4dcc447a341b9552"
+  },
+  "shared_slow|methane_link_loss|1": {
+   "metrics": {
+    "final_water_level_m": 1.455713086688818,
+    "peak_water_level_m": 2.833849777093039,
+    "peak_methane_pct": 1.9429722275228565,
+    "motor_energized_s": 2608.0,
+    "water_removed_m3": 51.63039446062416,
+    "pump_electrical_energy_kwh": 3.622222222222469,
+    "methane_emitted_m3": 40.96406527788433,
+    "methane_exhausted_m3": 40.23267070102659,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 11,
+    "messages_dropped": 360
+   },
+   "initial": {
+    "water_level_m": 1.5392275022440591,
+    "methane_pct": 0.45361635553586493
+   },
+   "activations": [
+    [
+     "methane_link_loss",
+     1800.0,
+     3600.0,
+     360
+    ]
+   ],
+   "exogenous_scenario_id": "x_1d720387791e0327",
+   "source_event_digest": "s_b47606054f718c2a"
+  },
+  "shared_slow|methane_link_loss|2": {
+   "metrics": {
+    "final_water_level_m": 1.0283299067768954,
+    "peak_water_level_m": 2.9902678612345626,
+    "peak_methane_pct": 1.627225742496631,
+    "motor_energized_s": 2675.0,
+    "water_removed_m3": 53.127217291945314,
+    "pump_electrical_energy_kwh": 3.7152777777780392,
+    "methane_emitted_m3": 37.12705057138729,
+    "methane_exhausted_m3": 36.73261062284833,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 9,
+    "messages_dropped": 360
+   },
+   "initial": {
+    "water_level_m": 1.8428041534768778,
+    "methane_pct": 0.4293466703834583
+   },
+   "activations": [
+    [
+     "methane_link_loss",
+     1800.0,
+     3600.0,
+     360
+    ]
+   ],
+   "exogenous_scenario_id": "x_e614b2fe3e439963",
+   "source_event_digest": "s_0c6227fd95d8940e"
+  },
+  "shared_slow|methane_link_loss|3": {
+   "metrics": {
+    "final_water_level_m": 1.8234532500470964,
+    "peak_water_level_m": 3.468598277178827,
+    "peak_methane_pct": 1.435074710218457,
+    "motor_energized_s": 2620.0,
+    "water_removed_m3": 52.027217291945774,
+    "pump_electrical_energy_kwh": 3.6388888888891384,
+    "methane_emitted_m3": 37.761385217945694,
+    "methane_exhausted_m3": 37.49109410303434,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 12,
+    "messages_dropped": 360
+   },
+   "initial": {
+    "water_level_m": 1.6911073013625844,
+    "methane_pct": 0.5379915127937733
+   },
+   "activations": [
+    [
+     "methane_link_loss",
+     1800.0,
+     3600.0,
+     360
+    ]
+   ],
+   "exogenous_scenario_id": "x_acee1512022f9262",
+   "source_event_digest": "s_4dcc447a341b9552"
+  },
+  "shared_slow|pump_capacity_loss|1": {
+   "metrics": {
+    "final_water_level_m": 1.0086130396862405,
+    "peak_water_level_m": 2.324007673845692,
+    "peak_methane_pct": 1.9429722275228565,
+    "motor_energized_s": 2955.0,
+    "water_removed_m3": 56.10139493065078,
+    "pump_electrical_energy_kwh": 4.1041666666669885,
+    "methane_emitted_m3": 40.96406527788433,
+    "methane_exhausted_m3": 40.23267070102659,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 12,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.5392275022440591,
+    "methane_pct": 0.45361635553586493
+   },
+   "activations": [
+    [
+     "pump_capacity_loss",
+     1800.0,
+     3600.0,
+     1800
+    ]
+   ],
+   "exogenous_scenario_id": "x_1d720387791e0327",
+   "source_event_digest": "s_b47606054f718c2a"
+  },
+  "shared_slow|pump_capacity_loss|2": {
+   "metrics": {
+    "final_water_level_m": 1.3384887652108377,
+    "peak_water_level_m": 2.6979684038832685,
+    "peak_methane_pct": 1.627225742496631,
+    "motor_energized_s": 2825.0,
+    "water_removed_m3": 50.025628707605804,
+    "pump_electrical_energy_kwh": 3.923611111111405,
+    "methane_emitted_m3": 37.12705057138729,
+    "methane_exhausted_m3": 36.73261062284833,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 9,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.8428041534768778,
+    "methane_pct": 0.4293466703834583
+   },
+   "activations": [
+    [
+     "pump_capacity_loss",
+     1800.0,
+     3600.0,
+     1800
+    ]
+   ],
+   "exogenous_scenario_id": "x_e614b2fe3e439963",
+   "source_event_digest": "s_0c6227fd95d8940e"
+  },
+  "shared_slow|pump_capacity_loss|3": {
+   "metrics": {
+    "final_water_level_m": 1.8882943916068844,
+    "peak_water_level_m": 3.2019673417457017,
+    "peak_methane_pct": 1.435074710218457,
+    "motor_energized_s": 2803.0,
+    "water_removed_m3": 51.37880587634753,
+    "pump_electrical_energy_kwh": 3.893055555555845,
+    "methane_emitted_m3": 37.761385217945694,
+    "methane_exhausted_m3": 37.49109410303434,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 11,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.6911073013625844,
+    "methane_pct": 0.5379915127937733
+   },
+   "activations": [
+    [
+     "pump_capacity_loss",
+     1800.0,
+     3600.0,
+     1800
+    ]
+   ],
+   "exogenous_scenario_id": "x_acee1512022f9262",
+   "source_event_digest": "s_4dcc447a341b9552"
+  },
+  "shared_slow|ventilation_at_40_percent|1": {
+   "metrics": {
+    "final_water_level_m": 1.2253197718694189,
+    "peak_water_level_m": 2.705366808031392,
+    "peak_methane_pct": 2.7561639174660213,
+    "motor_energized_s": 2723.0,
+    "water_removed_m3": 53.934327608818464,
+    "pump_electrical_energy_kwh": 3.7819444444447163,
+    "methane_emitted_m3": 40.96406527788433,
+    "methane_exhausted_m3": 40.232606137234704,
+    "ventilation_air_volume_m3": 5507.999999999615,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 11,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.5392275022440591,
+    "methane_pct": 0.45361635553586493
+   },
+   "activations": [
+    [
+     "ventilation_at_40_percent",
+     1800.0,
+     3600.0,
+     1800
+    ]
+   ],
+   "exogenous_scenario_id": "x_1d720387791e0327",
+   "source_event_digest": "s_b47606054f718c2a"
+  },
+  "shared_slow|ventilation_at_40_percent|2": {
+   "metrics": {
+    "final_water_level_m": 1.8352733732735895,
+    "peak_water_level_m": 3.240009237367501,
+    "peak_methane_pct": 2.099778441347894,
+    "motor_energized_s": 2270.0,
+    "water_removed_m3": 45.05778262697756,
+    "pump_electrical_energy_kwh": 3.1527777777779513,
+    "methane_emitted_m3": 37.12705057138729,
+    "methane_exhausted_m3": 36.73255862986725,
+    "ventilation_air_volume_m3": 5507.999999999615,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 10,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.8428041534768778,
+    "methane_pct": 0.4293466703834583
+   },
+   "activations": [
+    [
+     "ventilation_at_40_percent",
+     1800.0,
+     3600.0,
+     1800
+    ]
+   ],
+   "exogenous_scenario_id": "x_e614b2fe3e439963",
+   "source_event_digest": "s_0c6227fd95d8940e"
+  },
+  "shared_slow|ventilation_at_40_percent|3": {
+   "metrics": {
+    "final_water_level_m": 1.6210271597785244,
+    "peak_water_level_m": 4.0488080266514554,
+    "peak_methane_pct": 1.6079625829477777,
+    "motor_energized_s": 2715.0,
+    "water_removed_m3": 54.05147819463163,
+    "pump_electrical_energy_kwh": 3.7708333333336035,
+    "methane_emitted_m3": 37.761385217945694,
+    "methane_exhausted_m3": 37.49105574871694,
+    "ventilation_air_volume_m3": 5507.999999999615,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 8,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.6911073013625844,
+    "methane_pct": 0.5379915127937733
+   },
+   "activations": [
+    [
+     "ventilation_at_40_percent",
+     1800.0,
+     3600.0,
+     1800
+    ]
+   ],
+   "exogenous_scenario_id": "x_acee1512022f9262",
+   "source_event_digest": "s_4dcc447a341b9552"
+  },
+  "interlock_precise_large|nominal|1": {
+   "metrics": {
+    "final_water_level_m": 0.9926783431239049,
+    "peak_water_level_m": 3.257474838206152,
+    "peak_methane_pct": 1.9429722275228565,
+    "motor_energized_s": 1905.0,
+    "water_removed_m3": 56.26074189627211,
+    "pump_electrical_energy_kwh": 4.233333333333243,
+    "methane_emitted_m3": 40.96406527788433,
+    "methane_exhausted_m3": 40.23267070102659,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 11,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.5392275022440591,
+    "methane_pct": 0.45361635553586493
+   },
+   "activations": [],
+   "exogenous_scenario_id": "x_1d720387791e0327",
+   "source_event_digest": "s_b47606054f718c2a"
+  },
+  "interlock_precise_large|nominal|2": {
+   "metrics": {
+    "final_water_level_m": 1.7349774463440841,
+    "peak_water_level_m": 2.782345411002166,
+    "peak_methane_pct": 1.627225742496631,
+    "motor_energized_s": 1565.0,
+    "water_removed_m3": 46.06074189627184,
+    "pump_electrical_energy_kwh": 3.477777777777674,
+    "methane_emitted_m3": 37.12705057138729,
+    "methane_exhausted_m3": 36.73261062284833,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 9,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.8428041534768778,
+    "methane_pct": 0.4293466703834583
+   },
+   "activations": [],
+   "exogenous_scenario_id": "x_e614b2fe3e439963",
+   "source_event_digest": "s_0c6227fd95d8940e"
+  },
+  "interlock_precise_large|nominal|3": {
+   "metrics": {
+    "final_water_level_m": 2.3601007896142807,
+    "peak_water_level_m": 3.3166035025931486,
+    "peak_methane_pct": 1.435074710218457,
+    "motor_energized_s": 1585.0,
+    "water_removed_m3": 46.660741896271794,
+    "pump_electrical_energy_kwh": 3.5222222222221165,
+    "methane_emitted_m3": 37.761385217945694,
+    "methane_exhausted_m3": 37.49109410303434,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 9,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.6911073013625844,
+    "methane_pct": 0.5379915127937733
+   },
+   "activations": [],
+   "exogenous_scenario_id": "x_acee1512022f9262",
+   "source_event_digest": "s_4dcc447a341b9552"
+  },
+  "interlock_precise_large|methane_sensor_bias|1": {
+   "metrics": {
+    "final_water_level_m": 1.0646783431239055,
+    "peak_water_level_m": 2.810129574941045,
+    "peak_methane_pct": 1.9429722275228565,
+    "motor_energized_s": 1881.0,
+    "water_removed_m3": 55.54074189627209,
+    "pump_electrical_energy_kwh": 4.179999999999901,
+    "methane_emitted_m3": 40.96406527788433,
+    "methane_exhausted_m3": 40.23267070102659,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 11,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.5392275022440591,
+    "methane_pct": 0.45361635553586493
+   },
+   "activations": [
+    [
+     "methane_sensor_bias",
+     1800.0,
+     3600.0,
+     360
+    ]
+   ],
+   "exogenous_scenario_id": "x_1d720387791e0327",
+   "source_event_digest": "s_b47606054f718c2a"
+  },
+  "interlock_precise_large|methane_sensor_bias|2": {
+   "metrics": {
+    "final_water_level_m": 1.8669774463440796,
+    "peak_water_level_m": 2.694390452820565,
+    "peak_methane_pct": 1.627225742496631,
+    "motor_energized_s": 1521.0,
+    "water_removed_m3": 44.74074189627179,
+    "pump_electrical_energy_kwh": 3.3799999999999004,
+    "methane_emitted_m3": 37.12705057138729,
+    "methane_exhausted_m3": 36.73261062284833,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 9,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.8428041534768778,
+    "methane_pct": 0.4293466703834583
+   },
+   "activations": [
+    [
+     "methane_sensor_bias",
+     1800.0,
+     3600.0,
+     360
+    ]
+   ],
+   "exogenous_scenario_id": "x_e614b2fe3e439963",
+   "source_event_digest": "s_0c6227fd95d8940e"
+  },
+  "interlock_precise_large|methane_sensor_bias|3": {
+   "metrics": {
+    "final_water_level_m": 2.3601007896142807,
+    "peak_water_level_m": 3.3166035025931486,
+    "peak_methane_pct": 1.435074710218457,
+    "motor_energized_s": 1585.0,
+    "water_removed_m3": 46.660741896271794,
+    "pump_electrical_energy_kwh": 3.5222222222221165,
+    "methane_emitted_m3": 37.761385217945694,
+    "methane_exhausted_m3": 37.49109410303434,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 9,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.6911073013625844,
+    "methane_pct": 0.5379915127937733
+   },
+   "activations": [
+    [
+     "methane_sensor_bias",
+     1800.0,
+     3600.0,
+     360
+    ]
+   ],
+   "exogenous_scenario_id": "x_acee1512022f9262",
+   "source_event_digest": "s_4dcc447a341b9552"
+  },
+  "interlock_precise_large|methane_link_loss|1": {
+   "metrics": {
+    "final_water_level_m": 1.0976783431239001,
+    "peak_water_level_m": 2.7081295749415375,
+    "peak_methane_pct": 1.9429722275228565,
+    "motor_energized_s": 1870.0,
+    "water_removed_m3": 55.21074189627208,
+    "pump_electrical_energy_kwh": 4.155555555555453,
+    "methane_emitted_m3": 40.96406527788433,
+    "methane_exhausted_m3": 40.23267070102659,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 10,
+    "messages_dropped": 360
+   },
+   "initial": {
+    "water_level_m": 1.5392275022440591,
+    "methane_pct": 0.45361635553586493
+   },
+   "activations": [
+    [
+     "methane_link_loss",
+     1800.0,
+     3600.0,
+     360
+    ]
+   ],
+   "exogenous_scenario_id": "x_1d720387791e0327",
+   "source_event_digest": "s_b47606054f718c2a"
+  },
+  "interlock_precise_large|methane_link_loss|2": {
+   "metrics": {
+    "final_water_level_m": 1.3749774463440818,
+    "peak_water_level_m": 3.0228100764849883,
+    "peak_methane_pct": 1.627225742496631,
+    "motor_energized_s": 1685.0,
+    "water_removed_m3": 49.66074189627198,
+    "pump_electrical_energy_kwh": 3.744444444444329,
+    "methane_emitted_m3": 37.12705057138729,
+    "methane_exhausted_m3": 36.73261062284833,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 9,
+    "messages_dropped": 360
+   },
+   "initial": {
+    "water_level_m": 1.8428041534768778,
+    "methane_pct": 0.4293466703834583
+   },
+   "activations": [
+    [
+     "methane_link_loss",
+     1800.0,
+     3600.0,
+     360
+    ]
+   ],
+   "exogenous_scenario_id": "x_e614b2fe3e439963",
+   "source_event_digest": "s_0c6227fd95d8940e"
+  },
+  "interlock_precise_large|methane_link_loss|3": {
+   "metrics": {
+    "final_water_level_m": 2.1951007896142802,
+    "peak_water_level_m": 3.426343504872091,
+    "peak_methane_pct": 1.435074710218457,
+    "motor_energized_s": 1640.0,
+    "water_removed_m3": 48.31074189627184,
+    "pump_electrical_energy_kwh": 3.6444444444443334,
+    "methane_emitted_m3": 37.761385217945694,
+    "methane_exhausted_m3": 37.49109410303434,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 11,
+    "messages_dropped": 360
+   },
+   "initial": {
+    "water_level_m": 1.6911073013625844,
+    "methane_pct": 0.5379915127937733
+   },
+   "activations": [
+    [
+     "methane_link_loss",
+     1800.0,
+     3600.0,
+     360
+    ]
+   ],
+   "exogenous_scenario_id": "x_acee1512022f9262",
+   "source_event_digest": "s_4dcc447a341b9552"
+  },
+  "interlock_precise_large|pump_capacity_loss|1": {
+   "metrics": {
+    "final_water_level_m": 0.9573945270920082,
+    "peak_water_level_m": 3.232666351189014,
+    "peak_methane_pct": 1.9429722275228565,
+    "motor_energized_s": 1975.0,
+    "water_removed_m3": 56.61358005659117,
+    "pump_electrical_energy_kwh": 4.388888888888823,
+    "methane_emitted_m3": 40.96406527788433,
+    "methane_exhausted_m3": 40.23267070102659,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 11,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.5392275022440591,
+    "methane_pct": 0.45361635553586493
+   },
+   "activations": [
+    [
+     "pump_capacity_loss",
+     1800.0,
+     3600.0,
+     1800
+    ]
+   ],
+   "exogenous_scenario_id": "x_1d720387791e0327",
+   "source_event_digest": "s_b47606054f718c2a"
+  },
+  "interlock_precise_large|pump_capacity_loss|2": {
+   "metrics": {
+    "final_water_level_m": 1.6021936285222398,
+    "peak_water_level_m": 2.782889562853537,
+    "peak_methane_pct": 1.627225742496631,
+    "motor_energized_s": 1850.0,
+    "water_removed_m3": 47.38858007449043,
+    "pump_electrical_energy_kwh": 4.1111111111110015,
+    "methane_emitted_m3": 37.12705057138729,
+    "methane_exhausted_m3": 36.73261062284833,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 9,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.8428041534768778,
+    "methane_pct": 0.4293466703834583
+   },
+   "activations": [
+    [
+     "pump_capacity_loss",
+     1800.0,
+     3600.0,
+     1800
+    ]
+   ],
+   "exogenous_scenario_id": "x_e614b2fe3e439963",
+   "source_event_digest": "s_0c6227fd95d8940e"
+  },
+  "interlock_precise_large|pump_capacity_loss|3": {
+   "metrics": {
+    "final_water_level_m": 2.279816971792446,
+    "peak_water_level_m": 3.3169278299475176,
+    "peak_methane_pct": 1.435074710218457,
+    "motor_energized_s": 1735.0,
+    "water_removed_m3": 47.46358007449039,
+    "pump_electrical_energy_kwh": 3.8555555555554353,
+    "methane_emitted_m3": 37.761385217945694,
+    "methane_exhausted_m3": 37.49109410303434,
+    "ventilation_air_volume_m3": 6479.999999999329,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 9,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.6911073013625844,
+    "methane_pct": 0.5379915127937733
+   },
+   "activations": [
+    [
+     "pump_capacity_loss",
+     1800.0,
+     3600.0,
+     1800
+    ]
+   ],
+   "exogenous_scenario_id": "x_acee1512022f9262",
+   "source_event_digest": "s_4dcc447a341b9552"
+  },
+  "interlock_precise_large|ventilation_at_40_percent|1": {
+   "metrics": {
+    "final_water_level_m": 1.067678343123909,
+    "peak_water_level_m": 2.8168618604032765,
+    "peak_methane_pct": 2.7561639174660213,
+    "motor_energized_s": 1880.0,
+    "water_removed_m3": 55.510741896272116,
+    "pump_electrical_energy_kwh": 4.177777777777679,
+    "methane_emitted_m3": 40.96406527788433,
+    "methane_exhausted_m3": 40.232606137234704,
+    "ventilation_air_volume_m3": 5507.999999999615,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 9,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.5392275022440591,
+    "methane_pct": 0.45361635553586493
+   },
+   "activations": [
+    [
+     "ventilation_at_40_percent",
+     1800.0,
+     3600.0,
+     1800
+    ]
+   ],
+   "exogenous_scenario_id": "x_1d720387791e0327",
+   "source_event_digest": "s_b47606054f718c2a"
+  },
+  "interlock_precise_large|ventilation_at_40_percent|2": {
+   "metrics": {
+    "final_water_level_m": 1.475903145196787,
+    "peak_water_level_m": 3.315777851791559,
+    "peak_methane_pct": 2.099778441347894,
+    "motor_energized_s": 1654.0,
+    "water_removed_m3": 48.65148490774483,
+    "pump_electrical_energy_kwh": 3.675555555555443,
+    "methane_emitted_m3": 37.12705057138729,
+    "methane_exhausted_m3": 36.73255862986725,
+    "ventilation_air_volume_m3": 5507.999999999615,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 8,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.8428041534768778,
+    "methane_pct": 0.4293466703834583
+   },
+   "activations": [
+    [
+     "ventilation_at_40_percent",
+     1800.0,
+     3600.0,
+     1800
+    ]
+   ],
+   "exogenous_scenario_id": "x_e614b2fe3e439963",
+   "source_event_digest": "s_0c6227fd95d8940e"
+  },
+  "interlock_precise_large|ventilation_at_40_percent|3": {
+   "metrics": {
+    "final_water_level_m": 1.8504588528233163,
+    "peak_water_level_m": 4.11546598926523,
+    "peak_methane_pct": 1.6079625829477777,
+    "motor_energized_s": 1745.0,
+    "water_removed_m3": 51.75716126418186,
+    "pump_electrical_energy_kwh": 3.8777777777776565,
+    "methane_emitted_m3": 37.761385217945694,
+    "methane_exhausted_m3": 37.49105574871694,
+    "ventilation_air_volume_m3": 5507.999999999615,
+    "motor_energized_above_1pct_s": 0.0,
+    "controller_transitions": 8,
+    "messages_dropped": 0
+   },
+   "initial": {
+    "water_level_m": 1.6911073013625844,
+    "methane_pct": 0.5379915127937733
+   },
+   "activations": [
+    [
+     "ventilation_at_40_percent",
+     1800.0,
+     3600.0,
+     1800
+    ]
+   ],
+   "exogenous_scenario_id": "x_acee1512022f9262",
+   "source_event_digest": "s_4dcc447a341b9552"
+  }
+ }
+}

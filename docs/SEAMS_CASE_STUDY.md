@@ -1,3 +1,6 @@
+> **Historical document.** It describes the repository before the consolidation of 10 November 2026 (module paths, signal
+> names and physics of that time). For the current code see `docs/README.md`.
+
 # The mine-pump CPS as a SEAMS 2027 case study (`riskcps.seams`)
 
 Branch `SEAMS2027`. This layer turns the single pump station into a controlled

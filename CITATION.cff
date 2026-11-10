@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use RiskCPS, please cite it as below. State the package version and the model profile with its version, and that the parameters are illustrative."
+title: "RiskCPS: a configurable, executable mine-pump cyber-physical system for dependability research"
+type: software
+authors:
+  - family-names: Fabarisov
+    given-names: Tagir
+version: 0.2.0
+date-released: 2026-11-10
+repository-code: "https://github.com/TagirFabarisov/RiskCPS"
+keywords:
+  - cyber-physical systems
+  - dependability
+  - fault injection
+  - simulation
+  - benchmark

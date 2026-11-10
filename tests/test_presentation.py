@@ -1,3 +1,8 @@
+import pytest
+
+for _module in ('matplotlib', 'networkx'):
+    pytest.importorskip(_module, reason="viewer tests need the optional viewer packages")
+
 """The viewer-neutral presentation layer: labels, units, cards, chains, properties, trace rows."""
 import matplotlib
 

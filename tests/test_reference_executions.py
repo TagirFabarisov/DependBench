@@ -1,0 +1,36 @@
+"""Stored reference executions of the default model profile (specification 09 §9.4): 60 executions summarised by a few
+physical quantities and the fault activation table, compared with a small tolerance. A difference means the model's
+behaviour changed: either by accident (find it), or on purpose (then the profile gets a new version and
+``python scripts/make_reference_executions.py`` writes a new file beside the old one)."""
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+import riskcps as rc
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "make_reference_executions.py"
+if not SCRIPT.exists():
+    pytest.skip("scripts/ is not next to the tests", allow_module_level=True)
+spec = importlib.util.spec_from_file_location("make_reference_executions", SCRIPT)
+ref = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ref)
+
+
+def test_reference_executions_of_the_default_profile():
+    profile = rc.get_profile(rc.DEFAULT_PROFILE)
+    path = Path(__file__).parent / "fixtures" / f"reference_{profile.id}_v{profile.version}.json"
+    if not path.exists():
+        pytest.skip(f"no stored reference executions for {profile.id} version {profile.version}: run scripts/make_reference_executions.py")
+    stored = json.loads(path.read_text())
+    assert stored["model_profile"]["version"] == profile.version and len(stored["runs"]) == 60
+    now = ref.execute(rc.DEFAULT_PROFILE)
+    assert set(now) == set(stored["runs"])
+    for key, old in stored["runs"].items():
+        new = now[key]
+        assert new["exogenous_scenario_id"] == old["exogenous_scenario_id"] and new["source_event_digest"] == old["source_event_digest"], key
+        assert new["activations"] == old["activations"], key
+        for name, value in old["metrics"].items():
+            assert new["metrics"][name] == pytest.approx(value, rel=1e-9, abs=1e-9), f"{key}: {name}"
+        assert new["initial"] == pytest.approx(old["initial"], rel=1e-12), key

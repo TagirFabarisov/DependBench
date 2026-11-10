@@ -1,3 +1,6 @@
+> **Historical document.** It describes the repository before the consolidation of 10 November 2026 (module paths, signal
+> names and physics of that time). For the current code see `docs/README.md`.
+
 # Mapping the Simulink mine-pump case study onto RiskCPS
 
 Source inspected (2026-09-28): `mine_pump_system_GA.slx` (unpacked XML: root

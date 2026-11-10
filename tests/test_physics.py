@@ -101,7 +101,7 @@ def test_PHY02_closed_form_at_600_s_for_every_step_size(dt):
     r = rc.simulate(conditions=cond, seed=1, record=["methane.concentration_pct"])
     t, c = r.signal("methane.concentration_pct")
     assert t[-1] == 600.0 and abs(c[-1] - expected_pct) < 1e-12
-    assert abs(expected_pct - 0.41607) < 1e-4, "the number quoted in the README"
+    assert abs(expected_pct - 0.41601) < 1e-5, "the number quoted in the README"
     closed = 100.0 * (q / (Q + q)) * (1.0 - np.exp(-((Q + q) / V) * t))
     assert np.abs(c - closed).max() < 1e-12
 

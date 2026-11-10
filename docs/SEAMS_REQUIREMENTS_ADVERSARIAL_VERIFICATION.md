@@ -1,3 +1,6 @@
+> **Note (10 November 2026).** The requirement definitions below are those in force for the optional monitor set
+> `seams_p1_p5` (`riskcps.requirements`). Module paths, and any physics mentioned, are those of October 2026.
+
 # Adversarial verification of the engineering requirements P1–P5
 
 > **Status note, 15 October 2026.** This is the first-edition diagnostic (14 October) and is kept
