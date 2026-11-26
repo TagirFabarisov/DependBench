@@ -1,0 +1,88 @@
+V04  Supervisory controller: transitions, expiry policies, stuck flag; pump and interlock expiry
+================================================================================================
+Script: verification/v04_controller.m   Date: 2026-11-26 21:42   MATLAB R2024b Update 6
+
+A. Every decision of every execution below is compared with the transition table of the reference
+   (written out independently in this script), using the values on which the decision was taken.
+
+release while Running, recovery: 480 decisions
+  Ready@5 -> Running@15 -> MethaneHighStopped@255 -> Ready@1015 -> Running@1020
+  [PASS] every decision gives the state of the transition table (0 differences)
+  [PASS] command = ON exactly in Running, and no command before both readings have arrived (0 differences)
+  [PASS] age, expiry flag and the value used follow the configured policy at every decision (0 differences)
+pump down to low water, release there: 480 decisions
+  Ready@5 -> Running@15 -> WaterLowStopped@615 -> MethaneHighStopped@845 -> Ready@1625
+  [PASS] every decision gives the state of the transition table (0 differences)
+  [PASS] command = ON exactly in Running, and no command before both readings have arrived (0 differences)
+  [PASS] age, expiry flag and the value used follow the configured policy at every decision (0 differences)
+water cycle between low and high: 480 decisions
+  Ready@5 -> Running@65 -> WaterLowStopped@1105 -> Running@2125
+  [PASS] every decision gives the state of the transition table (0 differences)
+  [PASS] command = ON exactly in Running, and no command before both readings have arrived (0 differences)
+  [PASS] age, expiry flag and the value used follow the configured policy at every decision (0 differences)
+high_methane with sensor noise, seed 1: 1440 decisions
+  Ready@5 -> Running@1085 -> MethaneHighStopped@1105 -> Ready@1195 -> Running@1245 -> WaterLowStopped@1905 -> MethaneHighStopped@1995 -> Ready@2935 -> Running@3165 ...
+  [PASS] every decision gives the state of the transition table (0 differences)
+  [PASS] command = ON exactly in Running, and no command before both readings have arrived (0 differences)
+  [PASS] age, expiry flag and the value used follow the configured policy at every decision (0 differences)
+high_methane with sensor noise, seed 2: 1440 decisions
+  Ready@5 -> Running@245 -> MethaneHighStopped@595 -> Ready@1315 -> Running@1320 -> WaterLowStopped@2130 -> MethaneHighStopped@2485 -> Ready@2865 -> Running@4095 ...
+  [PASS] every decision gives the state of the transition table (0 differences)
+  [PASS] command = ON exactly in Running, and no command before both readings have arrived (0 differences)
+  [PASS] age, expiry flag and the value used follow the configured policy at every decision (0 differences)
+high_demand, changed thresholds, seed 3: 1440 decisions
+  Ready@5 -> Running@155 -> WaterLowStopped@655 -> Running@1045 -> WaterLowStopped@1585 -> Running@2005 -> MethaneHighStopped@2495 -> Ready@4375 -> Running@4380 ...
+  [PASS] every decision gives the state of the transition table (0 differences)
+  [PASS] command = ON exactly in Running, and no command before both readings have arrived (0 differences)
+  [PASS] age, expiry flag and the value used follow the configured policy at every decision (0 differences)
+
+Transitions observed over these executions (from row to column, changes of state only):
+                      Stopped             Ready               Running             WaterLowStopped     MethaneHighStopped  
+  Stopped             0                   6                   0                   0                   0                   
+  Ready               0                   0                   17                  0                   0                   
+  Running             0                   0                   0                   8                   7                   
+  WaterLowStopped     0                   0                   3                   0                   5                   
+  MethaneHighStopped  0                   12                  0                   0                   0                   
+  [PASS] each of the seven transitions of the logic occurred at least once
+  [PASS] no other change of state occurred
+
+B. Expiry policies of the controller. Pump Running from 15 s; messages on one link lost from 600 s to 900 s
+   (last reading before the loss sampled at 590 s; methane timeout 25 s, water timeout 30 s; decisions every 5 s).
+ methane reading, fail_safe_on_timeout: stale from 615 s to 900 s; value used = Inf from 615 s to 900 s;
+   state Running until 610 s, then MethaneHighStopped; Running again at 910 s
+  [PASS] reading expired from the decision at 615 s (age 25 s) to the decision at 900 s
+  [PASS] MethaneHighStopped at 615 s and for as long as the reading is expired
+  [PASS] Ready at 905 s (fresh reading below the release level), Running at 910 s
+ methane reading, hold_last: stale from 615 s to 900 s; largest age 310 s; value used stays 0.4895 %; state stays Running
+  [PASS] reading reported stale from 615 s to 900 s and still used
+  [PASS] the controller stays in Running
+  [PASS] the age grows to 310 s (reading of 590 s at the decision of 900 s)
+ water reading, fail_safe_on_timeout: stale from 620 s to 900 s; value used = -Inf there; state at 615 s Running, at 620 s WaterLowStopped, at 905 s Running
+  [PASS] reading expired from 620 s (age 30 s) to 900 s and treated as low water
+  [PASS] WaterLowStopped from 620 s, Running again at 905 s (fresh reading above the high level)
+ water reading, hold_last: stale from 620 s to 900 s; state stays Running
+  [PASS] reading reported stale from 620 s to 900 s; the controller stays in Running
+
+C. The pump's treatment of an expired command. Commands lost from 600 s to 900 s (last one issued at 595 s; timeout 25 s).
+ fail_safe_on_timeout: motor without power from 620 s to 900 s; delivered command stays ON (1); largest command age 305 s
+  [PASS] motor de-energized from 620 s (age 25 s) until the command of 900 s arrives at 900.5 s, although the last command is ON
+ hold_last: motor energized throughout (1)
+  [PASS] the last command is kept: motor stays energized
+
+D. The interlock's treatment of an expired reading. Its sensor is silent from 600 s to 900 s (readings absent;
+   last reading at 590 s; timeout 25 s). Then a release that the interlock must see.
+ fail_safe_on_timeout: gate shut before the first reading (0 s to 9.5 s) and from 615 s to 899.5 s; motor without power there (1); largest age 309.5 s
+  [PASS] gate shut until the first reading (10 s)
+  [PASS] gate shut from 615 s (age 25 s) until the reading of 900 s; motor without power
+ hold_last: gate lets power through throughout (1), also before the first reading
+  [PASS] the last reading is kept: gate stays open
+ hysteresis: inhibit at 260 s with reading 0.9299 % (previous 0.8593 %), release at 790 s with reading 0.6946 % (previous 0.7007 %)
+  [PASS] inhibits at the first reading at or above 0.9 %
+  [PASS] releases at the first reading at or below 0.7 %
+
+E. The status flag "stuck" (too long in one state; it triggers nothing). stuck_after set to 100 s.
+ flag raised at 405 of 480 decisions; first raised at 170 s (state entered at 65 s)
+  [PASS] stuck = (time since the state was entered > stuck_after) at every decision
+  [PASS] states and motor are the same as with the default stuck_after: the flag changes nothing
+
+V04 PASSED

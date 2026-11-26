@@ -1,0 +1,7 @@
+{"schema": "riskcps-common-faults-1",
+ "faults": [
+  {"name": "methane readings lost", "point": "methane_link.message", "kind": "absent", "start_s": 600, "duration_s": 300},
+  {"name": "methane sensor reads low", "point": "methane_sensor.reading_pct", "kind": "offset", "value": -0.3, "start_s": 1200, "duration_s": 300},
+  {"name": "pump at half capacity", "point": "pump.capacity_m3_s", "kind": "forced_value", "value": 0.01, "start_s": 1800, "duration_s": 600},
+  {"name": "water reading held", "point": "water_sensor.reading_m", "kind": "held_value", "start_s": 2400, "duration_s": 300}
+ ]}

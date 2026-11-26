@@ -1,0 +1,48 @@
+V07  Matched pair: the same environment without and with faults
+===============================================================
+Script: verification/v07_pair.m   Date: 2026-11-26 21:43   MATLAB R2024b Update 6
+
+Scenario high_methane, seed 7, 3600 s, interlock present. Faults: ventilation unavailable 900..1500 s; random loss of half the pump capacity.
+Environment drawn once: initial level 1.6677 m, initial methane 0.5383 %, 1 surges, 3 release events.
+
+  [PASS] identical in both executions: initial level m
+  [PASS] identical in both executions: initial methane pct
+  [PASS] identical in both executions: inflow total
+  [PASS] identical in both executions: inflow background
+  [PASS] identical in both executions: methane emission
+  [PASS] identical in both executions: surges
+  [PASS] identical in both executions: sensor noise seeds
+  water_sensor.reading_m: 360 samples, noise standard deviation 0.0520, largest difference between the two executions 2.22e-16
+  [PASS] the same noise at every sample, although the true values differ
+  methane_sensor.reading_pct: 360 samples, noise standard deviation 0.0508, largest difference between the two executions 1.11e-16
+  [PASS] the same noise at every sample, although the true values differ
+  interlock_sensor.reading_pct: 360 samples, noise standard deviation 0.0497, largest difference between the two executions 1.11e-16
+  [PASS] the same noise at every sample, although the true values differ
+  [PASS] faults active in the faulty execution only
+
+What differs (faulty - nominal):
+  water_removed_m3                           24.875 ->        24.63
+  water_balance_residual_m3              1.1475e-12 ->   1.3145e-12
+  peak_water_level_m                          2.113 ->       2.8361
+  final_water_level_m                         2.113 ->       2.1375
+  pump_electrical_energy_kwh                 1.7361 ->       1.7292
+  motor_energized_s                            1250 ->         1245
+  pump_discharging_s                           1249 ->         1243
+  motor_energization_changes                      2 ->            4
+  peak_methane_pct                           1.4058 ->       1.4591
+  final_methane_pct                         0.67777 ->      0.67943
+  methane_time_above_1pct_s                     317 ->          848
+  methane_exhausted_m3                       19.822 ->       19.817
+  methane_mass_balance_residual_m3      -6.5226e-13 ->  -8.0247e-13
+  ventilation_air_volume_m3                    3240 ->         2700
+  controller_transitions                          4 ->            6
+  faults_configured                               0 ->            2
+  faults_activated                                0 ->            2
+  methane concentration: identical up to 900 s, then up to 0.945 % higher in the faulty execution
+  [PASS] the two executions are identical until the first fault acts and differ afterwards
+
+The pair is repeatable: the same call again
+  [PASS] identical levels, concentrations and fault activations
+  [PASS] another seed gives another environment
+
+V07 PASSED

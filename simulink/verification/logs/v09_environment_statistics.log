@@ -1,0 +1,73 @@
+V09  Stochastic laws of the environment generator (riskcps_generate_exogenous)
+==============================================================================
+Script: verification/v09_environment_statistics.m   Date: 2026-11-26 21:43   MATLAB R2024b Update 6
+
+
+Scenario nominal, 400 seeds, 7200 s each
+  statistic                                            sample          law std. error
+  initial water level, mean [m]                        1.5112          1.5      0.015
+  initial water level, spread [m]                     0.29785          0.3      0.011
+  initial methane, mean [%]                           0.50028          0.5      0.005
+  initial methane, spread [%]                          0.1023          0.1     0.0035
+  surges per execution                                 1.4375       1.3333      0.058
+  surge volume, mean [m3]                              2.9671            3       0.13
+  methane releases per execution                        3.015            3      0.087
+  release volume min(Exp(1.5), 4.5), mean [m3]           1.41       1.4253      0.036
+  time between release onsets, mean [s] (*)            1443.5          NaN        NaN
+  background inflow (law without the truncation at zero in brackets): mean 0.005011 m3/s (0.005000), spread about the scenario mean
+    0.00196 m3/s (0.00200), correlation at a lag of 60 s 0.536 (0.547)
+  largest release volume 4.5000 m3 (cap 4.5 m3); every release lasts 120 s; smallest inflow 0.0041 m3/s
+  [PASS] every statistic with a law lies within four standard errors of it
+  [PASS] volumes capped, durations fixed, initial state in its physical range
+  the same statistics from the Python generator (seeds 1..400): mean 0.005037 m3/s, spread 0.00195 m3/s, correlation 0.532;
+    surges 1.385 and releases 2.993 per execution, mean volumes 2.925 m3 and 1.435 m3, initial level 1.4986 m (spread 0.3078), initial methane 0.4983 % (0.0983)
+  [PASS] background inflow: mean within 2 %, spread within 3 % and 60 s correlation within 0.03 of the Python sample (both include the truncation at zero)
+
+Scenario high_methane, 400 seeds, 7200 s each
+  statistic                                            sample          law std. error
+  initial water level, mean [m]                        1.5112          1.5      0.015
+  initial water level, spread [m]                     0.29785          0.3      0.011
+  initial methane, mean [%]                           0.50028          0.5      0.005
+  initial methane, spread [%]                          0.1023          0.1     0.0035
+  surges per execution                                 1.4375       1.3333      0.058
+  surge volume, mean [m3]                              2.9671            3       0.13
+  methane releases per execution                         7.92            8       0.14
+  release volume min(Exp(1.5), 4.5), mean [m3]         1.4167       1.4253      0.022
+  time between release onsets, mean [s] (*)            771.53          NaN        NaN
+  background inflow (law without the truncation at zero in brackets): mean 0.005011 m3/s (0.005000), spread about the scenario mean
+    0.00196 m3/s (0.00200), correlation at a lag of 60 s 0.536 (0.547)
+  largest release volume 4.5000 m3 (cap 4.5 m3); every release lasts 120 s; smallest inflow 0.0041 m3/s
+  [PASS] every statistic with a law lies within four standard errors of it
+  [PASS] volumes capped, durations fixed, initial state in its physical range
+  the same statistics from the Python generator (seeds 1..400): mean 0.005037 m3/s, spread 0.00195 m3/s, correlation 0.532;
+    surges 1.385 and releases 7.99 per execution, mean volumes 2.925 m3 and 1.422 m3, initial level 1.4986 m (spread 0.3078), initial methane 0.4983 % (0.0983)
+  [PASS] background inflow: mean within 2 %, spread within 3 % and 60 s correlation within 0.03 of the Python sample (both include the truncation at zero)
+
+Scenario low_demand, 400 seeds, 7200 s each
+  statistic                                            sample          law std. error
+  initial water level, mean [m]                        1.5112          1.5      0.015
+  initial water level, spread [m]                     0.29785          0.3      0.011
+  initial methane, mean [%]                           0.50028          0.5      0.005
+  initial methane, spread [%]                          0.1023          0.1     0.0035
+  surges per execution                                 1.4375       1.3333      0.058
+  surge volume, mean [m3]                              2.9671            3       0.13
+  methane releases per execution                        3.015            3      0.087
+  release volume min(Exp(1.5), 4.5), mean [m3]           1.41       1.4253      0.036
+  time between release onsets, mean [s] (*)            1443.5          NaN        NaN
+  background inflow (law without the truncation at zero in brackets): mean 0.003057 m3/s (0.003000), spread about the scenario mean
+    0.00142 m3/s (0.00150), correlation at a lag of 60 s 0.517 (0.547)
+  largest release volume 4.5000 m3 (cap 4.5 m3); every release lasts 120 s; smallest inflow 0.00244 m3/s
+  [PASS] every statistic with a law lies within four standard errors of it
+  [PASS] volumes capped, durations fixed, initial state in its physical range
+  the same statistics from the Python generator (seeds 1..400): mean 0.003076 m3/s, spread 0.00142 m3/s, correlation 0.514;
+    surges 1.385 and releases 2.993 per execution, mean volumes 2.925 m3 and 1.435 m3, initial level 1.4986 m (spread 0.3078), initial methane 0.4983 % (0.0983)
+  [PASS] background inflow: mean within 2 %, spread within 3 % and 60 s correlation within 0.03 of the Python sample (both include the truncation at zero)
+
+(*) within one execution of 7200 s, so shorter than 1/rate; listed for information.
+
+The same seed gives the same environment; processes draw from separate streams:
+  [PASS] two calls with seed 5 are identical
+  [PASS] changing the methane release rate changes the releases only: inflow, surges and initial level stay the same
+  [PASS] an explicit release event is added to the stochastic ones
+
+V09 PASSED

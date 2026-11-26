@@ -1,0 +1,30 @@
+V01  Methane balance of one well-mixed volume against the closed form
+=====================================================================
+Script: verification/v01_methane_closed_form.m   Date: 2026-11-26 21:41   MATLAB R2024b Update 6
+
+V = 300 m3, Q = 0.9 m3/s, q = 0.0045 m3/s; equilibrium q/(Q+q) = 0.49751 %
+
+A. No releases, from zero: c(t) = q/(Q+q) (1 - exp(-(Q+q) t / V))
+  c(600 s) = 0.41601 % (closed form 0.41601 %, expected 0.41601 %); c(3600 s) = 0.49750 %
+  largest difference from the closed form over 3600 s (7201 samples): 7.83e-15 %
+  [PASS] c(600 s) = 0.41601 % to five decimals
+  [PASS] trajectory equals the closed form within 1e-9 %
+  [PASS] equilibrium 0.49751 %
+
+B. Started at the equilibrium: the concentration must not move
+  largest deviation from 0.49751 % over 3600 s: 5.55e-17 %
+  [PASS] stays at the equilibrium within 1e-12 %
+
+C. Two release events whose edges do not lie on the solver grid (onset 600.3 s, 120 s, 3 m3; onset 1500.7 s, 60.4 s, 1.2 m3)
+  peak 1.30573 % (piecewise closed form 1.30573 %); largest difference 7.49e-07 %
+  methane emitted: 20.4 m3 (expected 20.4 m3 = background + 4.2 m3)
+  (the model spreads a release edge over the solver step that contains it: the emitted volume is exact, the
+   concentration differs from the exact solution only within that step and by a second-order amount afterwards)
+  [PASS] trajectory equals the piecewise closed form within 1e-4 %
+  [PASS] emitted volume exact within 1e-9 m3
+
+D. Ventilation off between 600 s and 1200 s (external schedule): dc/dt = q (1 - c) / V
+  c(600) = 0.448775 (0.448775), c(1200) = 1.340716 (1.340716), c(1800) = 0.635644 (0.635644)   [model (closed form)]
+  [PASS] three instants equal the closed form within 1e-9 %
+
+V01 PASSED

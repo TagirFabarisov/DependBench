@@ -1,0 +1,237 @@
+V08  Comparison with the Python reference implementation in identical environments
+==================================================================================
+Script: verification/v08_python_comparison.m   Date: 2026-11-26 21:43   MATLAB R2024b Update 6
+
+Case 1. No random input at all: constant inflow 0.01 m3/s, no surges, two explicit methane releases
+        (900 s: 3 m3 in 120 s; 2200 s: 6 m3 in 300 s), initial level 1.8 m, initial methane 0.4 %, 3600 s,
+        default architecture with noise-free sensors.
+        Python: riskcps 0.4.0, fiblock 0.3.0, NumPy 2.0.2, model profile minepump_v2_illustrative 2.0. Simulink: R2024b Update 6, ode4, step 0.5 s.
+
+  [PASS] identical environment: same initial state, inflow of every step equal (largest difference 0 m3/s), cumulative methane emission equal (7.7e-13 m3)
+  computing time of the execution alone: Simulink 0.68 s, Python 0.082 s
+  trajectory (every 1 s)             largest |diff|    mean |diff|
+  water level [m]                          0.000998       0.000432
+  methane concentration [%]                 3.2e-14       7.86e-15
+  rotor speed [1]                            0.0952       0.000729
+  controller decisions: 720 on both sides (1); decisions with a different state: 0
+  changes of state (time: new state), Simulink | Python:
+           5: Ready                  |      5: Ready                 
+         215: Running                |    215: Running               
+         945: MethaneHighStopped     |    945: MethaneHighStopped    
+        1725: Ready                  |   1725: Ready                 
+        1730: Running                |   1730: Running               
+        2255: MethaneHighStopped     |   2255: MethaneHighStopped    
+        3355: Ready                  |   3355: Ready                 
+        3360: Running                |   3360: Running               
+  same sequence of states: 1; largest difference between the times of corresponding changes: 0 s
+  motor switching instants: 5 on both sides; Simulink minus Python: [-0.5 -0.5 -0.5 -0.5 -0.5] s (first 5)
+  quantity                                 Simulink         Python     difference
+  water_incoming_m3                              36             36      -1.44e-12
+  water_removed_m3                          29.4838        29.4747        0.00916
+  peak_water_level_m                        2.68034        2.68074      -0.000395
+  final_water_level_m                       2.45162        2.45253      -0.000916
+  time_above_flood_level_s                        0              0              0
+  pump_electrical_energy_kwh                2.07569          2.075       0.000694
+  motor_energized_s                          1494.5           1494            0.5
+  pump_discharging_s                         1488.5           1488            0.5
+  motor_energization_changes                      5              5              0
+  peak_methane_pct                          1.80544        1.80544      -3.02e-14
+  final_methane_pct                        0.544964       0.544964       6.11e-15
+  methane_time_above_1pct_s                     752            753             -1
+  motor_energized_above_1pct_s                    0              0              0
+  methane_emitted_m3                           25.2           25.2       7.67e-13
+  methane_exhausted_m3                      24.7651        24.7651       6.75e-14
+  ventilation_air_volume_m3                    3240           3240      -5.41e-10
+  controller_transitions                          8              8              0
+  messages_sent                                1438           1438              0
+  messages_delivered                           1435           1435              0
+  messages_dropped                                0              0              0
+  balance residuals: water 3e-12 m3 (Simulink) -2.9e-12 m3 (Python); methane -1.1e-12 m3 (Simulink) -4.4e-13 m3 (Python)
+
+Case 1b. Case 1 again, with the Python physics step set to the Simulink solver step (physics_dt_s = 0.5 s).
+         In Python the motor's electrical state changes on the physics grid; a command that arrives 0.5 s after a decision
+         acts at the next whole second with a 1 s grid and at once with a 0.5 s grid, as it does in Simulink.
+
+  [PASS] identical environment: same initial state, inflow of every step equal (largest difference 0 m3/s), cumulative methane emission equal (0 m3)
+  computing time of the execution alone: Simulink 0.68 s, Python 0.092 s
+  trajectory (every 0.5 s)           largest |diff|    mean |diff|
+  water level [m]                          0.000255       0.000127
+  methane concentration [%]                2.38e-14       5.27e-15
+  rotor speed [1]                          3.33e-07       6.29e-09
+  controller decisions: 720 on both sides (1); decisions with a different state: 0
+  changes of state (time: new state), Simulink | Python:
+           5: Ready                  |      5: Ready                 
+         215: Running                |    215: Running               
+         945: MethaneHighStopped     |    945: MethaneHighStopped    
+        1725: Ready                  |   1725: Ready                 
+        1730: Running                |   1730: Running               
+        2255: MethaneHighStopped     |   2255: MethaneHighStopped    
+        3355: Ready                  |   3355: Ready                 
+        3360: Running                |   3360: Running               
+  same sequence of states: 1; largest difference between the times of corresponding changes: 0 s
+  motor switching instants: 5 on both sides; Simulink minus Python: [0 0 0 0 0] s (first 5)
+  quantity                                 Simulink         Python     difference
+  water_incoming_m3                              36             36              0
+  water_removed_m3                          29.4838        29.4862       -0.00238
+  peak_water_level_m                        2.68034         2.6801       0.000244
+  final_water_level_m                       2.45162        2.45138       0.000238
+  time_above_flood_level_s                        0              0              0
+  pump_electrical_energy_kwh                2.07569        2.07569      -1.65e-13
+  motor_energized_s                          1494.5         1494.5              0
+  pump_discharging_s                         1488.5         1488.5              0
+  motor_energization_changes                      5              5              0
+  peak_methane_pct                          1.80544        1.80544      -2.26e-14
+  final_methane_pct                        0.544964       0.544964       3.77e-15
+  methane_time_above_1pct_s                     752            752              0
+  motor_energized_above_1pct_s                    0              0              0
+  methane_emitted_m3                           25.2           25.2              0
+  methane_exhausted_m3                      24.7651        24.7651       2.49e-14
+  ventilation_air_volume_m3                    3240           3240              0
+  controller_transitions                          8              8              0
+  messages_sent                                1438           1438              0
+  messages_delivered                           1435           1435              0
+  messages_dropped                                0              0              0
+  balance residuals: water 3e-12 m3 (Simulink) 3e-12 m3 (Python); methane -1.1e-12 m3 (Simulink) -1.2e-12 m3 (Python)
+
+Case 2. The same case with the slow link (latency 2 s) and the independent interlock.
+
+  [PASS] identical environment: same initial state, inflow of every step equal (largest difference 0 m3/s), cumulative methane emission equal (7.7e-13 m3)
+  computing time of the execution alone: Simulink 0.90 s, Python 0.077 s
+  trajectory (every 1 s)             largest |diff|    mean |diff|
+  water level [m]                           0.00012       4.62e-05
+  methane concentration [%]                 3.2e-14       7.86e-15
+  rotor speed [1]                          3.33e-07       6.27e-09
+  controller decisions: 720 on both sides (1); decisions with a different state: 0
+  changes of state (time: new state), Simulink | Python:
+           5: Ready                  |      5: Ready                 
+         215: Running                |    215: Running               
+         945: MethaneHighStopped     |    945: MethaneHighStopped    
+        1725: Ready                  |   1725: Ready                 
+        1730: Running                |   1730: Running               
+        2255: MethaneHighStopped     |   2255: MethaneHighStopped    
+        3355: Ready                  |   3355: Ready                 
+        3360: Running                |   3360: Running               
+  same sequence of states: 1; largest difference between the times of corresponding changes: 0 s
+  motor switching instants: 5 on both sides; Simulink minus Python: [0 0 0 0 0] s (first 5)
+  quantity                                 Simulink         Python     difference
+  water_incoming_m3                              36             36      -1.44e-12
+  water_removed_m3                          29.4538        29.4547      -0.000835
+  peak_water_level_m                        2.68184        2.68174       0.000105
+  final_water_level_m                       2.45462        2.45453       8.35e-05
+  time_above_flood_level_s                        0              0              0
+  pump_electrical_energy_kwh                2.07361        2.07361      -4.88e-15
+  motor_energized_s                            1493           1493              0
+  pump_discharging_s                           1487           1487              0
+  motor_energization_changes                      5              5              0
+  peak_methane_pct                          1.80544        1.80544      -3.02e-14
+  final_methane_pct                        0.544964       0.544964       6.11e-15
+  methane_time_above_1pct_s                     752            753             -1
+  motor_energized_above_1pct_s                    0              0              0
+  methane_emitted_m3                           25.2           25.2       7.67e-13
+  methane_exhausted_m3                      24.7651        24.7651       6.75e-14
+  ventilation_air_volume_m3                    3240           3240      -5.41e-10
+  controller_transitions                          8              8              0
+  messages_sent                                1438           1438              0
+  messages_delivered                           1435           1435              0
+  messages_dropped                                0              0              0
+  balance residuals: water 3e-12 m3 (Simulink) -2.9e-12 m3 (Python); methane -1.1e-12 m3 (Simulink) -4.4e-13 m3 (Python)
+  interlock gate: steps during which the gate state differs: 0 of 3600
+
+Case 3. A stochastic environment exported from Python: nominal scenario, seed 1, 7200 s (inflow of every step,
+        surges, release events and initial state from riskcps.generate_exogenous), noise-free sensors, default architecture.
+        environment x_1d720387791e0327: initial level 1.5392 m, initial methane 0.4536 %, 1 surges, 4 release events
+
+  [PASS] the Python execution used the exported environment (x_1d720387791e0327)
+  [PASS] identical environment: same initial state, inflow of every step equal (largest difference 0 m3/s), cumulative methane emission equal (1.1e-11 m3)
+  computing time of the execution alone: Simulink 1.10 s, Python 0.109 s
+  trajectory (every 1 s)             largest |diff|    mean |diff|
+  water level [m]                          0.000998       0.000381
+  methane concentration [%]                6.91e-07       3.92e-08
+  rotor speed [1]                            0.0952       0.000365
+  controller decisions: 1440 on both sides (1); decisions with a different state: 0
+  changes of state (time: new state), Simulink | Python:
+           5: Ready                  |      5: Ready                 
+         705: Running                |    705: Running               
+        1475: WaterLowStopped        |   1475: WaterLowStopped       
+        2295: MethaneHighStopped     |   2295: MethaneHighStopped    
+        3495: Ready                  |   3495: Ready                 
+        3500: Running                |   3500: Running               
+        4085: MethaneHighStopped     |   4085: MethaneHighStopped    
+        4475: Ready                  |   4475: Ready                 
+        5885: Running                |   5885: Running               
+  same sequence of states: 1; largest difference between the times of corresponding changes: 0 s
+  motor switching instants: 5 on both sides; Simulink minus Python: [-0.5 -0.5 -0.5 -0.5 -0.5] s (first 5)
+  quantity                                 Simulink         Python     difference
+  water_incoming_m3                         50.7953        50.7953      -2.27e-13
+  water_removed_m3                          52.9838        52.9747        0.00916
+  peak_water_level_m                         2.7309        2.73181      -0.000916
+  final_water_level_m                       1.32037        1.32129      -0.000916
+  time_above_flood_level_s                        0              0              0
+  pump_electrical_energy_kwh                3.70764        3.70694       0.000694
+  motor_energized_s                          2669.5           2669            0.5
+  pump_discharging_s                         2663.5           2663            0.5
+  motor_energization_changes                      5              5              0
+  peak_methane_pct                          1.94497        1.94297          0.002
+  final_methane_pct                        0.697415       0.697415        5.6e-08
+  methane_time_above_1pct_s                     605            606             -1
+  motor_energized_above_1pct_s                    0              0              0
+  methane_emitted_m3                        40.9641        40.9641      -1.09e-11
+  methane_exhausted_m3                      40.2327        40.2327      -1.68e-07
+  ventilation_air_volume_m3                    6480           6480      -9.74e-10
+  controller_transitions                          9              9              0
+  messages_sent                                2878           2878              0
+  messages_delivered                           2875           2875              0
+  messages_dropped                                0              0              0
+  balance residuals: water -2.6e-12 m3 (Simulink) 3e-12 m3 (Python); methane 9.7e-12 m3 (Simulink) -1.1e-12 m3 (Python)
+
+Case 4. Case 3 with a fault: every message on the methane link lost from 1800 s to 2400 s
+        (Python: PacketLoss(1.0) at methane_link.message; Simulink: 'Network: Package drop' at methane_link.message, whose flag
+        suppresses delivery). Controller policy for an expired methane reading: fail_safe_on_timeout (default).
+
+  [PASS] identical environment: same initial state, inflow of every step equal (largest difference 0 m3/s), cumulative methane emission equal (1.1e-11 m3)
+  computing time of the execution alone: Simulink 1.12 s, Python 0.130 s
+  trajectory (every 1 s)             largest |diff|    mean |diff|
+  water level [m]                          0.000998       0.000381
+  methane concentration [%]                6.91e-07       3.92e-08
+  rotor speed [1]                            0.0952       0.000365
+  controller decisions: 1440 on both sides (1); decisions with a different state: 0
+  changes of state (time: new state), Simulink | Python:
+           5: Ready                  |      5: Ready                 
+         705: Running                |    705: Running               
+        1475: WaterLowStopped        |   1475: WaterLowStopped       
+        1815: MethaneHighStopped     |   1815: MethaneHighStopped    
+        3495: Ready                  |   3495: Ready                 
+        3500: Running                |   3500: Running               
+        4085: MethaneHighStopped     |   4085: MethaneHighStopped    
+        4475: Ready                  |   4475: Ready                 
+        5885: Running                |   5885: Running               
+  same sequence of states: 1; largest difference between the times of corresponding changes: 0 s
+  motor switching instants: 5 on both sides; Simulink minus Python: [-0.5 -0.5 -0.5 -0.5 -0.5] s (first 5)
+  quantity                                 Simulink         Python     difference
+  water_incoming_m3                         50.7953        50.7953      -2.27e-13
+  water_removed_m3                          52.9838        52.9747        0.00916
+  peak_water_level_m                         2.7309        2.73181      -0.000916
+  final_water_level_m                       1.32037        1.32129      -0.000916
+  time_above_flood_level_s                        0              0              0
+  pump_electrical_energy_kwh                3.70764        3.70694       0.000694
+  motor_energized_s                          2669.5           2669            0.5
+  pump_discharging_s                         2663.5           2663            0.5
+  motor_energization_changes                      5              5              0
+  peak_methane_pct                          1.94497        1.94297          0.002
+  final_methane_pct                        0.697415       0.697415        5.6e-08
+  methane_time_above_1pct_s                     605            606             -1
+  motor_energized_above_1pct_s                    0              0              0
+  methane_emitted_m3                        40.9641        40.9641      -1.09e-11
+  methane_exhausted_m3                      40.2327        40.2327      -1.68e-07
+  ventilation_air_volume_m3                    6480           6480      -9.74e-10
+  controller_transitions                          9              9              0
+  messages_sent                                2818           2818              0
+  messages_delivered                           2815           2815              0
+  messages_dropped                               60             60              0
+  balance residuals: water -2.6e-12 m3 (Simulink) 3e-12 m3 (Python); methane 9.7e-12 m3 (Simulink) -1.1e-12 m3 (Python)
+  methane reading reported expired: Simulink 1815..2400 s (118 decisions), Python 1815..2400 s (118 decisions)
+  [PASS] the reading is reported expired at the same decisions on both sides
+  messages dropped: Simulink 60, Python 60
+  [PASS] the same number of messages is lost
+
+V08 COMPLETED (identical environments confirmed; differences reported above)

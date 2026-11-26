@@ -1,0 +1,21 @@
+function settings = riskcps_setup(settings)
+%RISKCPS_SETUP  Prepare a MATLAB session for the Simulink implementation of the mine-pump CPS.
+%
+%   riskcps_setup            with the default settings
+%   riskcps_setup(settings)  with settings from riskcps_settings(...)
+%
+%   Adds this folder and the fault-injection toolbox to the MATLAB path (the toolbox stays where
+%   it is and is not modified) and directs Simulink's generated files to the work folder.
+
+if nargin < 1 || isempty(settings), settings = riskcps_settings(); end
+here = fileparts(mfilename('fullpath'));
+addpath(here);
+if ~isfile(fullfile(settings.fiblock_path, 'FIBlockLib.slx'))
+    error('riskcps:setup', ['The fault-injection toolbox was not found in "%s" (FIBlockLib.slx is missing). ' ...
+        'Give its folder with riskcps_settings(''fiblock_path'', ...) or the environment variable RISKCPS_FIBLOCK_PATH.'], settings.fiblock_path);
+end
+addpath(settings.fiblock_path);
+addpath(fullfile(settings.fiblock_path, 'Fault_injection'));
+if ~isfolder(settings.work_folder), mkdir(settings.work_folder); end
+Simulink.fileGenControl('set', 'CacheFolder', settings.work_folder, 'CodeGenFolder', settings.work_folder, 'createDir', true);
+end

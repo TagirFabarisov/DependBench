@@ -1,0 +1,50 @@
+V02  Water and methane balances
+===============================
+Script: verification/v02_balances.m   Date: 2026-11-26 21:42   MATLAB R2024b Update 6
+
+water residual   = area x (final - initial level) - (incoming - removed)
+methane residual = volume x (final - initial fraction) - (emitted - exhausted)
+The four totals are integrated by their own integrators; the residuals compare them with the states.
+
+nominal, seed 1 (7200 s)
+  water:   incoming 38.7227 m3, removed 36.8260 m3, level 1.2471 -> 1.4368 m, residual 6.51e-13 m3
+  methane: emitted 38.1996 m3, exhausted 37.6377 m3, 0.3700 -> 0.5574 %, residual 5.2e-12 m3
+  water incoming against the environment given to the model: -7.11e-15 m3 difference
+  [PASS] water residual below 1e-9 m3
+  [PASS] methane residual below 1e-9 m3
+  [PASS] all generated inflow and surges entered the sump
+  [PASS] air volume = rated flow x time (6480 m3; difference -1.6e-09 m3 from the summation of 14400 steps)
+high_demand, seed 2 (7200 s)
+  water:   incoming 78.1703 m3, removed 78.4098 m3, level 1.8353 -> 1.8113 m, residual 1.29e-12 m3
+  methane: emitted 37.7387 m3, exhausted 37.5149 m3, 0.4607 -> 0.5353 %, residual 4.59e-12 m3
+  water incoming against the environment given to the model: 4.55e-13 m3 difference
+  [PASS] water residual below 1e-9 m3
+  [PASS] methane residual below 1e-9 m3
+  [PASS] all generated inflow and surges entered the sump
+  [PASS] air volume = rated flow x time (6480 m3; difference -1.6e-09 m3 from the summation of 14400 steps)
+high_methane with interlock and large pump, seed 3 (7200 s)
+  water:   incoming 41.7080 m3, removed 40.6560 m3, level 1.5821 -> 1.6873 m, residual 9.37e-13 m3
+  methane: emitted 48.4891 m3, exhausted 48.1825 m3, 0.4336 -> 0.5358 %, residual 1.54e-11 m3
+  water incoming against the environment given to the model: 2.13e-14 m3 difference
+  [PASS] water residual below 1e-9 m3
+  [PASS] methane residual below 1e-9 m3
+  [PASS] all generated inflow and surges entered the sump
+  [PASS] air volume = rated flow x time (6480 m3; difference -1.6e-09 m3 from the summation of 14400 steps)
+low_demand, slow shared link, seed 4 (7200 s)
+  water:   incoming 46.0894 m3, removed 46.8260 m3, level 1.5529 -> 1.4792 m, residual 5.68e-14 m3
+  methane: emitted 35.6179 m3, exhausted 35.5906 m3, 0.4885 -> 0.4976 %, residual 4.96e-12 m3
+  water incoming against the environment given to the model: -1.92e-13 m3 difference
+  [PASS] water residual below 1e-9 m3
+  [PASS] methane residual below 1e-9 m3
+  [PASS] all generated inflow and surges entered the sump
+  [PASS] air volume = rated flow x time (6480 m3; difference -1.6e-09 m3 from the summation of 14400 steps)
+
+Dry sump: command forced ON from 20 s (fault at controller.command), initial level 0.3 m, inflow 0.002 m3/s
+  lowest level 0 m; level reaches 0 at 198.5 s; discharge afterwards 0.002 m3/s (inflow 0.002 m3/s)
+  water residual 0.00166 m3 (the solver step in which the sump runs dry is not split, so a residual of up to one
+   step of pump flow, 0.01 m3, is expected in this case only)
+  [PASS] the level never becomes negative
+  [PASS] a dry sump discharges what flows in, not more
+  [PASS] residual within one solver step of pump flow
+
+V02 PASSED

@@ -1,0 +1,92 @@
+V06  Fault injection (MATLAB FIBlock toolbox) at every injection point
+======================================================================
+Script: verification/v06_faults.m   Date: 2026-11-26 21:42   MATLAB R2024b Update 6
+
+A. Fault-free model: all injectors disabled (as saved).
+  [PASS] independent topology with interlock: 24 injectors, the flag of every one is 0 at every execution
+  [PASS] shared topology with interlock: 23 injectors, the flag of every one is 0 at every execution
+  [PASS] readings reach the controller unchanged (sensor reading -> payload point -> link -> controller input point)
+  [PASS] each one latency after it was sampled
+  [PASS] ventilation request, availability and actual flow pass unchanged
+  [PASS] commands reach the pump unchanged, one latency after they were issued
+  [PASS] interlock sensor readings reach the interlock unchanged
+  [PASS] an enabled injector with failure probability 0 never activates and every recorded signal is identical
+  [PASS] a fault-free execution after executions with faults is identical to the first one (no state is left behind)
+
+B. One deterministic fault at each of the 27 injection points, in turn: start at 300 s (the first instant at or after
+   300 s at which that injector is executed), duration 100 s. Fault by kind of value: number: 'Sensor: Offset' (+0.2 in the
+   unit of the point; -0.3 m3/s for the air flows, -0.01 m3/s for the pump capacity); 0/1 value: 'Network: Package drop' with
+   the value 0; message: 'Network: Package drop' (messages sent during the fault are not delivered).
+   "changed" = number of recorded signals that differ from the fault-free execution in the same environment.
+
+   point                              kind     period    first on   last on    executions  changed  first signals that changed
+   ventilation.request_m3_s           float    0.5       300        399.5      200         11       ventilation.request_m3_s, ventilation.raw_actual_m3_s, ventilation.actual_m3_s  [PASS]
+   ventilation.available              boolean  0.5       300        399.5      200         11       ventilation.available, ventilation.raw_actual_m3_s, ventilation.actual_m3_s  [PASS]
+   ventilation.actual_m3_s            float    0.5       300        399.5      200         10       ventilation.raw_actual_m3_s, ventilation.actual_m3_s, ventilation.air_volume_m3  [PASS]
+   pump.command_received              boolean  5         300.5      395.5      20          11       sump.level_m, sump.water_removed_m3, pump.command  [PASS]
+   pump.power_available               boolean  0.5       300        399.5      200         10       sump.level_m, sump.water_removed_m3, pump.energized  [PASS]
+   pump.capacity_m3_s                 float    0.5       300        399.5      200         6        sump.level_m, sump.water_removed_m3, pump.discharge_m3_s  [PASS]
+   controller.water_input_m           float    10        300.5      390.5      10          2        controller.water_input_m, controller.water_effective_m  [PASS]
+   controller.methane_input_pct       float    10        300.5      390.5      10          2        controller.methane_input_pct, controller.methane_effective_pct  [PASS]
+   controller.command                 boolean  5         300        395        20          12       sump.level_m, sump.water_removed_m3, pump.command  [PASS]
+   command_link.payload               boolean  5         300        395        20          11       sump.level_m, sump.water_removed_m3, pump.command  [PASS]
+   command_link.message               message  5         300        395        20          11       sump.level_m, sump.water_removed_m3, pump.command_age_s  [PASS]
+   water_link.payload_m               float    10        300        390        10          2        controller.water_input_m, controller.water_effective_m  [PASS]
+   water_link.message                 message  10        300        390        10          4        controller.water_input_m, controller.water_stale, controller.water_age_s  [PASS]
+   methane_link.payload_pct           float    10        300        390        10          2        controller.methane_input_pct, controller.methane_effective_pct  [PASS]
+   methane_link.message               message  10        300        390        10          17       sump.level_m, sump.water_removed_m3, pump.command  [PASS]
+   water_sensor.input_m               float    10        300        390        10          3        controller.water_input_m, controller.water_effective_m, water_sensor.reading_m  [PASS]
+   water_sensor.reading_m             float    10        300        390        10          3        controller.water_input_m, controller.water_effective_m, water_sensor.reading_m  [PASS]
+   methane_sensor.input_pct           float    10        300        390        10          3        controller.methane_input_pct, controller.methane_effective_pct, methane_sensor.reading_pct  [PASS]
+   methane_sensor.reading_pct         float    10        300        390        10          3        controller.methane_input_pct, controller.methane_effective_pct, methane_sensor.reading_pct  [PASS]
+   interlock.sensor_input_pct         float    10        300        390        10          1        interlock.sensor_reading_pct  [PASS]
+   interlock.enable                   boolean  0.5       300        399.5      200         11       sump.level_m, sump.water_removed_m3, pump.energized  [PASS]
+   interlock.gate                     boolean  0.5       300        399.5      200         11       sump.level_m, sump.water_removed_m3, pump.energized  [PASS]
+   interlock_sensor.input_pct         float    10        300        390        10          2        interlock.sensor_reading_pct, interlock_sensor.reading_pct  [PASS]
+   interlock_sensor.reading_pct       float    10        300        390        10          2        interlock.sensor_reading_pct, interlock_sensor.reading_pct  [PASS]
+   sensor_link.water_payload_m        float    10        300        390        10          2        controller.water_input_m, controller.water_effective_m  [PASS]
+   sensor_link.methane_payload_pct    float    10        300        390        10          2        controller.methane_input_pct, controller.methane_effective_pct  [PASS]
+   sensor_link.message                message  10        300        390        10          19       sump.level_m, sump.water_removed_m3, pump.command  [PASS]
+  [PASS] all 27 points exercised; at each: flag raised exactly from the scheduled instant for 100 s, no other injector active, an effect recorded
+
+C. The fault types of the toolbox at one point (methane_sensor.reading_pct, 300 s to 400 s; readings every 10 s).
+  [PASS] 'Sensor: Offset' -0.3: every reading in the window is 0.3 % lower, readings before it are unchanged
+  [PASS] 'Network: Package drop' with value 0.2: every reading in the window is REPLACED by 0.2 % (10 readings still sent)
+  [PASS] 'Sensor: Stuck-at fault': the reading at activation (0.4882 %) is held through the window
+  [PASS] 'Sensor: Noise' 50 %: readings within +-50 % of the correct ones (ratios 0.50 .. 1.22), a new draw at each
+  [PASS] 'Network: Package drop' with value NaN: the 10 readings of the window are ABSENT (not sent; the controller's reading grows old)
+      controller's methane reading reported expired from 315 s to 400 s
+  'Network: Time delay': readings in the window [0.4882 0.4882 0.4882 0.4882 0.4882 0.4882 0.4882 0.4882 0.4882 0.4882] (correct ones [0.4882 0.5396 0.5159 0.3191 0.5346 0.4039 0.5009 0.5458 0.475 0.4113]);
+      after the window every reading equals the correct one of 9 samples (90 s) earlier
+  [PASS] 'Network: Time delay': the value at activation is held during the window and a lasting lag REMAINS after it (the toolbox's semantics; not a pure delay)
+  'Hardware: Bit flips' (1 bit of the 64-bit word, a new bit at each execution): readings in the window [0.4882 0.5396 0.5159 0.3191 0.5346 0.4039 0.5009 0.5458 0.475 0.4113]
+      (NaN: the flipped word was not a number, which this model reads as an absent reading)
+      largest relative change of a reading: 5.76e-07. For 64-bit floating-point values the toolbox inverts only bits among the lowest 32
+      of the word (its bit mask is computed in 32-bit integers), so the change of a number of this size stays below 1e-6.
+  [PASS] 'Hardware: Bit flips': activates and changes the binary word of the readings
+
+D. The fault effects and the toolbox's flag (ventilation.actual_m3_s, 'Sensor: Offset' -0.3, executed every solver step).
+  [PASS] 'Infinite time': air flow 0.6 m3/s and flag 1 from 300 s to the end
+  'Once': value changed at 1 execution(s) (at 300 s); flag 1 from 300 s to 600 s
+  [PASS] 'Once': the value is changed at one execution; the toolbox keeps its flag raised afterwards (so the flag is not "active" evidence for this effect)
+  [PASS] a faulted flow outside [0, rated] is confined to the range (0 m3/s used, raw value -1.1 m3/s recorded)
+
+E. Random fault events: all draws come from MATLAB's global generator, seeded at the start of each execution (fault_seed).
+  'Failure probability' 0.01 per execution with 'Mean Time To Repair' 30 s at pump.capacity_m3_s, 1800 s:
+    fault_seed 11: 21 activations, active 607.0 s in total; fault_seed 12: 24 activations, active 735.0 s
+  [PASS] same fault_seed: identical activations and identical water level
+  [PASS] another fault_seed: other activations
+  [PASS] the environment does not depend on the fault_seed
+  'Mean Time To Failure' 400 s with 'Constant time' 100 s at methane_sensor.input_pct: activations at [400 910 1410] s
+    (the toolbox draws the time to failure from a normal law with a standard deviation of 1 s around the mean, and the next one
+     after the end of the fault; with a mean of 400 s the instants are therefore almost fixed. The same holds for the time to repair.)
+  [PASS] activates close to the mean time to failure; identical with the same fault_seed
+
+   A solver step that is not a binary fraction (0.1 s): deterministic fault at 100.3 s at ventilation.actual_m3_s
+  [PASS] activates at 100.3 s for 20 s (first 100.3 s, 200 executions)
+
+F. Several faults in one execution (three points).
+  [PASS] all three activate at their instants (100 s, 400 s, 0 s); the gate forced open lets power through from the first instant
+  (release of 3 m3 at 150 s) with the methane reading 0.3 % low and the gate stuck letting power through, the motor was energized during 25 s with methane at or above 1 % (fault-free: 0 s)
+
+V06 PASSED

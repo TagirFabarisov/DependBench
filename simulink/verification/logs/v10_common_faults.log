@@ -1,0 +1,24 @@
+V10  A common fault scenario for both implementations
+=====================================================
+Script: verification/v10_common_faults.m   Date: 2026-11-26 21:43   MATLAB R2024b Update 6
+
+Scenario file: examples/common_fault_scenario.json, 4 faults (kinds: offset, forced_value, held_value, absent).
+
+  point                        kind           toolbox fault               start [s] first active  last active
+  methane_link.message         absent         Network: Package drop             600          600          890
+  [PASS] methane readings lost: active from the scheduled instant
+  [PASS] methane readings lost: active until the end of its 300 s (last execution of the injector inside the window)
+  methane_sensor.reading_pct   offset         Sensor: Offset                   1200         1200         1490
+  [PASS] methane sensor reads low: active from the scheduled instant
+  [PASS] methane sensor reads low: active until the end of its 300 s (last execution of the injector inside the window)
+  pump.capacity_m3_s           forced_value   Network: Package drop            1800         1800       2399.5
+  [PASS] pump at half capacity: active from the scheduled instant
+  [PASS] pump at half capacity: active until the end of its 600 s (last execution of the injector inside the window)
+  water_sensor.reading_m       held_value     Sensor: Stuck-at fault           2400         2400         2690
+  [PASS] water reading held: active from the scheduled instant
+  [PASS] water reading held: active until the end of its 300 s (last execution of the injector inside the window)
+  [PASS] no other injector active
+  [PASS] the 30 methane messages of the 300 s window are lost (30 lost), as on the Python side
+  [PASS] a kind that does not mean the same in both libraries (noise) is refused
+
+V10 PASSED

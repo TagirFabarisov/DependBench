@@ -1,0 +1,36 @@
+V03  Pump: first-order rotor speed and head curve
+=================================================
+Script: verification/v03_pump.m   Date: 2026-11-26 21:42   MATLAB R2024b Update 6
+
+
+Pump variant "standard": rated flow 0.02 m3/s, tau_up 5 s, tau_down 5 s, H0 12 m, Hs 4 m
+  motor energized from 15.5 s to 1045.5 s
+  speed one time constant after energization: 0.632120 (law: 1 - exp(-1) = 0.632121)
+  run-up:    largest difference from r = 1 - exp(-(t - t_on)/tau_up): 3.33e-07
+  coast-down: largest difference from r = r_off exp(-(t - t_off)/tau_down): 3.33e-07
+  [PASS] speed follows the first-order law within 1e-5 (fourth-order fixed-step integration)
+  discharge against Q(r) = Q_rated sqrt(max(H0 r^2 - Hs, 0)/(H0 - Hs)): largest difference 0 m3/s
+  cut-off speed sqrt(Hs/H0) = 0.5774: 912 samples below it while turning, largest discharge there 0 m3/s
+  discharge at the highest speed reached (r = 1.000000): 0.020000 m3/s
+  first discharge 4.5 s after energization (law: -tau_up ln(1 - 0.5774) = 4.31 s)
+  [PASS] discharge equals the head curve at every sample
+  [PASS] no discharge below the cut-off speed
+  [PASS] rated discharge at full speed
+  [PASS] electrical energy = rated power x energized time (1.4306 kWh)
+
+Pump variant "large": rated flow 0.03 m3/s, tau_up 8 s, tau_down 8 s, H0 12 m, Hs 4 m
+  motor energized from 15.5 s to 645.5 s
+  speed one time constant after energization: 0.632121 (law: 1 - exp(-1) = 0.632121)
+  run-up:    largest difference from r = 1 - exp(-(t - t_on)/tau_up): 4.93e-08
+  coast-down: largest difference from r = r_off exp(-(t - t_off)/tau_down): 4.93e-08
+  [PASS] speed follows the first-order law within 1e-5 (fourth-order fixed-step integration)
+  discharge against Q(r) = Q_rated sqrt(max(H0 r^2 - Hs, 0)/(H0 - Hs)): largest difference 0 m3/s
+  cut-off speed sqrt(Hs/H0) = 0.5774: 1714 samples below it while turning, largest discharge there 0 m3/s
+  discharge at the highest speed reached (r = 1.000000): 0.030000 m3/s
+  first discharge 7.0 s after energization (law: -tau_up ln(1 - 0.5774) = 6.89 s)
+  [PASS] discharge equals the head curve at every sample
+  [PASS] no discharge below the cut-off speed
+  [PASS] rated discharge at full speed
+  [PASS] electrical energy = rated power x energized time (1.4000 kWh)
+
+V03 PASSED
