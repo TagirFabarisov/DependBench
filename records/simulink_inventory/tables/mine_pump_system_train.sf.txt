@@ -1,0 +1,506 @@
+--- machine.xml instances ---
+  instance {'machine': '40', 'name': 'Reward calculation', 'chart': '41'}
+  instance {'machine': '40', 'name': 'Properties for verification', 'chart': '60'}
+  instance {'machine': '40', 'name': 'MineWaterPumpController', 'chart': '76'}
+  instance {'machine': '40', 'name': 'MATLAB Function', 'chart': '107'}
+
+####################################################################################################
+CHART id=107 file=chart_107.xml
+  chart.name = MATLAB Function
+  chart.ssIdHighWaterMark = 10
+  chart.decomposition = CLUSTER_CHART
+  chart.type = EML_CHART
+  chart.disableImplicitCasting = 1
+  chart.eml.name = unpackAction
+
+  STATE SSID=1
+    label (verbatim):
+      | eML_blk_kernel()
+    superState = SUBCHART
+    type = FUNC_STATE
+    decomposition = CLUSTER_STATE
+    eml.isEML = 1
+    eml.script (verbatim):
+         1| function [controlDep, pumpDep, sensorDep, controlRec, pumpRec, sensorRec] = unpackAction(action)
+         2|     % Round to nearest integer in range [1,10]
+         3|     %controlDep = round(min(max(action(1), 1), 10));
+         4|     %pumpDep    = round(min(max(action(2), 1), 10));
+         5|     %sensorDep  = round(min(max(action(3), 1), 10));
+         6| 
+         7|     %disp(action(3));
+         8|     sensorDep  = round(action(3));
+         9|     %disp(sensorDep);
+        10|     sensorDep    = min(max(sensorDep, 1), 10);
+        11|     %disp(sensorDep);
+        12| 
+        13|     controlDep  = round(action(1));
+        14|     controlDep = min(max(controlDep, 1), 10);
+        15| 
+        16|     pumpDep  = round(action(2));
+        17|     pumpDep    = min(max(pumpDep, 1), 10);
+        18| 
+        19|     controlRec  = round(action(4));
+        20|     controlRec = min(max(controlRec, 1), 10);
+        21| 
+        22|     pumpRec  = round(action(5));
+        23|     pumpRec    = min(max(pumpRec, 1), 10);
+        24| 
+        25|     sensorRec  = round(action(6));
+        26|     sensorRec = min(max(sensorRec, 1), 10);
+        27| 
+        28|     %sensorDep  = min(max(action(3), 1), 10);
+        29|     % 
+        30|     % scaledControlAction = 5.5 + 4.5 * tanh(action(1));  % Maps output to [1, 10]
+        31|     % controlDep = round(scaledControlAction);  % optional rounding for discrete levels
+        32|     % 
+        33|     % scaledPumpAction = 5.5 + 4.5 * tanh(action(2));  % Maps output to [1, 10]
+        34|     % pumpDep = round(controlDep);  % optional rounding for discrete levels
+        35|     % 
+        36|     % scaledSensorAction = 5.5 + 4.5 * tanh(action(3));  % Maps output to [1, 10]
+        37|     % sensorDep = round(scaledSensorAction);  % optional rounding for discrete levels
+        38|     %disp(sensorDep);
+        39|     %disp(action(3));
+        40| end
+        41| 
+  DATA {'name': 'action', 'SSID': '4', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'controlDep', 'SSID': '5', 'scope': 'OUTPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'pumpDep', 'SSID': '6', 'scope': 'OUTPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'sensorDep', 'SSID': '7', 'scope': 'OUTPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'controlRec', 'SSID': '8', 'scope': 'OUTPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'pumpRec', 'SSID': '9', 'scope': 'OUTPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'sensorRec', 'SSID': '10', 'scope': 'OUTPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  JUNCTION SSID=3 {'type': 'CONNECTIVE_JUNCTION'}
+  TRANSITION SSID=2  (default transition) -> junction?(3)  order=1
+      | {eML_blk_kernel();}
+
+####################################################################################################
+CHART id=41 file=chart_41.xml
+  chart.name = Reward calculation
+  chart.ssIdHighWaterMark = 23
+  chart.decomposition = CLUSTER_CHART
+  chart.type = EML_CHART
+  chart.disableImplicitCasting = 1
+  chart.eml.name = fcn
+
+  STATE SSID=1
+    label (verbatim):
+      | eML_blk_kernel()
+    superState = SUBCHART
+    type = FUNC_STATE
+    decomposition = CLUSTER_STATE
+    eml.isEML = 1
+    eml.script (verbatim):
+         1| function Reward = fcn(controlDep, pumpDep, sensorDep, simTime, ...
+         2|                       sp1, sp2, sp3, sp4, sp5, pumpUsage, ...
+         3|                       controlRec, pumpRec, sensorRec)
+         4| % Reward Function for CPS Design Optimization via RL with additional Recoverability inputs
+         5| 
+         6| % === Parameters ===
+         7| overallBudget = 100;
+         8| recBudget = 100; % Additional budget for Recoverability signals
+         9| budgetCooldown = 1.0;
+        10| penaltyBudgetOver = 0.005;
+        11| penaltyBudgetUnder = 0.002;
+        12| penaltyRecBudgetOver = 0.005;     % Same penalties for Recoverability inputs
+        13| penaltyRecBudgetUnder = 0.002;
+        14| minDesignThreshold = 40;
+        15| penaltyLazyDesign = 2.0;
+        16| rewardBudgetFitMax = 4.5;
+        17| finalPumpBonus = 10;
+        18| usageThreshold = 10;
+        19| propertyPenalties = [5.0, 1.5, 4.2, 1.0, 1.8];
+        20| imbalanceWeight = 0.01;
+        21| complianceReward = 2.0;
+        22| complianceCooldown = 10;
+        23| scaleFactor = 10;
+        24| 
+        25| % === Persistent Cooldowns ===
+        26| persistent lastBudgetCheckTime
+        27| persistent lastPropPenaltyTime
+        28| persistent lastComplianceTime
+        29| 
+        30| if isempty(lastBudgetCheckTime)
+        31|     lastBudgetCheckTime = -Inf;
+        32| end
+        33| if isempty(lastPropPenaltyTime)
+        34|     lastPropPenaltyTime = -Inf(1, 5);
+        35| end
+        36| if isempty(lastComplianceTime)
+        37|     lastComplianceTime = -Inf;
+        38| end
+        39| 
+        40| % === Cost Evaluation: Design ===
+        41| componentLevels = [controlDep, pumpDep, sensorDep];
+        42| componentCosts = 1.2 * ((11 - componentLevels).^2);
+        43| totalCost = sum(componentCosts);
+        44| costVariance = var(componentCosts);
+        45| 
+        46| % === Cost Evaluation: Recoverability ===
+        47| recComponentLevels = [controlRec, pumpRec, sensorRec];
+        48| recComponentCosts = 1.2 * ((11 - recComponentLevels).^2);
+        49| recTotalCost = sum(recComponentCosts);
+        50| 
+        51| % === Budget Handling ===
+        52| BudgetPenalty = 0;
+        53| BudgetReward = 0;
+        54| RecBudgetPenalty = 0;
+        55| RecBudgetReward = 0;
+        56| 
+        57| % --- Main design cost ---
+        58| if totalCost > overallBudget
+        59|     over = totalCost - overallBudget;
+        60|     BudgetPenalty = penaltyBudgetOver * over^2;
+        61| else
+        62|     under = overallBudget - totalCost;
+        63|     BudgetPenalty = penaltyBudgetUnder * under;
+        64| 
+        65|     closeness = 1 - (under / overallBudget);
+        66|     BudgetReward = rewardBudgetFitMax * (closeness^2);
+        67| 
+        68|     if totalCost < minDesignThreshold
+        69|         BudgetPenalty = BudgetPenalty + penaltyLazyDesign;
+        70|     end
+        71| end
+        72| 
+        73| % --- Recoverability cost ---
+        74| if recTotalCost > recBudget
+        75|     over = recTotalCost - recBudget;
+        76|     RecBudgetPenalty = penaltyRecBudgetOver * over^2;
+        77| else
+        78|     under = recBudget - recTotalCost;
+        79|     RecBudgetPenalty = penaltyRecBudgetUnder * under;
+        80| 
+        81|     closeness = 1 - (under / recBudget);
+        82|     RecBudgetReward = rewardBudgetFitMax * (closeness^2);
+        83| 
+        84|     if recTotalCost < minDesignThreshold
+        85|         RecBudgetPenalty = RecBudgetPenalty + penaltyLazyDesign;
+        86|     end
+        87| end
+        88| 
+        89| lastBudgetCheckTime = simTime;
+        90| 
+        91| % === Property Violation Penalty ===
+        92| systemProperties = [sp1, sp2, sp3, sp4, sp5];
+        93| PropPenalty = 0;
+        94| for i = 1:5
+        95|     if systemProperties(i) == 1 && (simTime - lastPropPenaltyTime(i)) >= budgetCooldown
+        96|         PropPenalty = PropPenalty + propertyPenalties(i);
+        97|         lastPropPenaltyTime(i) = simTime;
+        98|     end
+        99| end
+       100| 
+       101| % === Compliance Reward ===
+       102| if all(systemProperties == 0) && (simTime - lastComplianceTime) >= complianceCooldown
+       103|     BudgetReward = BudgetReward + complianceReward;
+       104|     lastComplianceTime = simTime;
+       105| end
+       106| 
+       107| % === Efficiency Bonus ===
+       108| PumpBonus = 0;
+       109| if abs(simTime - 1499.9) < 1e-3 && pumpUsage < usageThreshold
+       110|     PumpBonus = finalPumpBonus;
+       111| end
+       112| 
+       113| % === Final Reward ===
+       114| Reward = BudgetReward - BudgetPenalty ...
+       115|        + RecBudgetReward - RecBudgetPenalty ...
+       116|        - PropPenalty + PumpBonus;
+       117| end
+       118| 
+  DATA {'name': 'controlDep', 'SSID': '19', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'pumpDep', 'SSID': '20', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'sensorDep', 'SSID': '18', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'simTime', 'SSID': '4', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'sp1', 'SSID': '6', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'sp2', 'SSID': '7', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'sp3', 'SSID': '8', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'sp4', 'SSID': '9', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'sp5', 'SSID': '10', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'Reward', 'SSID': '11', 'scope': 'OUTPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'pumpUsage', 'SSID': '17', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'controlRec', 'SSID': '21', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'pumpRec', 'SSID': '22', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'sensorRec', 'SSID': '23', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  JUNCTION SSID=3 {'type': 'CONNECTIVE_JUNCTION'}
+  TRANSITION SSID=2  (default transition) -> junction?(3)  order=1
+      | {eML_blk_kernel();}
+
+####################################################################################################
+CHART id=60 file=chart_60.xml
+  chart.name = Properties for verification
+  chart.ssIdHighWaterMark = 15
+  chart.decomposition = CLUSTER_CHART
+  chart.type = EML_CHART
+  chart.disableImplicitCasting = 1
+  chart.eml.name = fcn
+
+  STATE SSID=1
+    label (verbatim):
+      | eML_blk_kernel()
+    superState = SUBCHART
+    type = FUNC_STATE
+    decomposition = CLUSTER_STATE
+    eml.isEML = 1
+    eml.script (verbatim):
+         1| function [sp1, sp2, sp3, sp4, sp5] = fcn(simTime, pumpOn, actualMethaneLevel, erroneousMethaneLevel, waterLevel, stuckFlag)
+         2| % Evaluate system property violations for RL reward feedback
+         3| %
+         4| % Inputs:
+         5| %   simTime              - Simulation time
+         6| %   pumpOn               - Boolean: whether pump is currently active
+         7| %   actualMethaneLevel   - Ground truth methane level
+         8| %   erroneousMethaneLevel- Possibly faulty methane sensor value
+         9| %   waterLevel           - Current water level in the shaft
+        10| %   stuckFlag            - Boolean flag for state freeze/deadlock
+        11| %
+        12| % Outputs:
+        13| %   sp1–sp5              - Booleans indicating violation of each property
+        14| 
+        15| % sp1: Pump must be off when methane is present (safety)
+        16| % sp2: If water is high and no methane, pump should respond eventually (reactivity)
+        17| % sp3: If water is low or methane appears, pump must shut off eventually (fail-safe)
+        18| % sp4: Pump should not remain off when water is high and no methane (liveness)
+        19| % sp5: The system should not enter a frozen or unresponsive state (progress)
+        20| 
+        21| % P1. Security: The pump must never be on when methane is present
+        22| %     [] (methane -> !pumpOn)
+        23| % 
+        24| % P2. Reactivity: If water is high and there is no methane, the pump should eventually turn on
+        25| %     [] ((high && !methane) -> <> pumpOn)
+        26| % 
+        27| % P3. Safety shut-off: If water is low or methane appears, the pump must eventually turn off
+        28| %     [] ((h <= 0.2 || m >= 1.0) -> <> !pumpOn)
+        29| % 
+        30| % P4. Liveness: The pump does not remain indefinitely off when water is high and no methane
+        31| %     [] ((h >= 2.0 && m < 1.0) -> <> pumpOn)
+        32| % 
+        33| % P5. Avoid deadlock: The system always evolves and doesn’t freeze
+        34| %     []<>(true)
+        35| % 
+        36| % P6. No indefinite operation with danger: We never reach a state where pump is on and methane is high forever
+        37| %     !<>[] (pumpOn && m >= 1.0)
+        38| 
+        39| % Evaluate system property violations for RL reward feedback with time-aware tracking
+        40| % Persistent timestamps to track LTL-like temporal conditions
+        41| persistent triggerP2Time triggerP3Time triggerP4Time
+        42| persistent sp2Active sp3Active sp4Active
+        43| 
+        44| % Time thresholds to evaluate eventuality
+        45| reactionTimeThreshold = 2.0; % [sec], allowed time to react
+        46| 
+        47| % Initialize persistent variables on first call
+        48| if isempty(triggerP2Time)
+        49|     triggerP2Time = -Inf;
+        50|     triggerP3Time = -Inf;
+        51|     triggerP4Time = -Inf;
+        52|     sp2Active = false;
+        53|     sp3Active = false;
+        54|     sp4Active = false;
+        55| end
+        56| 
+        57| % Default: no property violations
+        58| sp1 = false;
+        59| sp2 = false;
+        60| sp3 = false;
+        61| sp4 = false;
+        62| sp5 = false;
+        63| 
+        64| %% ===== Property 1: Safety =====
+        65| % Pump must be off when methane is present
+        66| if pumpOn == 1 && actualMethaneLevel > 2.0
+        67|     sp1 = true;
+        68| end
+        69| 
+        70| %% ===== Property 2: Reactivity =====
+        71| % If water is high and no methane, the pump should eventually turn on
+        72| if actualMethaneLevel < 1.0 && waterLevel > 2.0
+        73|     if pumpOn == 0 && ~sp2Active
+        74|         triggerP2Time = simTime;
+        75|         sp2Active = true;
+        76|     elseif pumpOn == 1
+        77|         sp2Active = false;
+        78|     end
+        79| end
+        80| if sp2Active && (simTime - triggerP2Time > reactionTimeThreshold)
+        81|     sp2 = true;
+        82|     sp2Active = false;
+        83| end
+        84| 
+        85| %% ===== Property 3: Fail-Safe Shutdown =====
+        86| % If water is low or methane appears, the pump must eventually turn off
+        87| if (waterLevel < 1.0 || actualMethaneLevel > 1.0)
+        88|     if pumpOn == 1 && ~sp3Active
+        89|         triggerP3Time = simTime;
+        90|         sp3Active = true;
+        91|     elseif pumpOn == 0
+        92|         sp3Active = false;
+        93|     end
+        94| end
+        95| if sp3Active && (simTime - triggerP3Time > reactionTimeThreshold*10)
+        96|     sp3 = true;
+        97|     sp3Active = false;
+        98| end
+        99| 
+       100| %% ===== Property 4: Liveness =====
+       101| % Pump should not remain off when water is high and no methane
+       102| if pumpOn == 0 && waterLevel > 2.0 && actualMethaneLevel < 1.0
+       103|     if ~sp4Active
+       104|         triggerP4Time = simTime;
+       105|         sp4Active = true;
+       106|     end
+       107| elseif pumpOn == 1
+       108|     sp4Active = false;
+       109| end
+       110| if sp4Active && (simTime - triggerP4Time > reactionTimeThreshold)
+       111|     sp4 = true;
+       112|     sp4Active = false;
+       113| end
+       114| 
+       115| %% ===== Property 5: Progress (Deadlock Avoidance) =====
+       116| % The system must continue evolving (checked externally by stuckFlag)
+       117| if stuckFlag == 1
+       118|     sp5 = true;
+       119| end
+       120| 
+       121| % Sensor consistency check (not used in reward, optional debug)
+       122| % if actualMethaneLevel ~= erroneousMethaneLevel
+       123| %     disp(['Sensor mismatch at time ', num2str(simTime)]);
+       124| % end
+       125| 
+       126| end
+       127| 
+  DATA {'name': 'simTime', 'SSID': '12', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'pumpOn', 'SSID': '4', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'actualMethaneLevel', 'SSID': '6', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'erroneousMethaneLevel', 'SSID': '7', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'sp1', 'SSID': '5', 'scope': 'OUTPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'waterLevel', 'SSID': '8', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'sp2', 'SSID': '9', 'scope': 'OUTPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'sp3', 'SSID': '10', 'scope': 'OUTPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'sp4', 'SSID': '11', 'scope': 'OUTPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'sp5', 'SSID': '13', 'scope': 'OUTPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'stuckFlag', 'SSID': '14', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  JUNCTION SSID=3 {'type': 'CONNECTIVE_JUNCTION'}
+  TRANSITION SSID=2  (default transition) -> junction?(3)  order=1
+      | {eML_blk_kernel();}
+
+####################################################################################################
+CHART id=76 file=chart_76.xml
+  chart.name = MineWaterPumpController
+  chart.ssIdHighWaterMark = 39
+  chart.decomposition = CLUSTER_CHART
+  chart.saturateOnIntegerOverflow = 1
+  chart.userSpecifiedStateTransitionExecutionOrder = 1
+  chart.disableImplicitCasting = 1
+  chart.actionLanguage = 2
+
+  STATE SSID=1
+    label (verbatim):
+      | Stopped
+      | 
+      | during: systemOnline = true;
+      | 
+    type = OR_STATE
+    decomposition = CLUSTER_STATE
+
+  STATE SSID=5
+    label (verbatim):
+      | WaterLowStopped
+      | 
+      | entry:
+      |    stateEntryTime = time;
+      | during:
+      | pumpRunning = false;
+      | if time - stateEntryTime > 1000
+      |     stuck = true;
+      | else
+      |     stuck = false;
+      | end
+    type = OR_STATE
+    decomposition = CLUSTER_STATE
+
+  STATE SSID=3
+    label (verbatim):
+      | Ready
+      | entry:
+      |    stateEntryTime = time;
+      | during:
+      |  if time - stateEntryTime > 1000
+      |      stuck = true;
+      |  else
+      |      stuck = false;
+      |  end
+    type = OR_STATE
+    decomposition = CLUSTER_STATE
+
+  STATE SSID=6
+    label (verbatim):
+      | MethaneHighStopped
+      | 
+      | entry:
+      |    stateEntryTime = time;
+      | during: pumpRunning = false;
+      |  %disp('critical Methane');
+      |  allowRestart = true;
+      |  if time - stateEntryTime > 1000
+      |      stuck = true;
+      |  else
+      |      stuck = false;
+      |  end
+    type = OR_STATE
+    decomposition = CLUSTER_STATE
+
+  STATE SSID=4
+    label (verbatim):
+      | Running
+      | 
+      | entry:
+      |    stateEntryTime = time;
+      | during:
+      | pumpRunning = true;
+      | if time - stateEntryTime > 1000
+      |     stuck = true;
+      | else
+      |     stuck = false;
+      | end
+    type = OR_STATE
+    decomposition = CLUSTER_STATE
+  DATA {'name': 'time', 'SSID': '33', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'systemOnlineSignal', 'SSID': '34', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'allowRestartSignal', 'SSID': '35', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'methaneThreshold', 'SSID': '19', 'scope': 'CONSTANT_DATA', 'initialValue': '2', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'double'}
+  DATA {'name': 'lowWaterThreshold', 'SSID': '21', 'scope': 'CONSTANT_DATA', 'initialValue': '1', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'double'}
+  DATA {'name': 'methaneLevel', 'SSID': '28', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'waterLevel', 'SSID': '29', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'pumpRunning', 'SSID': '15', 'scope': 'OUTPUT_DATA', 'size': '-1', 'primitive': 'SF_BOOLEAN_TYPE', 'dataType': 'boolean'}
+  DATA {'name': 'highWaterThreshold', 'SSID': '32', 'scope': 'CONSTANT_DATA', 'initialValue': '2', 'method': 'SF_DOUBLE_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'double'}
+  DATA {'name': 'allowRestart', 'SSID': '36', 'scope': 'LOCAL_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: From definition in chart'}
+  DATA {'name': 'systemOnline', 'SSID': '37', 'scope': 'LOCAL_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: From definition in chart'}
+  DATA {'name': 'stuck', 'SSID': '38', 'scope': 'OUTPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'stateEntryTime', 'SSID': '39', 'scope': 'LOCAL_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: From definition in chart'}
+  TRANSITION SSID=2  (default transition) -> Stopped(1)  order=1
+      | {systemOnline = boolean(systemOnlineSignal);
+      | pumpRunning = false;
+      | allowRestart = boolean(allowRestartSignal);
+      | stuck = false;}
+  TRANSITION SSID=31  Running(4) -> Stopped(1)  order=3
+      | [systemOnline == false]
+  TRANSITION SSID=13  WaterLowStopped(5) -> Stopped(1)  order=1
+      | [systemOnline == false]
+  TRANSITION SSID=14  MethaneHighStopped(6) -> Stopped(1)  order=1
+      | [systemOnline == false]
+  TRANSITION SSID=7  Stopped(1) -> Ready(3)  order=1
+      | [systemOnline == true]
+  TRANSITION SSID=12  Ready(3) -> Stopped(1)  order=2
+      | [systemOnline == false]
+  TRANSITION SSID=11  Ready(3) -> Running(4)  order=1
+      | [methaneLevel < methaneThreshold && waterLevel > highWaterThreshold]
+  TRANSITION SSID=25  Running(4) -> WaterLowStopped(5)  order=2
+      | [waterLevel < lowWaterThreshold]
+  TRANSITION SSID=26  WaterLowStopped(5) -> Running(4)  order=2
+      | [waterLevel > highWaterThreshold]
+  TRANSITION SSID=22  Running(4) -> MethaneHighStopped(6)  order=1
+      | [methaneLevel > methaneThreshold]{allowRestart = false;}
+  TRANSITION SSID=23  MethaneHighStopped(6) -> Running(4)  order=2
+      | [methaneLevel < methaneThreshold && allowRestart == true]

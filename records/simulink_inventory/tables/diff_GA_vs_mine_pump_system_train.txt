@@ -1,0 +1,174 @@
+### mine_pump_system_train  versus  mine_pump_system_GA
+
+Blocks only in mine_pump_system_GA (39):
+  - / | ActualMethaneLevel | {'BlockType': 'Scope', 'Scope.DataLoggingVariableName': 'ScopeData3', 'Scope.LineNames': "'MethaneExceed','Integrator1'", 'NumInputPorts': '2'}
+  - / | Constant1 | {'BlockType': 'Constant', 'Value': 'pumpDep'}
+  - / | Constant11 | {'BlockType': 'Constant', 'Value': '2'}
+  - / | Constant12 | {'BlockType': 'Constant', 'Value': '2'}
+  - / | Constant13 | {'BlockType': 'Constant', 'Value': 'sensorDep'}
+  - / | Constant14 | {'BlockType': 'Constant', 'Value': 'controlDep'}
+  - / | Constant17 | {'BlockType': 'Constant', 'Value': 'controlRec'}
+  - / | Constant18 | {'BlockType': 'Constant', 'Value': 'pumpRec'}
+  - / | Constant19 | {'BlockType': 'Constant', 'Value': 'sensorRec'}
+  - / | Constant2 | {'BlockType': 'Constant'}
+  - / | Constant20 | {'BlockType': 'Constant', 'Value': 'pumpDep'}
+  - / | Constant21 | {'BlockType': 'Constant', 'Value': 'pumpRec'}
+  - / | Constant6 | {'BlockType': 'Constant', 'Value': '2'}
+  - / | CurrentWaterLevel | {'BlockType': 'Scope', 'Commented': 'on', 'Scope.DataLoggingVariableName': 'ScopeData3', 'Scope.LineNames': "'Water In and Out','Constant2','Constant11'", 'NumInputPorts': '3'}
+  - / | FaultyMethaneSensor | {'BlockType': 'Scope', 'Commented': 'on', 'Scope.DataLoggingVariableName': 'ScopeData5', 'Scope.LineNames': "'Integrator1','Constant12','BiasedSignalFault/error_data'", 'NumInputPorts': '3'}
+  - / | MethaneExceed | {'BlockType': 'RelationalOperator', 'Operator': '>', 'InputSameDT': 'off', 'OutDataTypeStr': 'boolean', 'RndMeth': 'Simplest'}
+  - / | Round | {'BlockType': 'Rounding', 'Operator': 'round'}
+  - / | Scope1 | {'BlockType': 'Scope', 'Commented': 'on', 'Scope.DataLoggingVariableName': 'ScopeData2', 'Scope.LineNames': "'Properties for verification/sp5'", 'NumInputPorts': '1'}
+  - / | Scope13 | {'BlockType': 'Scope', 'Commented': 'on', 'Scope.DataLoggingVariableName': 'ScopeData3', 'Scope.LineNames': "'Integrator1','Data Type Conversion'", 'NumInputPorts': '2'}
+  - / | Scope14 | {'BlockType': 'Scope', 'Commented': 'on', 'Scope.DataLoggingVariableName': 'ScopeData4', 'Scope.LineNames': "'MineWaterPumpController/stuck'", 'NumInputPorts': '1'}
+  - / | Scope2 | {'BlockType': 'Scope', 'Commented': 'on', 'Scope.DataLoggingVariableName': 'ScopeData3', 'Scope.LineNames': "'Properties for verification/sp4'", 'NumInputPorts': '1'}
+  - / | Scope20 | {'BlockType': 'Scope', 'Commented': 'on', 'Scope.DataLoggingVariableName': 'ScopeData1', 'Scope.LineNames': "'Switch1'", 'NumInputPorts': '1'}
+  - / | Scope21 | {'BlockType': 'Scope', 'Commented': 'on', 'Scope.DataLoggingVariableName': 'ScopeData2', 'Scope.LineNames': "'Product1'", 'NumInputPorts': '1'}
+  - / | Scope3 | {'BlockType': 'Scope', 'Commented': 'on', 'Scope.DataLoggingVariableName': 'ScopeData4', 'Scope.LineNames': "'Properties for verification/sp3'", 'NumInputPorts': '1'}
+  - / | Scope4 | {'BlockType': 'Scope', 'Commented': 'on', 'Scope.DataLoggingVariableName': 'ScopeData5', 'Scope.LineNames': "'Properties for verification/sp2'", 'NumInputPorts': '1'}
+  - / | Scope5 | {'BlockType': 'Scope', 'Commented': 'on', 'Scope.DataLoggingVariableName': 'ScopeData6', 'Scope.LineNames': "'Properties for verification/sp1'", 'NumInputPorts': '1'}
+  - / | Scope6 | {'BlockType': 'Scope', 'Commented': 'on', 'Scope.DataLoggingVariableName': 'ScopeData1', 'Scope.LineNames': "'PumpingOut'", 'NumInputPorts': '1'}
+  - / | Scope8 | {'BlockType': 'Scope', 'Commented': 'on', 'Scope.DataLoggingVariableName': 'ScopeData3', 'Scope.LineNames': "'ErroneousControlSignal/2'", 'NumInputPorts': '1'}
+  - / | Scope9 | {'BlockType': 'Scope', 'Commented': 'on', 'Scope.DataLoggingVariableName': 'ScopeData4', 'Scope.LineNames': "'Reward calculation'", 'NumInputPorts': '1'}
+  - / | To Workspace | {'BlockType': 'ToWorkspace', 'VariableName': 'Reward', 'MaxDataPoints': 'inf', 'SaveFormat': 'Timeseries', 'FixptAsFi': 'on', 'SampleTime': '-1'}
+  - / | To Workspace1 | {'BlockType': 'ToWorkspace', 'VariableName': 'sp1', 'MaxDataPoints': 'inf', 'SaveFormat': 'Timeseries', 'FixptAsFi': 'on', 'SampleTime': '-1'}
+  - / | To Workspace2 | {'BlockType': 'ToWorkspace', 'VariableName': 'sp2', 'MaxDataPoints': 'inf', 'SaveFormat': 'Timeseries', 'FixptAsFi': 'on', 'SampleTime': '-1'}
+  - / | To Workspace3 | {'BlockType': 'ToWorkspace', 'VariableName': 'sp3', 'MaxDataPoints': 'inf', 'SaveFormat': 'Timeseries', 'FixptAsFi': 'on', 'SampleTime': '-1'}
+  - / | To Workspace4 | {'BlockType': 'ToWorkspace', 'VariableName': 'sp4', 'MaxDataPoints': 'inf', 'SaveFormat': 'Timeseries', 'FixptAsFi': 'on', 'SampleTime': '-1'}
+  - / | To Workspace5 | {'BlockType': 'ToWorkspace', 'VariableName': 'sp5', 'MaxDataPoints': 'inf', 'SaveFormat': 'Timeseries', 'FixptAsFi': 'on', 'SampleTime': '-1'}
+  - / | To Workspace6 | {'BlockType': 'ToWorkspace', 'VariableName': 'pumpOn', 'MaxDataPoints': 'inf', 'SaveFormat': 'Timeseries', 'FixptAsFi': 'on', 'SampleTime': '-1'}
+  - / | To Workspace7 | {'BlockType': 'ToWorkspace', 'VariableName': 'actualMethaneLevel', 'MaxDataPoints': 'inf', 'SaveFormat': 'Timeseries', 'FixptAsFi': 'on', 'SampleTime': '-1'}
+  - / | To Workspace8 | {'BlockType': 'ToWorkspace', 'VariableName': 'waterLevel', 'MaxDataPoints': 'inf', 'SaveFormat': 'Timeseries', 'FixptAsFi': 'on', 'SampleTime': '-1'}
+  - / | To Workspace9 | {'BlockType': 'ToWorkspace', 'VariableName': 'stuckFlag', 'MaxDataPoints': 'inf', 'SaveFormat': 'Timeseries', 'FixptAsFi': 'on', 'SampleTime': '-1'}
+
+Blocks only in mine_pump_system_train (36):
+  + / | Bus Creator | {'BlockType': 'BusCreator', 'Inputs': '2', 'DisplayOption': 'bar', 'InheritFromInputs': 'on'}
+  + / | From10 | {'BlockType': 'From', 'GotoTag': 'methSensorDepend'}
+  + / | From11 | {'BlockType': 'From', 'GotoTag': 'Reward'}
+  + / | From13 | {'BlockType': 'From', 'GotoTag': 'controllerDep'}
+  + / | From14 | {'BlockType': 'From', 'GotoTag': 'pumpDepend'}
+  + / | From15 | {'BlockType': 'From', 'GotoTag': 'methSensorRec'}
+  + / | From16 | {'BlockType': 'From', 'GotoTag': 'methSensorRec'}
+  + / | From17 | {'BlockType': 'From', 'GotoTag': 'pumpRec'}
+  + / | From18 | {'BlockType': 'From', 'GotoTag': 'controllerRec'}
+  + / | From19 | {'BlockType': 'From', 'GotoTag': 'controllerRec'}
+  + / | From20 | {'BlockType': 'From', 'GotoTag': 'pumpRec'}
+  + / | From5 | {'BlockType': 'From', 'GotoTag': 'B'}
+  + / | From6 | {'BlockType': 'From', 'GotoTag': 'D'}
+  + / | From7 | {'BlockType': 'From', 'GotoTag': 'methSensorDepend'}
+  + / | From8 | {'BlockType': 'From', 'GotoTag': 'controllerDep'}
+  + / | From9 | {'BlockType': 'From', 'GotoTag': 'pumpDepend'}
+  + / | Goto14 | {'BlockType': 'Goto', 'GotoTag': 'controllerRec'}
+  + / | Goto15 | {'BlockType': 'Goto', 'GotoTag': 'pumpRec'}
+  + / | Goto16 | {'BlockType': 'Goto', 'GotoTag': 'methSensorRec'}
+  + / | Goto5 | {'BlockType': 'Goto', 'GotoTag': 'controllerDep'}
+  + / | Goto6 | {'BlockType': 'Goto', 'GotoTag': 'pumpDepend'}
+  + / | Goto7 | {'BlockType': 'Goto', 'GotoTag': 'methSensorDepend'}
+  + / | InitialMethaneLevel | {'BlockType': 'Constant', 'Commented': 'on', 'Value': '0.017'}
+  + / | MATLAB Function | {'BlockType': 'SubSystem', 'ErrorFcn': 'Stateflow.Translate.translate', 'PermitHierarchicalResolution': 'ExplicitOnly', 'TreatAsAtomicUnit': 'on', 'SFBlockType': 'MATLAB Function'}
+  + / | PS-Simulink Converter | {'BlockType': 'Reference', 'SourceBlock': 'nesl_utility/PS-Simulink\nConverter', 'SourceType': 'PS-Simulink\nConverter', 'I.PhysicalDomain': 'network_engine_domain', 'I.SubClassName': 'ps_output', 'I.LeftPortType': 'input', 'I.RightPortType': 'output', 'I.PseudoPeriodic': 'off', 'I.Frequencies': '[]', 'I.VectorFormat': 'inherit', 'I.Unit': 'inherit', 'I.AffineConversion': 'off'}
+  + / | RLAgent | {'BlockType': 'Reference', 'SourceBlock': 'rllib/RL Agent', 'SourceType': 'RL Agent', 'I.Agent': 'agentObj', 'I.ExternalActionAsInput': 'off', 'I.ProvideLastAction': 'off', 'I.ProvideCumRwd': 'off', 'I.TreatAsDirectFeedthrough': 'on', 'I.UseStrictObservationDataTypes': 'off'}
+  + /MATLAB Function |  Demux  | {'BlockType': 'Demux', 'Outputs': '1'}
+  + /MATLAB Function |  SFunction  | {'BlockType': 'S-Function', 'Tag': 'Stateflow S-Function 4', 'FunctionName': 'sf_sfun', 'SFunctionDeploymentMode': 'off', 'EnableBusSupport': 'on', 'SFcnIsStateOwnerBlock': 'off'}
+  + /MATLAB Function |  Terminator  | {'BlockType': 'Terminator'}
+  + /MATLAB Function | action | {'BlockType': 'Inport'}
+  + /MATLAB Function | controlDep | {'BlockType': 'Outport'}
+  + /MATLAB Function | controlRec | {'BlockType': 'Outport', 'Port': '4'}
+  + /MATLAB Function | pumpDep | {'BlockType': 'Outport', 'Port': '2'}
+  + /MATLAB Function | pumpRec | {'BlockType': 'Outport', 'Port': '5'}
+  + /MATLAB Function | sensorDep | {'BlockType': 'Outport', 'Port': '3'}
+  + /MATLAB Function | sensorRec | {'BlockType': 'Outport', 'Port': '6'}
+
+Blocks in both with different parameters:
+  * / | Clock1
+      DisplayTime: mine_pump_system_GA = '(not stored = default)'   |   mine_pump_system_train = 'on'
+
+Connections only in mine_pump_system_GA (50):
+  - [/] BiasedSignalFault:out1 -> FaultyMethaneSensor:in3 
+  - [/] Clock1:out1 -> Round:in1 
+  - [/] Constant11:out1 -> CurrentWaterLevel:in3 
+  - [/] Constant12:out1 -> FaultyMethaneSensor:in2 
+  - [/] Constant13:out1 -> Reward calculation:in3 
+  - [/] Constant13:out1 -> Switch:in3 
+  - [/] Constant14:out1 -> Reward calculation:in1 
+  - [/] Constant14:out1 -> Switch1:in3 
+  - [/] Constant17:out1 -> Product1:in1 
+  - [/] Constant17:out1 -> Reward calculation:in11 
+  - [/] Constant18:out1 -> Reward calculation:in12 
+  - [/] Constant19:out1 -> Product:in1 
+  - [/] Constant19:out1 -> Reward calculation:in13 
+  - [/] Constant1:out1 -> Reward calculation:in2 
+  - [/] Constant20:out1 -> Switch2:in3 
+  - [/] Constant21:out1 -> Product2:in1 
+  - [/] Constant2:out1 -> CurrentWaterLevel:in2 
+  - [/] Constant6:out1 -> MethaneExceed:in2 
+  - [/] Data Type Conversion:out1 -> Scope13:in2 
+  - [/] ErroneousControlSignal:out2 -> Scope8:in1 
+  - [/] From1:out1 -> To Workspace7:in1 
+  - [/] From3:out1 -> To Workspace8:in1 
+  - [/] From4:out1 -> To Workspace9:in1 
+  - [/] From:out1 -> To Workspace6:in1 
+  - [/] Integrator1:out1 -> ActualMethaneLevel:in2 
+  - [/] Integrator1:out1 -> FaultyMethaneSensor:in1 
+  - [/] Integrator1:out1 -> MethaneExceed:in1 
+  - [/] Integrator1:out1 -> Scope13:in1 
+  - [/] MethaneExceed:out1 -> ActualMethaneLevel:in1 
+  - [/] MineWaterPumpController:out2 -> Scope14:in1 
+  - [/] PHYSICAL NODE -> Hydraulic Flow Rate Sensor:lconn1 -- Resistive Pipe LP:rconn1 -- Hydraulic Pressure Sensor:rconn1 
+  - [/] PHYSICAL NODE -> Hydraulic Fluid:rconn1 -- Hydraulic Reference:lconn1 -- Hydraulic Flow Rate Sensor:rconn2 -- Centrifugal Pump:rconn2 -- Solver Configuration:rconn1 
+  - [/] PHYSICAL NODE -> Hydraulic Pressure Sensor:rconn2 -- (open end, nothing attached) 
+  - [/] Product1:out1 -> Scope21:in1 
+  - [/] Properties for verification:out1 -> Scope5:in1 
+  - [/] Properties for verification:out1 -> To Workspace1:in1 
+  - [/] Properties for verification:out2 -> Scope4:in1 
+  - [/] Properties for verification:out2 -> To Workspace2:in1 
+  - [/] Properties for verification:out3 -> Scope3:in1 
+  - [/] Properties for verification:out3 -> To Workspace3:in1 
+  - [/] Properties for verification:out4 -> Scope2:in1 
+  - [/] Properties for verification:out4 -> To Workspace4:in1 
+  - [/] Properties for verification:out5 -> Scope1:in1 
+  - [/] Properties for verification:out5 -> To Workspace5:in1 
+  - [/] PumpingOut:out1 -> Scope6:in1 
+  - [/] Reward calculation:out1 -> Scope9:in1 
+  - [/] Reward calculation:out1 -> To Workspace:in1 
+  - [/] Round:out1 -> Multiport Switch:in1 
+  - [/] Switch1:out1 -> Scope20:in1 
+  - [/] Water In and Out:out1 -> CurrentWaterLevel:in1 
+
+Connections only in mine_pump_system_train (36):
+  + [/] Bus Creator:out1 -> RLAgent:in1 
+  + [/] Clock1:out1 -> Multiport Switch:in1 
+  + [/] From10:out1 -> Switch:in3 
+  + [/] From11:out1 -> RLAgent:in2 
+  + [/] From13:out1 -> Reward calculation:in1 
+  + [/] From14:out1 -> Reward calculation:in2 
+  + [/] From15:out1 -> Reward calculation:in13 
+  + [/] From16:out1 -> Product:in1 
+  + [/] From17:out1 -> Reward calculation:in12 
+  + [/] From18:out1 -> Reward calculation:in11 
+  + [/] From19:out1 -> Product1:in1 
+  + [/] From20:out1 -> Product2:in1 
+  + [/] From5:out1 -> Bus Creator:in1 
+  + [/] From6:out1 -> Bus Creator:in2 
+  + [/] From7:out1 -> Reward calculation:in3 
+  + [/] From8:out1 -> Switch1:in3 
+  + [/] From9:out1 -> Switch2:in3 
+  + [/] MATLAB Function:out1 -> Goto5:in1 
+  + [/] MATLAB Function:out2 -> Goto6:in1 
+  + [/] MATLAB Function:out3 -> Goto7:in1 
+  + [/] MATLAB Function:out4 -> Goto14:in1 
+  + [/] MATLAB Function:out5 -> Goto15:in1 
+  + [/] MATLAB Function:out6 -> Goto16:in1 
+  + [/] PHYSICAL NODE -> Hydraulic Flow Rate Sensor:lconn1 -- Hydraulic Pressure Sensor:rconn1 -- Resistive Pipe LP:rconn1 
+  + [/] PHYSICAL NODE -> Hydraulic Fluid:rconn1 -- Hydraulic Reference:lconn1 -- Hydraulic Flow Rate Sensor:rconn2 -- Solver Configuration:rconn1 -- Centrifugal Pump:rconn2 
+  + [/] PHYSICAL NODE -> Hydraulic Pressure Sensor:rconn2 -- PS-Simulink Converter:lconn1 
+  + [/] RLAgent:out1 -> MATLAB Function:in1 
+  + [/MATLAB Function]  Demux :out1 ->  Terminator :in1 
+  + [/MATLAB Function]  SFunction :out1 ->  Demux :in1 
+  + [/MATLAB Function]  SFunction :out2 -> controlDep:in1 controlDep
+  + [/MATLAB Function]  SFunction :out3 -> pumpDep:in1 pumpDep
+  + [/MATLAB Function]  SFunction :out4 -> sensorDep:in1 sensorDep
+  + [/MATLAB Function]  SFunction :out5 -> controlRec:in1 controlRec
+  + [/MATLAB Function]  SFunction :out6 -> pumpRec:in1 pumpRec
+  + [/MATLAB Function]  SFunction :out7 -> sensorRec:in1 sensorRec
+  + [/MATLAB Function] action:out1 ->  SFunction :in1 

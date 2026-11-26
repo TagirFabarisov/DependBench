@@ -1,0 +1,42 @@
+--- machine.xml instances ---
+  instance {'machine': '14', 'name': 'FIBlock/FaultInjectionBlock', 'chart': '15'}
+
+####################################################################################################
+CHART id=15 file=chart_15.xml
+  chart.name = FIBlock/FaultInjectionBlock
+  chart.visible = 1
+  chart.toolbarMode = LIBRARY_TOOLBAR
+  chart.ssIdHighWaterMark = 13
+  chart.decomposition = CLUSTER_CHART
+  chart.type = EML_CHART
+  chart.disableImplicitCasting = 1
+  chart.eml.name = fcn
+
+  STATE SSID=1
+    label (verbatim):
+      | eML_blk_kernel()
+    superState = SUBCHART
+    type = FUNC_STATE
+    decomposition = CLUSTER_STATE
+    eml.isEML = 1
+    eml.script (verbatim):
+         1| function [error_data, error_flag] = fcn(time, data, input_flag, FIBlockName)
+         2| coder.extrinsic('wrapper');
+         3| d = data;
+         4| t = time;
+         5| n = num2str(FIBlockName);
+         6| f = input_flag;
+         7| error_data = coder.nullcopy(zeros(size(d)));
+         8| error_flag = 0;
+         9| [error_data, error_flag] = wrapper(d, t, n, f);
+        10| end
+    eml.vectorOutputs1D = 1
+  DATA {'name': 'time', 'SSID': '4', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'error_data', 'SSID': '5', 'scope': 'OUTPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'data', 'SSID': '6', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'input_flag', 'SSID': '12', 'scope': 'INPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'FIBlockName', 'SSID': '11', 'scope': 'PARAMETER_DATA', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  DATA {'name': 'error_flag', 'SSID': '13', 'scope': 'OUTPUT_DATA', 'size': '-1', 'method': 'SF_INHERITED_TYPE', 'primitive': 'SF_DOUBLE_TYPE', 'dataType': 'Inherit: Same as Simulink'}
+  JUNCTION SSID=3 {'type': 'CONNECTIVE_JUNCTION'}
+  TRANSITION SSID=2  (default transition) -> junction?(3)  order=1
+      | {eML_blk_kernel();}
