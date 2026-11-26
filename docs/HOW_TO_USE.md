@@ -3,14 +3,17 @@
 A guide for a developer who connects an independent research method (architecture optimisation, design-space
 exploration, reinforcement learning, dependability analysis, testing) to RiskCPS **without changing RiskCPS**.
 
-It describes package version 0.3.0 with the physical model `minepump_v2_illustrative` 2.0. Every code block in this
+It describes package version 0.4.0 with the physical model `minepump_v2_illustrative` 2.0. Every code block in this
 file is executed by `tests/test_how_to_use.py`, in the order in which it appears, so what you read here runs.
 
 This guide is self-contained. The other documents of this folder go deeper: [`API.md`](API.md) (the interface in
 compact form), [`REFERENCE_TABLES.md`](REFERENCE_TABLES.md) (every parameter, decision, injection point, signal and
 metric, generated from the code), [`PHYSICAL_MODEL.md`](PHYSICAL_MODEL.md) (equations and timing),
 [`FIBLOCK_QUICKSTART.md`](FIBLOCK_QUICKSTART.md), [`SCENARIOS_AND_FAULTS.md`](SCENARIOS_AND_FAULTS.md) (sample fault
-configurations to copy), [`LIMITATIONS.md`](LIMITATIONS.md).
+configurations to copy), [`LIMITATIONS.md`](LIMITATIONS.md). Sweeps, the comparison of two executions, tables and
+files, the structure graph in detail and a controller of your own are described in
+[`RESEARCH_WORKFLOWS.md`](RESEARCH_WORKFLOWS.md); plotting and the notebook panel in
+[`VISUALISATION.md`](VISUALISATION.md); other libraries in [`INTEGRATIONS.md`](INTEGRATIONS.md).
 
 ## Contents
 
@@ -82,7 +85,7 @@ Check the installation:
 import fiblock
 import riskcps as rc
 
-print(rc.__version__, fiblock.__version__)                  # 0.3.0 0.2.0
+print(rc.__version__, fiblock.__version__)                  # 0.4.0 0.3.0
 result = rc.simulate(seed=1)                                # default architecture, nominal conditions, 7,200 s
 print(result)                                               # Result(run_..., minepump_v2_illustrative, seed=1, ...)
 print(result.metrics["water_removed_m3"], result.metric_units["water_removed_m3"])      # 48.57465536330982 m3
@@ -90,7 +93,7 @@ assert abs(result.metrics["water_removed_m3"] - 48.57465536330982) < 1e-9
 ```
 
 The last line is a real check: with model version 2.0 that number is the same on every machine tested. To run the
-project's own tests against your installation: `python -m pytest` in a checkout of the repository (130 tests).
+project's own tests against your installation: `python -m pytest` in a checkout of the repository.
 
 Everything below assumes these imports:
 
@@ -207,7 +210,7 @@ actually built (so it never names a connection that does not exist).
 ```python
 g = rc.graph(rc.Architecture(methane_interlock="local"))
 print(g.keys())                              # schema, architecture_id, structure_id, nodes, edges, injection_points
-print(g["nodes"][0])                         # {'id': ..., 'kind': ..., 'variant': ..., 'architecture_presence_condition': ...}
+print(sorted(g["nodes"][0]))                 # id, kind, variant, component, parameters, decisions, signals, injection_points, ...
 for e in g["edges"]:
     print(f'{e["source_id"]:24s} -> {e["target_id"]:24s} {e["signal"]:22s} {e["data_type"]:8s} points {e["fault_point_ids"]}')
 ```
@@ -216,9 +219,12 @@ Node ids: `water_environment`, `methane_source`, `ventilation`, `methane_zone`, 
 `methane_sensor`, `water_link` and `methane_link` (or `sensor_link` in the shared topology), `supervisory_controller`,
 `command_link`, `pump_motor`, `pump_hydraulics`, and with the interlock `methane_interlock_sensor`,
 `methane_interlock_gate`. Each edge has `source_id`, `target_id`, `signal`, `units`, `data_type`, `latency_semantics`,
-`fault_point_id` (the first point on the edge or `None`), `fault_point_ids` (all of them) and
-`architecture_presence_condition`. The injection points on the edges are exactly the points that exist in that
-architecture (section 5).
+`fault_point_id` (the first point on the edge or `None`), `fault_point_ids` (all of them), `signals` (the recorded
+signals that show what travels along it) and `architecture_presence_condition`. The injection points on the edges are
+exactly the points that exist in that architecture (section 5). Each node also lists its `parameters` with their
+values, the architecture `decisions` that concern it, the `signals` it owns, its `injection_points`, and the short
+`component` name used in events and as prefix of signal names (`supervisory_controller` is `controller` there; see
+[`RESEARCH_WORKFLOWS.md`](RESEARCH_WORKFLOWS.md), section 1).
 
 ## 3. Operating conditions
 
@@ -402,7 +408,9 @@ any point. A fault type of your own must derive from one of FIBlock's types. Any
 
 ### 5.3 Configuring and applying faults
 
-Two equivalent forms: a mapping from point to injector(s), or a `fiblock.Campaign`.
+Three equivalent forms: a mapping from point to injector(s), a `fiblock.Campaign`, or FIBlock's plain-data campaign
+specification (`Campaign.spec()`, which is also what a result stores in `result.faults.campaign_spec`; giving that
+back to `simulate` repeats the execution).
 
 ```python
 faults = {
@@ -493,7 +501,7 @@ quantities they drive; it is evidence of a possible path of influence, not a pro
 | `metrics`, `metric_units` | mappings | physical quantities and counts, with units |
 | `details` | mapping | `initial` (initial water level and methane), `links`, `sensors`, `controller`, `ventilation`, `interlock`, `releases`, `surges` |
 | `provenance` | mapping | section 9 |
-| `digest()` | `str` | digest of everything the execution produced; equal digests mean equal outcome |
+| `digest` or `digest()` | `str` | digest of everything the execution produced; equal digests mean equal outcome |
 | `summary()` | `dict` | identity, metrics, units, fault summary (no signals) |
 | `save(path)`, `Result.load(path)` | | section 9.4 |
 
@@ -751,15 +759,19 @@ print(reward, terminated, truncated, info["run_ids"], info["total_executions"], 
 ```
 
 Constructor: `DesignEnv(objective, conditions=None, faults=None, executions_per_step=1, budget=20, fixed=None,
-ranges=None, profile=None, run_seeds=None, invalid_action="raise", invalid_reward=0.0, terminate_when=None,
-observed_metrics=(…), record="minimal")`.
+ranges=None, profile=None, run_seeds=None, invalid_action="penalty", invalid_reward=0.0, terminate_when=None,
+observed_metrics=(…), record="minimal", action_form="dict", metric_bounds=None)`.
 
-- Action: `gymnasium.spaces.Dict`. Decisions in `fixed` are pinned and absent from the action.
-- Invalid action (a constraint is violated): with `invalid_action="raise"` (default) `step` raises
-  `rc.InvalidArchitecture`; with `"penalty"` nothing is simulated, the reward is `invalid_reward` and
-  `info["invalid_action"]` gives the reason. An action is never repaired.
+- Action: `gymnasium.spaces.Dict` (`action_form="dict"`), or a `Box` over the unit cube with one coordinate per free
+  decision (`action_form="flat"`), which is the form accepted by learning libraries that support only flat action
+  spaces. Decisions in `fixed` are pinned and absent from the action.
+- Invalid action (a constraint is violated): with `invalid_action="penalty"` (default) nothing is simulated, the reward
+  is `invalid_reward` and `info["invalid_action"]` gives the reason, so that randomly sampled actions never stop the
+  environment (Gymnasium's own checker passes). With `"raise"` `step` raises `rc.InvalidArchitecture`. An action is
+  never repaired.
 - Observation: `Box`, float32, fixed length: `has_design`, the encoding of the last valid architecture, the mean over
-  the step's executions of each metric in `observed_metrics`, a 0/1 mask per metric, `budget_remaining`.
+  the step's executions of each metric in `observed_metrics`, a 0/1 mask per metric, `budget_remaining`. Metric entries
+  are unbounded unless `metric_bounds={metric: (low, high)}` is given.
 - `terminated`: `terminate_when(results, info)` if you give one, else always `False`. `truncated`: `True` when `budget`
   steps have been taken.
 - `info`: `invalid_action`, `executions`, `total_executions`, `run_ids`, `seeds`, `results` (the `Result` objects),
@@ -903,16 +915,19 @@ transmitted value; give `PacketLoss(1.0, substitute=0.0)` or use `Gain(0.0)`; us
 
 ### 10.3 Limits of the interface
 
-- **An execution runs from 0 to the horizon in one call.** There is no stepping interface and no way to feed
-  decisions into a running execution; a method cannot replace the supervisory controller at run time. Time-varying
-  external inputs are limited to `release_events` and `ventilation_schedule`.
+- **An execution runs from 0 to the horizon in one call.** There is no stepping interface. Decision logic of your own
+  can take the place of the supervisory controller's built-in logic for a whole execution
+  (`simulate(controller=...)`, see [`RESEARCH_WORKFLOWS.md`](RESEARCH_WORKFLOWS.md), section 6); it is called at the
+  controller's decision instants with what the controller has received. Time-varying external inputs are limited to
+  `release_events` and `ventilation_schedule`.
 - **The design space is fixed** (section 2.1). New components or variants cannot be added from outside. Only one
   ventilation variant has a value; other flows are set with `overrides={"ventilation.nominal_flow_m3_s": …}`, which
   `design_space()`, `random_architecture` and `DesignEnv` do not vary.
 - **Numerical decisions without a range** (timeouts, hysteresis) are not varied by `random_architecture` or `DesignEnv`
   unless you pass `ranges={...}`.
 - **Fault types are FIBlock's**; a type of your own must derive from one of them.
-- **No evaluation, no plotting.** Results are arrays and plain data.
+- **No evaluation.** Results are arrays and plain data. Plotting and a notebook panel are optional
+  (`riskcps.viz`, [`VISUALISATION.md`](VISUALISATION.md)) and never imported by the simulator.
 
 ### 10.4 Common mistakes
 
@@ -1049,34 +1064,50 @@ rc.Conditions(**settings)                                    immutable; .replace
                                                              .environment_values() .conditions_digest .n_steps
 rc.design_space(profile=..., ranges=None)             -> dict       decisions, constraints, overrides
 rc.random_architecture(seed, fixed=None, profile=..., ranges=None, max_tries=200) -> Architecture
-rc.graph(architecture=None, profile=...)              -> dict       nodes, edges, injection_points
+rc.graph(architecture=None, profile=..., conditions=None) -> dict   nodes (parameters, decisions, signals, points), edges (points, signals)
 rc.injection_points(architecture=None, profile=...)   -> tuple[PointInfo, ...]
 rc.signal_registry(architecture=None, profile=...)    -> dict[str, SignalInfo]
 rc.generate_exogenous(conditions, seed)               -> Exogenous
 rc.parameter_table(profile=...)                       -> list[dict]  every model parameter with unit and status
 rc.get_profile(name) / rc.PROFILES / rc.SCENARIOS / rc.DEFAULT_PROFILE
 
-rc.simulate(architecture=None, conditions=None, faults=None, seed=0, record="minimal", fault_seed=None)       -> Result
-rc.simulate_pair(architecture=None, faults=None, conditions=None, seed=0, record="minimal", fault_seed=None)  -> (Result, Result)
-rc.simulate_many(architecture=None, seeds=(), conditions=None, faults=None, workers=1, record="minimal")      -> list[Result]
-rc.Experiment(architecture, conditions, faults, seeds, record).run(workers=1)                                  -> list[Result]
+rc.simulate(architecture=None, conditions=None, faults=None, seed=0, record="minimal", fault_seed=None, controller=None)       -> Result
+rc.simulate_pair(architecture=None, faults=None, conditions=None, seed=0, record="minimal", fault_seed=None, controller=None)  -> (Result, Result)
+rc.simulate_many(architecture=None, seeds=(), conditions=None, faults=None, workers=1, record="minimal", controller=None)      -> list[Result]
+rc.Experiment(architecture, conditions, faults, seeds, record, controller).run(workers=1)                                      -> list[Result]
+rc.run_sweep(architectures=None, conditions=None, faults=None, seeds=(0,), record="minimal", workers=1, pairs=False, out=None,
+             keep="results", controller=None, on_error="raise", progress=None)                                 -> Sweep
+rc.architecture_grid(base=None, skip_invalid=True, **decision_values)                                          -> {label: Architecture}
+rc.compare(a, b, signals=None, abs_tol=0.0, rel_tol=0.0, tolerances=None, time_tol_s=1e-9)                     -> Comparison
+rc.aligned(result, names=None, grid=None, status=False, numeric=True, states=None)                             -> {column: array}
+rc.metrics_table(results, labels=None)  rc.fault_table(results)  rc.events_table(result, ...)                  -> list of rows
+rc.write_csv(rows_or_columns, path)  rc.to_frame(rows_or_columns, index=None)  rc.to_networkx(graph)           (pandas / NetworkX optional)
+rc.node_of(short_name) -> graph node    rc.COMPONENT_NODES
+
+faults: None | {point: FaultInjector or list} | fiblock.Campaign | FIBlock's plain-data specification (Campaign.spec(), result.faults.campaign_spec)
+controller: None (built-in) | an object with decide(observation) -> True / False / None | a class or factory of one   (riskcps.control)
 
 Result:        .run_id .schema_version .architecture .conditions .times .registry .metrics .metric_units .details .provenance
                .signal(name) -> (times, values)   .signals(names=None)   .recorded()   .unit(name)
-               .events(kind=None, component=None, fault=None) -> tuple[Event, ...]
-               .faults -> FaultResults   .digest()   .summary()   .save(path)   Result.load(path)
+               .events(kind=None, component=None, fault=None, node=None) -> tuple[Event, ...]      Event.node = graph node
+               .faults -> FaultResults   .digest (also .digest())   .summary()   .save(path)   Result.load(path)
 FaultResults:  .names() .summary() .activation(name) -> FaultActivation .activations
                .flag(name) -> (ticks, active)   .effect_flag(name) -> (ticks, changed)   .effect_times(name)   .clock()
-               .affected(name) -> {component: first time}   .log   .configured   .campaign_spec   .to_dict()
+               .affected(name) -> {component: first time}   .affected_nodes(name) -> {graph node: first time}
+               .log   .configured   .campaign_spec   .to_dict()
+Sweep:         .cases .table() .results .result(i) .pairs() .select(**labels) .failed() .settings
+Comparison:    .matched .faults .signals .diverging() .identical() .by_node() .structure(fault) .timeline() .metrics .to_dict()
 
 from riskcps.adapters import dse
 dse.design_space(profile=..., ranges=None) -> dict
 dse.evaluate(decisions=None, conditions=None, seeds=(0,), faults=None, record="minimal", workers=1) -> Observation
 Observation:   .design .conditions .seeds .runs .metric_units .graph .fault_provenance .versions .cost .results   .to_dict()
+dse.DesignEncoding(fixed=None, ranges=None)  .variables .names .decode(x) .encode(decisions) .violations(decisions) .is_valid(d) .sample(rng)
 
 from riskcps.adapters.gym import DesignEnv                   # needs gymnasium
 DesignEnv(objective, conditions=None, faults=None, executions_per_step=1, budget=20, fixed=None, ranges=None, profile=None,
-          run_seeds=None, invalid_action="raise", invalid_reward=0.0, terminate_when=None, observed_metrics=(...), record="minimal")
+          run_seeds=None, invalid_action="penalty", invalid_reward=0.0, terminate_when=None, observed_metrics=(...), record="minimal",
+          action_form="dict" | "flat", metric_bounds=None)
           .reset(seed=None) -> (obs, info)   .step(action) -> (obs, reward, terminated, truncated, info)
           .decode_action(action) -> Architecture   .encode_architecture(architecture) -> action   .observation_schema() -> list[str]
 ```

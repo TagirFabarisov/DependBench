@@ -2,6 +2,53 @@
 
 Two independent identifiers: the **package version** (software) and the **physical-model version** (of the model profile).
 
+## Package 0.4.0 — 26 November 2026 (not released)
+
+Research-facing functions around the unchanged simulator. **The physical model is unchanged**
+(`minepump_v2_illustrative` version 2.0), and executions with the built-in controller give the same signals, events and
+metrics as before. Requires FIBlock-Python 0.3.0, which corrects a defect in the sampling of stochastic fault events
+(see "Reproducibility" below).
+
+### Added
+- One vocabulary of component names: `COMPONENT_NODES`, `node_of`, `Event.node`, `events(node=...)`,
+  `FaultResults.affected_nodes` (`riskcps.names`).
+- `graph()` schema `riskcps-graph-2`: nodes carry `component`, `parameters`, `decisions`, `signals`, `injection_points`;
+  edges carry `signals`; optional `conditions` argument.
+- Fault scenarios as plain data: every execution function accepts FIBlock's campaign specification
+  (`Campaign.spec()`, `result.faults.campaign_spec`); a result's stored description repeats its execution.
+- Sweeps: `run_sweep`, `architecture_grid`, `Sweep`, `Case` (`riskcps.sweep`): architectures × conditions × fault
+  scenarios × seeds, matched pairs, worker processes, storage on disk with continuation.
+- Comparison of two executions: `compare`, `Comparison`, `SignalDifference` (`riskcps.compare`): fault activation,
+  direct modification, observed difference and structural connectivity, reported separately; tolerances; explicit
+  alignment of event-sampled signals.
+- Alignment, tables and files: `aligned`, `align_signal`, `step_grid`, `metrics_table`, `fault_table`, `events_table`,
+  `write_csv`, and the conversions `to_frame` (pandas) and `to_networkx` (NetworkX) (`riskcps.export`).
+- A controller supplied by the user: `simulate(..., controller=...)` and the same argument on `simulate_pair`,
+  `simulate_many`, `run_sweep`, `Experiment`; `ControllerLogic`, `ControllerObservation`, `ControllerContext`,
+  `InvalidControllerLogic` (`riskcps.control`). Only the decision is replaced.
+- `riskcps.adapters.dse.DesignEncoding`: the free decisions as declarations and as points of the unit cube, with a
+  constraint check before execution.
+- Optional visualisation `riskcps.viz` (extra `viz`): plots, a schematic of the built architecture, a notebook panel.
+- Examples `09` to `16` and `examples/viewer.ipynb`; documents `docs/RESEARCH_WORKFLOWS.md`, `docs/VISUALISATION.md`,
+  `docs/INTEGRATIONS.md`, `docs/SIMULINK_PYTHON_CORRESPONDENCE.md`.
+- A MATLAB/Simulink implementation of the same exemplar in `simulink/`, and a fault scenario written once for both
+  implementations (`riskcps.adapters.common_faults`, `simulink/riskcps_common_faults.m`).
+
+### Changed
+- `DesignEnv`: `invalid_action` now defaults to `"penalty"` (it was `"raise"`), so that Gymnasium's environment checker
+  and randomly sampled actions work with the default settings; new `action_form="flat"` and `metric_bounds`.
+- `Result.digest` can be read as an attribute or called; comparing the uncalled method used to be silently False.
+- `provenance["controller"]` and `details["controller"]["logic"]` say which controller logic ran.
+- Extras: `viz`, `tables` added.
+
+### Reproducibility
+- Identifiers (`run_id`) contain the package version and therefore change with 0.4.0, as with every version.
+- FIBlock-Python 0.3.0 polls each stochastic fault event once per step. In 0.2.0 an event was polled again in any step
+  in which an injector of the campaign activated or expired (its own expiry included). Executions with deterministic
+  faults, and with a single stochastic fault whose effect never ends or does not repeat, are unaffected; other
+  stochastic campaigns give different random realisations than with 0.2.0. The 60 stored reference executions are
+  reproduced unchanged.
+
 ## Package 0.3.0 — 10 November 2026 (not released)
 
 RiskCPS becomes a standalone executable benchmark and nothing else. **The physical model is unchanged**

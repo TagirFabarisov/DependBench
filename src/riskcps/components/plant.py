@@ -75,7 +75,8 @@ class Sump:
                                           "all water entering during the step, surges included, divided by the step"))
         self._surge = rec.sparse(SignalInfo("sump.surge_m3", "m3", "float", "water_environment", "event", "external",
                                             "volume of a surge, at the end of the step in which it entered"))
-        sys.connect("water_environment", self.node, "water inflow", "m3/s", "float", "per physics step, exogenous")
+        sys.connect("water_environment", self.node, "water inflow", "m3/s", "float", "per physics step, exogenous",
+                    signals=("sump.inflow_total_m3_s", "sump.inflow_background_m3_s", "sump.surge_m3"))
 
     def step(self, k: int, label: float, requested_flow: float, tags) -> float:
         """Advance one step with the pump asking for ``requested_flow``; returns the discharge that actually left."""
@@ -146,7 +147,8 @@ class MethaneZone:
                                          "true methane concentration by volume (not a sensor reading)"))
         self._emis = rec.grid(SignalInfo("methane.emission_m3_s", "m3/s", "float", "methane_source", STEP_INTERVAL, "external",
                                          "methane entering the station during the step (background plus active releases), step mean"))
-        sys.connect("methane_source", self.node, "methane emission", "m3/s", "float", "piecewise constant, exogenous")
+        sys.connect("methane_source", self.node, "methane emission", "m3/s", "float", "piecewise constant, exogenous",
+                    signals=("methane.emission_m3_s",))
         for e in exo.releases:
             rec.event(e.onset_s, "methane_source", "release_start", after=e.to_dict())
 
@@ -242,7 +244,8 @@ class Ventilation:
         self._s_actual = rec.grid(SignalInfo("ventilation.actual_m3_s", "m3/s", "float", self.node, STEP_INTERVAL, "physical",
                                              "fresh-air flow used by the methane balance during the step"))
         sys.connect(self.node, "methane_zone", "fresh-air flow", "m3/s", "float", "held constant over a physics step",
-                    ("ventilation.request_m3_s", "ventilation.available", "ventilation.actual_m3_s"))
+                    ("ventilation.request_m3_s", "ventilation.available", "ventilation.actual_m3_s"),
+                    signals=("ventilation.actual_m3_s",))
         for t, q in self._schedule:
             rec.event(t, "ventilation", "scheduled_request", after=q)
 
@@ -352,8 +355,10 @@ class Pump:
                                              "pump able to deliver flow during the step (speed above the cut-off)"))
         self._s_discharge = rec.grid(SignalInfo("pump.discharge_m3_s", "m3/s", "float", self.hydraulics, STEP_INTERVAL, "physical",
                                                 "water actually removed from the sump during the step, divided by the step"))
-        sys.connect(self.motor, self.hydraulics, "rotor speed", "1", "float", "first-order response", ("pump.power_available",))
-        sys.connect(self.hydraulics, "sump", "discharge", "m3/s", "float", "per physics step", ("pump.capacity_m3_s",))
+        sys.connect(self.motor, self.hydraulics, "rotor speed", "1", "float", "first-order response", ("pump.power_available",),
+                    signals=("pump.speed_fraction",))
+        sys.connect(self.hydraulics, "sump", "discharge", "m3/s", "float", "per physics step", ("pump.capacity_m3_s",),
+                    signals=("pump.discharge_m3_s",))
 
     # ------------------------------------------------------------------ command input
     def receive(self, message) -> None:

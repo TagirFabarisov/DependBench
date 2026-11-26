@@ -12,6 +12,8 @@ from typing import Callable, Dict, Optional, Tuple
 
 from ..core.message import NO_TAGS, Message
 from ..core.scheduler import DECISION, DELIVERY, SENSING
+from ..control import ControllerContext, ControllerObservation, controller_name
+from ..errors import InvalidControllerLogic
 from ..faults import MISSING, point
 from ..recording import EVENT, STEP_INTERVAL, SignalInfo
 
@@ -19,6 +21,7 @@ STOPPED, READY, RUNNING, WATER_LOW_STOPPED, METHANE_HIGH_STOPPED = (
     "Stopped", "Ready", "Running", "WaterLowStopped", "MethaneHighStopped")
 CONTROLLER_STATES = (STOPPED, READY, RUNNING, WATER_LOW_STOPPED, METHANE_HIGH_STOPPED)
 FAIL_SAFE = "fail_safe_on_timeout"
+_TRUE_SIGNAL = {"water_level": "sump.level_m", "methane": "methane.concentration_pct"}     # the true value a sensor samples
 
 
 # ---------------------------------------------------------------------------------------- sensor
@@ -32,7 +35,7 @@ class Sensor:
 
     def __init__(self, sys, name: str, node: str, quantity: str, unit: str, suffix: str, source: Callable[[], Tuple[float, frozenset]],
                  source_node: str, receiver, receiver_node: str, period: float, noise_std: float,
-                 receiver_points: Tuple[str, ...] = ()):
+                 receiver_points: Tuple[str, ...] = (), receiver_signals: Tuple[str, ...] = ()):
         self.sys, self.name, self.node, self.quantity = sys, name, node, quantity
         self.source, self.receiver = source, receiver
         self.period, self.noise_std = period, noise_std
@@ -46,9 +49,11 @@ class Sensor:
                                           f"the reading leaving {name}"))
         self._s_reading = rec.sparse(SignalInfo(f"{name}.reading_{suffix}", unit, "float", node, EVENT, "measured",
                                                 f"reading of {name} as sent (after noise and any fault); absent readings are not listed"))
-        sys.connect(source_node, node, f"true {quantity}", unit, "float", f"sampled every {period:g} s", (f"{name}.input_{suffix}",))
+        sys.connect(source_node, node, f"true {quantity}", unit, "float", f"sampled every {period:g} s", (f"{name}.input_{suffix}",),
+                    signals=(_TRUE_SIGNAL[quantity],))
         sys.connect(node, receiver_node, f"{quantity} reading", unit, "float", "sent at the sampling instant",
-                    (f"{name}.reading_{suffix}",) + tuple(receiver_points))
+                    (f"{name}.reading_{suffix}",) + tuple(receiver_points),
+                    signals=(f"{name}.reading_{suffix}",) + tuple(receiver_signals))
         sys.sim.scheduler.every(period, self.sample, start=period, priority=SENSING)
 
     def sample(self) -> None:
@@ -87,7 +92,8 @@ class Link:
     message point never does arithmetic on the message."""
 
     def __init__(self, sys, name: str, receiver, receiver_node: str, latency: float,
-                 payloads: Dict[str, Tuple[str, str, Optional[str]]], receiver_points: Tuple[str, ...] = ()):
+                 payloads: Dict[str, Tuple[str, str, Optional[str]]], receiver_points: Tuple[str, ...] = (),
+                 signals: Tuple[str, ...] = ()):
         self.sys, self.name, self.receiver, self.latency = sys, name, receiver, latency
         self.sent = self.delivered = self.dropped = 0
         self._p_payload = {}
@@ -100,7 +106,7 @@ class Link:
                                           f"delivery of messages on {name} (loss, delay, repetition)"))
         ids.append(f"{name}.message")
         sys.connect(name, receiver_node, "delivered messages", None, "message", f"delivered {latency:g} s after sending",
-                    tuple(ids) + tuple(receiver_points))
+                    tuple(ids) + tuple(receiver_points), signals=tuple(signals))
 
     def send(self, message: Message) -> None:
         sys = self.sys
@@ -146,6 +152,10 @@ class Controller:
     an expired water reading is treated like low water (no demand). Until both readings have arrived once,
     the controller waits in Ready and sends nothing. ``stuck`` is a status flag (too long in one state); it
     changes nothing.
+
+    The decision can be taken by logic supplied by the user instead (``simulate(controller=...)``, see
+    :mod:`riskcps.control`): everything around the decision (schedule, inputs with their injection points,
+    recording of ages and expiry, the command's injection point, the command link) stays the same.
     """
     node = "supervisory_controller"
 
@@ -161,6 +171,18 @@ class Controller:
         self.methane_timeout, self.water_timeout = arch.methane_timeout_s, arch.water_timeout_s
         self.link = None
         self.latest: Dict[str, Tuple[float, frozenset, float, float]] = {}     # kind -> (value, tags, sampled, received)
+        self.logic = getattr(sys, "controller_logic", None)        # None: the built-in five-state logic
+        self.last_command: Optional[bool] = None
+        if self.logic is not None:
+            reset = getattr(self.logic, "reset", None)
+            if callable(reset):
+                reset(ControllerContext(
+                    parameters={"period_s": self.period, "stuck_after_s": self.stuck_after, "water_high_m": self.water_high,
+                                "water_low_m": self.water_low, "methane_inhibit_pct": self.inhibit, "methane_release_pct": self.release,
+                                "methane_timeout_s": self.methane_timeout, "water_timeout_s": self.water_timeout,
+                                "methane_stale_policy": arch.methane_stale_policy, "water_stale_policy": arch.water_stale_policy},
+                    architecture=arch.choices(), horizon_s=sys.conditions.horizon_s, physics_dt_s=sys.dt,
+                    rng=sys.sim.rng("controller.external")))
         self.state = STOPPED
         self.t_state_entered = 0.0
         self.stuck = False
@@ -194,7 +216,8 @@ class Controller:
                                              "age of the water reading at the decision (NaN before the first)"))
         self._s_stuck = rec.sparse(SignalInfo("controller.stuck", None, "bool", self.node, EVENT, "control",
                                               "status flag: longer than stuck_after in one state"))
-        sys.connect(self.node, "command_link", "pump command", None, "boolean", f"issued every {self.period:g} s", ("controller.command",))
+        sys.connect(self.node, "command_link", "pump command", None, "boolean", f"issued every {self.period:g} s", ("controller.command",),
+                    signals=("controller.command",))
         sys.sim.scheduler.every(self.period, self.decide, start=self.period, priority=DECISION)
 
     def receive(self, message: Message) -> None:
@@ -210,6 +233,10 @@ class Controller:
                 sys.rec.detail_event(t, "controller", f"{message.kind}_not_received", tags=tags)
                 return
         self.latest[message.kind] = (float(value), tags, message.t_sent, t)
+        if self.logic is not None:
+            on_reading = getattr(self.logic, "on_reading", None)
+            if callable(on_reading):
+                on_reading(message.kind, float(value), message.t_sent, t)
         if tags:
             sys.rec.reach("controller", tags, t)
         sink = self._s_in[message.kind]
@@ -269,23 +296,47 @@ class Controller:
             self._s_mage(t, m_age)
         if self._s_wage is not None:
             self._s_wage(t, w_age)
-        if water is None or methane is None:
-            self._enter(READY, t, NO_TAGS)
-            rec.detail_event(t, "controller", "decision", after=self.state)
-            return
-        h, m = water[0], methane[0]
-        tags = water[1] | methane[1]
-        if m_stale and self.methane_fail_safe:
-            m = math.inf                     # not trusted: behave as at the inhibition level
-        if w_stale and self.water_fail_safe:
-            h = -math.inf                    # not trusted: no demand
-        self._enter(self._next_state(h, m), t, tags)
-        self.stuck = (t - self.t_state_entered) > self.stuck_after
-        if self._s_stuck is not None:
-            self._s_stuck(t, self.stuck)
-        rec.detail_event(t, "controller", "decision", after=self.state, tags=tags)
-        rec.detail_event(t, "controller", "stuck", after=self.stuck, tags=tags)
-        word = self.state == RUNNING
+        if self.logic is not None:
+            # a controller supplied by the user: it receives what this controller has received and returns the command
+            tags = (water[1] if water is not None else NO_TAGS) | (methane[1] if methane is not None else NO_TAGS)
+            out = self.logic.decide(ControllerObservation(
+                time_s=t,
+                water_level_m=None if water is None else water[0], water_sampled_s=None if water is None else water[2],
+                water_received_s=None if water is None else water[3], water_age_s=w_age, water_expired=w_stale,
+                methane_pct=None if methane is None else methane[0], methane_sampled_s=None if methane is None else methane[2],
+                methane_received_s=None if methane is None else methane[3], methane_age_s=m_age, methane_expired=m_stale,
+                last_command=self.last_command, decision=self.decisions))
+            if out is not None and not isinstance(out, (bool, int)) and type(out).__name__ not in ("bool_", "bool"):
+                raise InvalidControllerLogic(f"{controller_name(self.logic)}.decide must return True (ON), False (OFF) or None "
+                                             f"(no command); got {out!r} at t = {t:g} s")
+            self._enter(str(getattr(self.logic, "state", "External")), t, tags)
+            self.stuck = (t - self.t_state_entered) > self.stuck_after
+            if self._s_stuck is not None:
+                self._s_stuck(t, self.stuck)
+            rec.detail_event(t, "controller", "decision", after=self.state, tags=tags)
+            rec.detail_event(t, "controller", "stuck", after=self.stuck, tags=tags)
+            if out is None:
+                rec.detail_event(t, "controller", "no_command", tags=tags)
+                return
+            word = bool(out)
+        else:
+            if water is None or methane is None:
+                self._enter(READY, t, NO_TAGS)
+                rec.detail_event(t, "controller", "decision", after=self.state)
+                return
+            h, m = water[0], methane[0]
+            tags = water[1] | methane[1]
+            if m_stale and self.methane_fail_safe:
+                m = math.inf                     # not trusted: behave as at the inhibition level
+            if w_stale and self.water_fail_safe:
+                h = -math.inf                    # not trusted: no demand
+            self._enter(self._next_state(h, m), t, tags)
+            self.stuck = (t - self.t_state_entered) > self.stuck_after
+            if self._s_stuck is not None:
+                self._s_stuck(t, self.stuck)
+            rec.detail_event(t, "controller", "decision", after=self.state, tags=tags)
+            rec.detail_event(t, "controller", "stuck", after=self.stuck, tags=tags)
+            word = self.state == RUNNING
         sent = True
         if self._p_command is not None:
             out, tg = self._p_command(word, t)
@@ -299,6 +350,7 @@ class Controller:
             rec.reach("controller", tags, t)
         if self._s_command is not None:
             self._s_command(t, word)
+        self.last_command = word
         rec.detail_event(t, "controller", "command" if sent else "command_not_sent", after=word, tags=tags)
         if sent and self.link is not None:
             self.link.send(Message("command", "controller", word, t, tags))
@@ -348,7 +400,8 @@ class Interlock:
         self._s_age = rec.grid(SignalInfo("interlock.input_age_s", "s", "float", self.node, STEP_INTERVAL, "control",
                                           "age of the interlock's reading (NaN before the first)"))
         sys.connect(self.node, "pump_motor", "supply gate", None, "boolean",
-                    f"evaluated every physics step, {self.delay:g} s response delay", ("interlock.enable", "interlock.gate"))
+                    f"evaluated every physics step, {self.delay:g} s response delay", ("interlock.enable", "interlock.gate"),
+                    signals=("interlock.gate_open", "interlock.inhibit"))
 
     # the sensor's "link": a direct wire, no latency
     def send(self, message: Message) -> None:

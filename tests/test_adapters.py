@@ -139,7 +139,7 @@ def test_ADP02_reset_is_reproducible_and_invalid_actions_follow_the_documented_p
     fixed.reset(seed=0)
     a = fixed.encode_architecture(rc.Architecture())
     assert fixed.step(a)[4]["run_ids"] == fixed.step(a)[4]["run_ids"]
-    env = make_env()
+    env = make_env(invalid_action="raise")
     env.reset(seed=0)
     invalid = env.encode_architecture(rc.Architecture())
     invalid["methane_release_pct"] = np.array([0.74]); invalid["methane_inhibit_pct"] = np.array([0.62])
@@ -150,7 +150,8 @@ def test_ADP02_reset_is_reproducible_and_invalid_actions_follow_the_documented_p
     obs, reward, terminated, truncated, info = lenient.step(invalid)
     assert reward == -1.0 and "methane_release_pct" in info["invalid_action"] and info["executions"] == 0 and obs[0] == 0.0
     pinned = make_env(fixed={"methane_interlock": "local", "comm_topology": "shared"})
-    assert "methane_interlock" not in pinned.action_space.spaces and pinned.decode_action(pinned.action_space.sample()).methane_interlock == "local"
+    chosen = rc.Architecture(methane_interlock="local", comm_topology="shared", pump="large")
+    assert "methane_interlock" not in pinned.action_space.spaces and pinned.decode_action(pinned.encode_architecture(chosen)) == chosen
     stop = make_env(terminate_when=lambda results, info: True)
     stop.reset(seed=0)
     assert stop.step(stop.encode_architecture(rc.Architecture()))[2] is True
@@ -158,6 +159,52 @@ def test_ADP02_reset_is_reproducible_and_invalid_actions_follow_the_documented_p
 
 def test_ADP02_gymnasium_is_optional_for_the_core():
     code = ("import sys\nsys.modules['gymnasium'] = None\nimport riskcps as rc\nrc.simulate(conditions=rc.Conditions(horizon_s=60.0), seed=1)\n"
-            "try:\n    import riskcps.adapters.gym\nexcept rc.MissingOptionalDependency as e:\n    print('ok', 'riskcps[gym]' in str(e))")
+            "try:\n    import riskcps.adapters.gym\nexcept rc.MissingOptionalDependency as e:\n    print('ok', 'gymnasium' in str(e) and '[gym]' in str(e))")
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert out.stdout.strip() == "ok True", out.stdout + out.stderr
+
+
+def test_ADP02_a_fault_scenario_that_does_not_apply_to_the_selected_architecture_is_treated_as_an_invalid_action():
+    pytest.importorskip("gymnasium")
+    from gymnasium.utils.env_checker import check_env
+    from fiblock import PacketLoss
+    loss = {"methane_link.message": FaultInjector(PacketLoss(1.0), Deterministic(100.0), ConstantTime(100.0), name="loss")}
+    env = make_env(faults=loss, invalid_reward=-2.0)
+    env.reset(seed=0)
+    obs, reward, terminated, truncated, info = env.step(env.encode_architecture(rc.Architecture(comm_topology="shared")))
+    assert reward == -2.0 and info["executions"] == 0 and "does not apply to this architecture" in info["invalid_action"]
+    obs, reward, terminated, truncated, info = env.step(env.encode_architecture(rc.Architecture()))
+    assert info["invalid_action"] is None and info["executions"] >= 1
+    strict = make_env(faults=loss, invalid_action="raise")
+    strict.reset(seed=0)
+    with pytest.raises(rc.UnavailableInjectionPoint):
+        strict.step(strict.encode_architecture(rc.Architecture(comm_topology="shared")))
+    check_env(make_env(faults=loss, action_form="flat"), skip_render_check=True)
+    lean = make_env(results_in_info=False)
+    lean.reset(seed=0)
+    assert lean.step(lean.encode_architecture(rc.Architecture()))[4]["results"] == []
+
+
+def test_a_common_fault_scenario_gives_the_corresponding_fiblock_python_faults():
+    from pathlib import Path
+    from riskcps.adapters.common_faults import KINDS, SCHEMA, faults_from_common
+    path = Path(__file__).resolve().parents[1] / "simulink" / "examples" / "common_fault_scenario.json"
+    scenario = json.loads(path.read_text()) if path.exists() else {"schema": SCHEMA, "faults": [
+        {"name": "methane readings lost", "point": "methane_link.message", "kind": "absent", "start_s": 600, "duration_s": 300},
+        {"name": "methane sensor reads low", "point": "methane_sensor.reading_pct", "kind": "offset", "value": -0.3, "start_s": 1200, "duration_s": 300},
+        {"name": "pump at half capacity", "point": "pump.capacity_m3_s", "kind": "forced_value", "value": 0.01, "start_s": 1800, "duration_s": 600},
+        {"name": "water reading held", "point": "water_sensor.reading_m", "kind": "held_value", "start_s": 2400, "duration_s": 300}]}
+    faults = faults_from_common(scenario)
+    assert {type(i.fault).__name__ for injs in faults.values() for i in injs} == {"PacketLoss", "Bias", "StuckAt", "Freeze"}
+    r = rc.simulate(rc.Architecture(), rc.Conditions(horizon_s=3600.0), faults, seed=1)
+    by = {a.name: a for a in r.faults.activations}
+    assert by["methane readings lost"].intervals == ((600.0, 900.0),) and by["methane readings lost"].modified_count == 30
+    assert by["methane sensor reads low"].intervals == ((1200.0, 1500.0),) and by["pump at half capacity"].intervals == ((1800.0, 2400.0),)
+    assert by["water reading held"].intervals == ((2400.0, 2700.0),) and all(a.activated for a in by.values())
+    assert KINDS == ("offset", "forced_value", "held_value", "absent")
+    until_end = faults_from_common({"schema": SCHEMA, "faults": [{"point": "controller.command", "kind": "forced_value", "value": False, "start_s": 100}]})
+    assert rc.simulate(None, rc.Conditions(horizon_s=600.0), until_end, seed=1).faults.activations[0].active_at_end
+    for bad in ({"schema": "x", "faults": []}, {"schema": SCHEMA, "faults": [{"point": "p", "kind": "noise", "start_s": 1}]},
+                {"schema": SCHEMA, "faults": [{"point": "p", "kind": "offset", "start_s": 1}]}, {"schema": SCHEMA, "faults": [{"kind": "absent"}]}):
+        with pytest.raises(rc.InvalidFaultConfiguration):
+            faults_from_common(bad)

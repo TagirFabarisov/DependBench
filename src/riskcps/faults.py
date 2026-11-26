@@ -31,6 +31,7 @@ from fiblock import (ACTIVATION, DEACTIVATION, MISSING, Bias, BitFlip, Campaign,
 from fiblock import __version__ as FIBLOCK_VERSION
 
 from .core.message import NO_TAGS
+from .names import node_of
 from .errors import (CampaignReuseError, InvalidFaultConfiguration, UnavailableInjectionPoint, UnknownInjectionPoint,
                      UnsupportedFaultAtPoint)
 
@@ -145,7 +146,23 @@ def check_fault_at_point(injector: FaultInjector, info: PointInfo, catalogue: Ma
 
 
 # ------------------------------------------------------------------------------- campaign preparation
+def is_campaign_spec(faults) -> bool:
+    """True for FIBlock's plain-data campaign specification (``Campaign.spec()``, also what a result stores in
+    ``result.faults.campaign_spec``): a mapping with the keys ``fiblock`` and ``points``."""
+    return isinstance(faults, Mapping) and "points" in faults and "fiblock" in faults and isinstance(faults["points"], Mapping)
+
+
 def _as_point_map(faults) -> Tuple[Dict[str, List[FaultInjector]], Optional[str], Optional[int]]:
+    if is_campaign_spec(faults):                 # FIBlock's own plain-data description of a campaign
+        spec = dict(faults)
+        try:
+            campaign = Campaign.from_spec({k: v for k, v in spec.items() if k != "seed_supplied_by_caller"})
+        except Exception as e:
+            raise InvalidFaultConfiguration(f"the campaign specification could not be rebuilt by FIBlock: {e}") from e
+        # a specification stored in a result says whether its seed was the caller's; keep that, so that running a
+        # result's own stored description again gives the same execution with the same identifier
+        supplied = spec["seed_supplied_by_caller"] if "seed_supplied_by_caller" in spec else campaign.seed
+        return {p: list(campaign.at(p)) for p in campaign.points()}, campaign.name, supplied
     if isinstance(faults, Campaign):
         return {p: list(faults.at(p)) for p in faults.points()}, faults.name, faults.seed
     if isinstance(faults, Mapping):
@@ -159,8 +176,8 @@ def _as_point_map(faults) -> Tuple[Dict[str, List[FaultInjector]], Optional[str]
                     raise InvalidFaultConfiguration(f"faults[{p!r}] must be a fiblock.FaultInjector or a list of them, got {type(inj).__name__}")
             out[p] = items
         return out, None, None
-    raise InvalidFaultConfiguration("faults must be None, a fiblock.Campaign, or a mapping {injection point: FaultInjector(s)}; "
-                                    f"got {type(faults).__name__}")
+    raise InvalidFaultConfiguration("faults must be None, a fiblock.Campaign, FIBlock's plain-data campaign specification, or a "
+                                    f"mapping {{injection point: FaultInjector(s)}}; got {type(faults).__name__}")
 
 
 def resolve_point(name: str, catalogue: Mapping[str, PointInfo]) -> PointInfo:
@@ -413,6 +430,14 @@ class FaultResults:
         physics; it is evidence of a possible causal path, not a proof of cause."""
         self.activation(name)
         return dict(sorted(self._reach.get(name, {}).items(), key=lambda kv: (kv[1], kv[0])))
+
+    def affected_nodes(self, name: str) -> Dict[str, float]:
+        """The same as :meth:`affected`, keyed by the identifiers of the structure graph (``riskcps.graph``)."""
+        out: Dict[str, float] = {}
+        for component, t in self.affected(name).items():
+            node = node_of(component)
+            out[node] = min(t, out.get(node, t))
+        return dict(sorted(out.items(), key=lambda kv: (kv[1], kv[0])))
 
     def summary(self) -> List[Dict[str, Any]]:
         return [{"name": a.name, "point": a.point, "fault_type": a.fault_type, "configured": True, "activated": a.activated,

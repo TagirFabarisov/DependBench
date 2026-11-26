@@ -38,6 +38,11 @@ class InvalidFaultConfiguration(RiskCPSError, ValueError):
     """The fault configuration is inconsistent (duplicate names, unknown trigger source, wrong container)."""
 
 
+class InvalidControllerLogic(RiskCPSError):
+    """The controller supplied by the user cannot be used: no ``decide`` method, or a return value that is not
+    True, False or None."""
+
+
 class CampaignReuseError(RiskCPSError, RuntimeError):
     """A fault campaign could not be copied for a fresh execution."""
 

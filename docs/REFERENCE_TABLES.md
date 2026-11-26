@@ -1,6 +1,6 @@
 # Reference tables
 
-Generated from the code by `scripts/make_reference_tables.py`; do not edit by hand. Package version 0.3.0.
+Generated from the code by `scripts/make_reference_tables.py`; do not edit by hand. Package version 0.4.0.
 
 **Every numerical value below is an illustrative benchmark parameter. None is measured mine data; none has been validated against an experiment.**
 
@@ -107,8 +107,8 @@ Fault families by kind of value: **float**: Bias, Drift, Noise, Gain, StuckAt, F
 | `pump.command_received` | command_link | pump_motor | boolean | - | yes | always | the command word as it arrives at the pump |
 | `pump.power_available` | pump_motor | pump_motor | boolean | - | no | always | whether electrical supply is available to the motor |
 | `pump.capacity_m3_s` | pump_hydraulics | sump | float | m3/s | no | always | the pump's rated discharge (loss of effectiveness, seizure) |
-| `controller.water_input_m` | water_link | supervisory_controller | float | m | yes | always | the water reading as it reaches the controller |
-| `controller.methane_input_pct` | methane_link | supervisory_controller | float | % | yes | always | the methane reading as it reaches the controller |
+| `controller.water_input_m` | sensor_link | supervisory_controller | float | m | yes | always | the water reading as it reaches the controller |
+| `controller.methane_input_pct` | sensor_link | supervisory_controller | float | % | yes | always | the methane reading as it reaches the controller |
 | `controller.command` | supervisory_controller | command_link | boolean | - | yes | always | the command word as the controller issues it (True = ON) |
 | `command_link.payload` | command_link | pump_motor | boolean | - | no | always | the command value inside messages on command_link |
 | `command_link.message` | command_link | pump_motor | message | - | yes | always | delivery of messages on command_link (loss, delay, repetition) |
@@ -117,9 +117,9 @@ Fault families by kind of value: **float**: Bias, Drift, Noise, Gain, StuckAt, F
 | `methane_link.payload_pct` | methane_link | supervisory_controller | float | % | no | topology = independent | the methane value inside messages on methane_link |
 | `methane_link.message` | methane_link | supervisory_controller | message | - | yes | topology = independent | delivery of messages on methane_link (loss, delay, repetition) |
 | `water_sensor.input_m` | sump | water_sensor | float | m | no | always | the true value entering water_sensor (plant-to-sensor boundary) |
-| `water_sensor.reading_m` | water_sensor | water_link | float | m | yes | always | the reading leaving water_sensor |
+| `water_sensor.reading_m` | water_sensor | sensor_link | float | m | yes | always | the reading leaving water_sensor |
 | `methane_sensor.input_pct` | methane_zone | methane_sensor | float | % | no | always | the true value entering methane_sensor (plant-to-sensor boundary) |
-| `methane_sensor.reading_pct` | methane_sensor | methane_link | float | % | yes | always | the reading leaving methane_sensor |
+| `methane_sensor.reading_pct` | methane_sensor | sensor_link | float | % | yes | always | the reading leaving methane_sensor |
 | `interlock.sensor_input_pct` | methane_interlock_sensor | methane_interlock_gate | float | % | yes | interlock = local | the interlock sensor's reading as it reaches the interlock |
 | `interlock.enable` | methane_interlock_gate | methane_interlock_gate | boolean | - | no | interlock = local | the interlock's decision before the gate (True = power permitted) |
 | `interlock.gate` | methane_interlock_gate | pump_motor | boolean | - | no | interlock = local | the state of the gate in the motor's supply (True = lets power through) |

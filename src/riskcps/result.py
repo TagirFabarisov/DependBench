@@ -17,10 +17,20 @@ import numpy as np
 
 from .errors import IncompatibleResultSchema, SignalNotRecorded, UnknownSignal
 from .faults import FaultResults
+from .names import node_of
 from .recording import SignalInfo
 
 RESULT_SCHEMA = "riskcps-result-1"
 _DTYPES = {"float": np.float64, "bool": np.bool_, "str": np.str_}
+
+
+class _Digest(str):
+    """A digest that can be read as an attribute (``a.digest == b.digest``) or called (``a.digest()``), both giving
+    the same text. Earlier versions offered only the call; comparing the uncalled method was silently always False."""
+    __slots__ = ()
+
+    def __call__(self) -> str:
+        return str(self)
 
 
 @dataclass(frozen=True)
@@ -33,6 +43,11 @@ class Event:
     after: Any = None
     caused_by: Tuple[str, ...] = ()
     order: int = 0
+
+    @property
+    def node(self) -> str:
+        """The node of the structure graph this event belongs to (see :mod:`riskcps.names`)."""
+        return node_of(self.component)
 
     def to_dict(self) -> Dict[str, Any]:
         return {"time_s": self.time_s, "component": self.component, "kind": self.kind, "before": self.before,
@@ -85,6 +100,7 @@ class Result:
         self.details = MappingProxyType(dict(details))
         self.provenance = MappingProxyType(dict(provenance))
         self.faults = faults
+        self._digest: Optional[_Digest] = None
         self._events: Tuple[Event, ...] = tuple(events)
         n, dt = int(times["n_steps"]), float(times["physics_dt_s"])
         self._grid = _readonly((np.arange(n, dtype=float) + 1.0) * dt)
@@ -135,21 +151,33 @@ class Result:
         raise UnknownSignal(f"unknown signal or metric {name!r}")
 
     # ------------------------------------------------------------------- events
-    def events(self, kind: Optional[str] = None, component: Optional[str] = None, fault: Optional[str] = None) -> Tuple[Event, ...]:
-        """Events in time order, optionally filtered by kind, by component, or by the name of a fault they carry."""
+    def events(self, kind: Optional[str] = None, component: Optional[str] = None, fault: Optional[str] = None,
+               node: Optional[str] = None) -> Tuple[Event, ...]:
+        """Events in time order, optionally filtered by kind, by component (the short name, e.g. ``"controller"``), by
+        ``node`` (the identifier of the structure graph, e.g. ``"supervisory_controller"``), or by the name of a fault
+        they carry."""
         out = self._events
         if kind is not None:
             out = tuple(e for e in out if e.kind == kind)
         if component is not None:
             out = tuple(e for e in out if e.component == component)
+        if node is not None:
+            out = tuple(e for e in out if e.node == node)
         if fault is not None:
             out = tuple(e for e in out if fault in e.caused_by)
         return out
 
     # ------------------------------------------------------------------ identity
-    def digest(self) -> str:
+    @property
+    def digest(self) -> _Digest:
         """Digest of everything the execution produced (signals, events, metrics, fault evidence), without host- or
-        time-dependent metadata. Equal digests mean the same execution outcome."""
+        time-dependent metadata. Equal digests mean the same execution outcome. Usable as ``result.digest`` or
+        ``result.digest()``."""
+        if self._digest is None:
+            self._digest = _Digest(self._compute_digest())
+        return self._digest
+
+    def _compute_digest(self) -> str:
         h = hashlib.sha256()
         h.update(self.run_id.encode())
         h.update(_dumps({k: (float(v).hex() if isinstance(v, float) else v) for k, v in self.metrics.items()}).encode())

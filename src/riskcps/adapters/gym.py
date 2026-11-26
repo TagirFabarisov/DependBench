@@ -17,13 +17,15 @@ import numpy as np
 from .. import api
 from ..architecture import Architecture, design_space
 from ..conditions import Conditions
-from ..errors import InvalidArchitecture, MissingOptionalDependency
+from ..errors import InvalidArchitecture, MissingOptionalDependency, UnavailableInjectionPoint, UnsupportedFaultAtPoint
+from .dse import DesignEncoding
 
 try:
     import gymnasium
     from gymnasium import spaces
 except ImportError as e:        # pragma: no cover - exercised only without the optional package
-    raise MissingOptionalDependency("riskcps.adapters.gym needs the optional package Gymnasium: pip install riskcps[gym]") from e
+    raise MissingOptionalDependency("riskcps.adapters.gym needs the optional package Gymnasium: pip install gymnasium "
+                                    '(or install RiskCPS with the extra: pip install "/path/to/RiskCPS[gym]")') from e
 
 OBSERVED_METRICS = ("water_removed_m3", "pump_electrical_energy_kwh", "motor_energized_s", "peak_water_level_m",
                     "time_above_flood_level_s", "peak_methane_pct", "methane_time_above_1pct_s", "motor_energized_above_1pct_s")
@@ -32,19 +34,29 @@ OBSERVED_METRICS = ("water_removed_m3", "pump_electrical_energy_kwh", "motor_ene
 class DesignEnv(gymnasium.Env):
     """Episodic design evaluation.
 
-    **Action** (``gymnasium.spaces.Dict``): one ``Discrete`` entry per categorical decision with more than one
-    option and one ``Box(shape=(1,))`` entry per numerical decision that has a range; decisions listed in
-    ``fixed`` are pinned and absent from the action. ``decode_action`` / ``encode_architecture`` convert both ways.
+    **Action**, in one of two forms (``action_form``):
+
+    - ``"dict"`` (default; ``gymnasium.spaces.Dict``): one ``Discrete`` entry per categorical decision with more than
+      one option and one ``Box(shape=(1,))`` entry per numerical decision that has a range;
+    - ``"flat"`` (``gymnasium.spaces.Box`` over the unit cube, one coordinate per free decision, as in
+      :class:`riskcps.adapters.dse.DesignEncoding`): the form accepted by reinforcement-learning libraries that
+      support only flat action spaces.
+
+    Decisions listed in ``fixed`` are pinned and absent from the action. ``decode_action`` / ``encode_architecture``
+    convert both ways.
 
     **Invalid actions** (a combination that violates a constraint, e.g. ``methane_release_pct >=
-    methane_inhibit_pct``): with ``invalid_action="raise"`` (default) ``step`` raises
-    :class:`riskcps.InvalidArchitecture`; with ``"penalty"`` nothing is simulated, the reward is
-    ``invalid_reward`` and ``info["invalid_action"]`` gives the reason. An action is never repaired.
+    methane_inhibit_pct``): with ``invalid_action="penalty"`` (default) nothing is simulated, the reward is
+    ``invalid_reward`` and ``info["invalid_action"]`` gives the reason, so that randomly sampled actions, as used
+    by Gymnasium's own checker and by learning libraries, never stop the environment. With ``"raise"`` ``step``
+    raises :class:`riskcps.InvalidArchitecture`. An action is never repaired.
 
     **Observation** (``Box``, float32, fixed length, no NaN), see :meth:`observation_schema`:
     ``has_design`` (0 before the first valid step), the encoding of the last valid architecture (categorical
     decisions as option index, numerical ones scaled to [0, 1] over their range), the mean over the step's
     executions of each metric in ``observed_metrics``, a 0/1 mask per metric, and the remaining share of the budget.
+    The design, mask and budget entries have finite bounds. A metric entry is unbounded unless ``metric_bounds``
+    gives ``{metric: (low, high)}``, in which case it is confined to that interval and the bound is declared.
 
     **Reward**: ``objective(results, info)`` supplied by the user.
 
@@ -53,21 +65,33 @@ class DesignEnv(gymnasium.Env):
     always False. ``truncated`` becomes True when ``budget`` steps have been taken.
 
     ``info`` carries the run identifiers, the :class:`riskcps.Result` objects, their summaries (metrics, fault
-    evidence), the architecture and the number of executions.
+    evidence), the architecture and the number of executions. ``results_in_info=False`` leaves the result objects
+    out (some learning libraries copy ``info`` at every step, which is costly when signals are recorded).
+
+    **A fault scenario that does not apply to the selected architecture** (``faults`` names an injection point the
+    architecture does not have, e.g. a link of the other communication topology) is treated like an invalid action:
+    nothing is simulated and ``info["invalid_action"]`` says why. A scenario meant for every architecture should
+    use points that exist in all of them (see ``riskcps.injection_points``).
     """
     metadata = {"render_modes": []}
 
     def __init__(self, objective: Callable[[List[Any], Dict[str, Any]], float], conditions=None, faults=None,
                  executions_per_step: int = 1, budget: int = 20, fixed: Optional[Mapping[str, Any]] = None,
                  ranges: Optional[Mapping[str, Sequence[float]]] = None, profile: Optional[str] = None,
-                 run_seeds: Optional[Sequence[int]] = None, invalid_action: str = "raise", invalid_reward: float = 0.0,
+                 run_seeds: Optional[Sequence[int]] = None, invalid_action: str = "penalty", invalid_reward: float = 0.0,
                  terminate_when: Optional[Callable[[List[Any], Dict[str, Any]], bool]] = None,
-                 observed_metrics: Sequence[str] = OBSERVED_METRICS, record="minimal"):
+                 observed_metrics: Sequence[str] = OBSERVED_METRICS, record="minimal", action_form: str = "dict",
+                 metric_bounds: Optional[Mapping[str, Sequence[float]]] = None, results_in_info: bool = True):
         super().__init__()
         if not callable(objective):
             raise TypeError("objective must be a callable (results, info) -> float; RiskCPS defines no reward")
         if invalid_action not in ("raise", "penalty"):
             raise ValueError("invalid_action must be 'raise' or 'penalty'")
+        if action_form not in ("dict", "flat"):
+            raise ValueError("action_form must be 'dict' or 'flat'")
+        self.action_form = action_form
+        self.results_in_info = bool(results_in_info)
+        self.metric_bounds = {k: (float(v[0]), float(v[1])) for k, v in dict(metric_bounds or {}).items()}
         self.objective, self.terminate_when = objective, terminate_when
         self.conditions = conditions if isinstance(conditions, Conditions) else Conditions.from_dict(dict(conditions or {}))
         if profile is not None and profile != self.conditions.profile:
@@ -93,11 +117,23 @@ class DesignEnv(gymnasium.Env):
                 lo, hi = float(d["range"][0]), float(d["range"][1])
                 self._numerical.append((d["name"], lo, hi))
                 entries[d["name"]] = spaces.Box(low=lo, high=hi, shape=(1,), dtype=np.float64)
-        self.action_space = spaces.Dict(entries)
+        self.encoding = DesignEncoding(self.fixed, ranges, self.conditions.profile)
+        if action_form == "flat":
+            self.action_space = spaces.Box(low=0.0, high=1.0, shape=(len(self.encoding),), dtype=np.float32)
+        else:
+            self.action_space = spaces.Dict(entries)
         self._schema = (["has_design"] + [f"design.{n}" for n, _ in self._categorical] + [f"design.{n}" for n, _, _ in self._numerical]
                         + [f"metric.{m}" for m in self.observed_metrics] + [f"mask.{m}" for m in self.observed_metrics]
                         + ["budget_remaining"])
-        self.observation_space = spaces.Box(low=-np.inf, high=np.inf, shape=(len(self._schema),), dtype=np.float32)
+        low = [0.0] + [0.0] * (len(self._categorical) + len(self._numerical))
+        high = [1.0] + [float(len(o) - 1) for _, o in self._categorical] + [1.0] * len(self._numerical)
+        for m in self.observed_metrics:
+            lo, hi = self.metric_bounds.get(m, (-np.inf, np.inf))
+            low.append(lo)
+            high.append(hi)
+        low += [0.0] * len(self.observed_metrics) + [0.0]
+        high += [1.0] * len(self.observed_metrics) + [1.0]
+        self.observation_space = spaces.Box(low=np.array(low, dtype=np.float32), high=np.array(high, dtype=np.float32), dtype=np.float32)
         self._steps = 0
         self._executions = 0
         self._last: Optional[Tuple[Architecture, List[Any]]] = None
@@ -110,6 +146,10 @@ class DesignEnv(gymnasium.Env):
 
     def decode_action(self, action: Mapping[str, Any]) -> Architecture:
         """The architecture an action stands for. Raises :class:`riskcps.InvalidArchitecture` if it is not valid."""
+        if self.action_form == "flat":
+            arch = Architecture.from_dict(self.encoding.decode(np.asarray(action, dtype=float).reshape(-1)))
+            arch.component_values(self.conditions.model_profile)
+            return arch
         choices = dict(self.fixed)
         for name, options in self._categorical:
             i = int(np.asarray(action[name]).reshape(-1)[0])
@@ -130,6 +170,8 @@ class DesignEnv(gymnasium.Env):
         for name, value in self.fixed.items():
             if getattr(architecture, name) != value:
                 raise InvalidArchitecture(f"{name}={getattr(architecture, name)!r} differs from the pinned value {value!r}")
+        if self.action_form == "flat":
+            return np.asarray(self.encoding.encode(architecture), dtype=np.float32)
         action: Dict[str, Any] = {}
         for name, options in self._categorical:
             action[name] = np.int64(options.index(getattr(architecture, name)))
@@ -156,7 +198,10 @@ class DesignEnv(gymnasium.Env):
             for j, m in enumerate(self.observed_metrics):
                 values = [r.metrics[m] for r in results if m in r.metrics]
                 if values and np.all(np.isfinite(values)):
-                    obs[k + j] = float(np.mean(values))
+                    x = float(np.mean(values))
+                    if m in self.metric_bounds:
+                        x = min(self.metric_bounds[m][1], max(self.metric_bounds[m][0], x))
+                    obs[k + j] = x
                     obs[k + n + j] = 1.0
         obs[-1] = max(0.0, 1.0 - self._steps / self.budget) if self.budget > 0 else 0.0
         return obs
@@ -183,11 +228,21 @@ class DesignEnv(gymnasium.Env):
                     "summaries": [], "architecture": None}
             return self._observation(), self.invalid_reward, False, truncated, info
         seeds = self.run_seeds if self.run_seeds is not None else [int(s) for s in self._seed_rng.integers(0, 2**31 - 1, size=self.executions_per_step)]
-        results = api.simulate_many(arch, seeds, self.conditions, self.faults, 1, self.record)
+        try:
+            results = api.simulate_many(arch, seeds, self.conditions, self.faults, 1, self.record)
+        except (UnavailableInjectionPoint, UnsupportedFaultAtPoint) as e:
+            # the fault scenario of this environment cannot be applied to the selected architecture (for example a fault
+            # on a link that this architecture does not have): the combination cannot be executed, like an invalid action
+            if self.invalid_action == "raise":
+                self._steps -= 1
+                raise
+            info = {"invalid_action": f"the fault scenario does not apply to this architecture: {e}", "executions": 0,
+                    "total_executions": self._executions, "run_ids": [], "results": [], "summaries": [], "architecture": arch.to_dict()}
+            return self._observation(), self.invalid_reward, False, truncated, info
         self._executions += len(results)
         self._last = (arch, results)
         info = {"invalid_action": None, "executions": len(results), "total_executions": self._executions,
-                "run_ids": [r.run_id for r in results], "seeds": list(seeds), "results": results,
+                "run_ids": [r.run_id for r in results], "seeds": list(seeds), "results": results if self.results_in_info else [],
                 "summaries": [r.summary() for r in results], "architecture": arch.to_dict()}
         reward = float(self.objective(results, info))
         terminated = bool(self.terminate_when(results, info)) if self.terminate_when is not None else False

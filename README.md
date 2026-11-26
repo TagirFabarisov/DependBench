@@ -33,16 +33,19 @@ provided for methods that want plain data or a Gymnasium environment.
 
 ## Install
 
-RiskCPS needs Python ≥ 3.9 (tested on 3.9), NumPy and FIBlock-Python ≥ 0.2. FIBlock is not on PyPI yet, so install
+RiskCPS needs Python ≥ 3.9 (tested on 3.9), NumPy and FIBlock-Python ≥ 0.3. FIBlock is not on PyPI yet, so install
 it first, from its repository or a local clone:
 
 ```bash
 pip install git+https://github.com/TagirFabarisov/FIBlock-Py      # or: pip install /path/to/FIBlock-Py
 pip install /path/to/RiskCPS                                      # this repository
 pip install "/path/to/RiskCPS[gym]"                               # optional: the Gymnasium adapter
+pip install "/path/to/RiskCPS[viz]"                               # optional: plots, schematic, notebook panel
+pip install "/path/to/RiskCPS[tables]"                            # optional: pandas and NetworkX conversions
 ```
 
-The only other extra is `test` (pytest). `import riskcps` needs NumPy and FIBlock only.
+The other extra is `test` (pytest). `import riskcps` needs NumPy and FIBlock only; nothing optional is imported by the
+simulator.
 
 ## One command each
 
@@ -70,7 +73,22 @@ nominal, faulty = rc.simulate_pair(rc.Architecture(), faults, seed=1)
 from riskcps.adapters import dse
 observation = dse.evaluate({"methane_interlock": "local"}, {"scenario": "nominal"}, seeds=[1, 2]).to_dict()
 
-# optional: Gymnasium design selection (pip install "riskcps[gym]")
+# a sweep over architectures, conditions, fault scenarios and seeds, as matched pairs
+sweep = rc.run_sweep(rc.architecture_grid(pump=["standard", "large"]), {"gassy": {"scenario": "high_methane"}},
+                     {"bias": faults}, seeds=[1, 2, 3], pairs=True)
+rows = sweep.table()                                # one row per execution
+
+# compare a matched pair: activation, direct modification, observed difference, structural connectivity (kept apart)
+comparison = rc.compare(*rc.simulate_pair(rc.Architecture(), faults, seed=1, record="all"))
+comparison.by_node()
+
+# your own controller logic in place of the built-in decision (everything else unchanged)
+class Mine:
+    def decide(self, obs):                          # what the controller has received -> True (ON), False (OFF), None
+        return obs.water_level_m is not None and obs.methane_pct is not None and obs.water_level_m > 2.0 and obs.methane_pct < 0.8
+result = rc.simulate(controller=Mine(), seed=1)
+
+# optional: Gymnasium design selection (needs the extra "gym")
 from riskcps.adapters.gym import DesignEnv
 env = DesignEnv(objective=lambda results, info: results[0].metrics["water_removed_m3"])     # you supply the objective
 ```
@@ -105,7 +123,9 @@ The simulator reproduces the closed form to rounding for physics steps of 0.5, 1
 | Execution | `riskcps.api`, `riskcps.build`, `riskcps.core` | `simulate`, `simulate_pair`, `simulate_many`, `Experiment`; system assembly; clock and random streams |
 | FIBlock connection | `riskcps.faults` | `injection_points`, typed checks before the run, a fresh campaign per execution, configured / activated / effective |
 | Results | `riskcps.recording`, `riskcps.result` | `Result`: signals, events, metrics, fault evidence, provenance, `save` / `load`; `signal_registry` |
-| Generic adapters (optional) | `riskcps.adapters.dse`, `riskcps.adapters.gym` | plain data in and out; Gymnasium design selection with your objective |
+| Research workflows | `riskcps.sweep`, `riskcps.compare`, `riskcps.export`, `riskcps.names`, `riskcps.control` | sweeps (`run_sweep`, `architecture_grid`); comparison of two executions (`compare`); signals on one grid, tables, CSV, pandas and NetworkX conversions; the one vocabulary of component names; a controller of your own |
+| Generic adapters (optional) | `riskcps.adapters.dse`, `riskcps.adapters.gym` | plain data in and out, design-space encoding for search libraries; Gymnasium design selection with your objective |
+| Visualisation (optional) | `riskcps.viz` | plots, a schematic of the built architecture with observed differences, a notebook panel |
 
 There is one execution path (`simulate`) and one physical model, the profile `minepump_v2_illustrative`.
 
@@ -121,8 +141,17 @@ There is one execution path (`simulate`) and one physical model, the profile `mi
 | `examples/06_gym_design.py` | Gymnasium `DesignEnv` with random actions and an objective defined in the example |
 | `examples/07_user_defined_evaluation.py` | signal extraction and an evaluation written by the user: own quantities, own thresholds, own requirements |
 | `examples/08_batch_and_save.py` | serial and parallel batches with identical results; save, load, provenance |
+| `examples/09_custom_controller.py` | decision logic written in the example in place of the built-in controller logic |
+| `examples/10_sweep_and_export.py` | a sweep over architectures, conditions, fault scenarios and seeds as matched pairs; tables and files |
+| `examples/11_compare_executions.py` | fault activation, direct modification, observed difference and structural connectivity, kept apart |
+| `examples/12_plots_and_schematic.py` | optional (Matplotlib): plots of executions and pairs, the schematic, a timeline |
+| `examples/13_reinforcement_learning_library.py` | optional: `DesignEnv` checked by Gymnasium and trained on with an established learning library |
+| `examples/14_optimisation_library.py` | optional: the design space declared to an established optimisation library |
+| `examples/15_temporal_logic_monitor.py` | optional: a requirement written in the example, evaluated by an established monitoring library |
+| `examples/16_pandas_and_networkx.py` | optional: sweep tables as data frames, the structure graph in NetworkX |
+| `examples/viewer.ipynb` | optional: the notebook panel |
 
-Each accepts `--quick`.
+Each script accepts `--quick`. Every objective, reward and requirement in these examples is defined in the example.
 
 ## Documentation
 
@@ -131,6 +160,12 @@ All user documentation is in the folder [`docs/`](docs/README.md):
 - **[docs/HOW_TO_USE.md](docs/HOW_TO_USE.md): the developer guide. Start here** if you connect your own method:
   architecture, conditions, simulations, fault injection, results and signals, your own evaluation, search methods,
   reproducibility, errors, and a complete example. Every code block in it is executed by the tests.
+- [docs/RESEARCH_WORKFLOWS.md](docs/RESEARCH_WORKFLOWS.md): the structure graph, fault scenarios as plain data, sweeps,
+  comparison of executions, tables and files, a controller of your own.
+- [docs/VISUALISATION.md](docs/VISUALISATION.md), [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md): optional plots and notebook
+  panel; connections to learning, optimisation and monitoring libraries.
+- [docs/SIMULINK_PYTHON_CORRESPONDENCE.md](docs/SIMULINK_PYTHON_CORRESPONDENCE.md): the MATLAB/Simulink implementation of
+  the same exemplar in [`simulink/`](simulink/), and how the two correspond.
 - [docs/API.md](docs/API.md): the public interface in compact form.
 - [docs/REFERENCE_TABLES.md](docs/REFERENCE_TABLES.md): every parameter with unit and status, scenarios, design decisions, injection points, signals, metrics (generated from the code).
 - [docs/PHYSICAL_MODEL.md](docs/PHYSICAL_MODEL.md): equations, timing, assumptions.

@@ -9,7 +9,7 @@ description = "RiskCPS: a configurable, executable mine-pump cyber-physical syst
 readme = "README.md"
 authors = [{name = "Tagir Fabarisov"}]
 requires-python = ">=3.9"
-dependencies = ["numpy>=1.22", "fiblock>=0.2"]
+dependencies = ["numpy>=1.22", "fiblock>=0.3"]
 keywords = ["cyber-physical systems", "dependability", "fault injection", "simulation", "benchmark"]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -21,6 +21,12 @@ classifiers = [
 [project.optional-dependencies]
 test = ["pytest>=7"]
 gym = ["gymnasium>=0.29"]
+viz = ["matplotlib>=3.7", "ipywidgets>=8"]
+tables = ["pandas>=1.5", "networkx>=2.8"]
+# libraries used only by the optional examples 13 to 15
+rl = ["gymnasium>=0.29", "stable-baselines3>=2.0"]
+optuna = ["optuna>=3"]
+stl = ["rtamt>=0.4"]
 
 [tool.setuptools.dynamic]
 version = {attr = "riskcps.version.__version__"}

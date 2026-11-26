@@ -114,7 +114,7 @@ def test_API01_design_space_graph_and_random_architecture():
         keys = [(e["source_id"], e["target_id"], e["signal"]) for e in g["edges"]]
         assert len(keys) == len(set(keys))
         assert all(set(e) == {"source_id", "target_id", "signal", "units", "data_type", "latency_semantics", "fault_point_id",
-                              "fault_point_ids", "architecture_presence_condition"} for e in g["edges"])
+                              "fault_point_ids", "signals", "architecture_presence_condition"} for e in g["edges"])
     none = {n["id"] for n in rc.graph(rc.Architecture())["nodes"]}
     assert not any("interlock" in n for n in none) and "water_link" in none and "sensor_link" not in none, "no node of a component that was not built"
     full = {n["id"] for n in rc.graph(rc.Architecture(methane_interlock="local", comm_topology="shared"))["nodes"]}
@@ -334,11 +334,12 @@ def test_removed_research_infrastructure_is_gone_from_the_package():
     from pathlib import Path
     import riskcps
     modules = sorted(m.name for m in pkgutil.walk_packages(riskcps.__path__, "riskcps.") if m.name != "riskcps.adapters.gym")
-    assert modules == ["riskcps.adapters", "riskcps.adapters.dse", "riskcps.api", "riskcps.architecture",
-                       "riskcps.build", "riskcps.components", "riskcps.components.cyber", "riskcps.components.plant",
-                       "riskcps.conditions", "riskcps.core", "riskcps.core.message", "riskcps.core.scheduler",
-                       "riskcps.core.simulation", "riskcps.errors", "riskcps.faults", "riskcps.profiles", "riskcps.recording",
-                       "riskcps.result", "riskcps.version"]
+    assert modules == ["riskcps.adapters", "riskcps.adapters.common_faults", "riskcps.adapters.dse", "riskcps.api", "riskcps.architecture",
+                       "riskcps.build", "riskcps.compare", "riskcps.components", "riskcps.components.cyber",
+                       "riskcps.components.plant", "riskcps.conditions", "riskcps.control", "riskcps.core", "riskcps.core.message",
+                       "riskcps.core.scheduler", "riskcps.core.simulation", "riskcps.errors", "riskcps.export", "riskcps.faults",
+                       "riskcps.names", "riskcps.profiles", "riskcps.recording", "riskcps.result", "riskcps.sweep", "riskcps.version",
+                       "riskcps.viz", "riskcps.viz._style", "riskcps.viz.notebook", "riskcps.viz.plots", "riskcps.viz.schematic"]
     for name in ("riskcps.requirements", "riskcps.studies", "riskcps.seams", "riskcps.station", "riskcps.compat", "riskcps.viewer",
                  "riskcps.viewer_app", "riskcps.properties"):
         with pytest.raises(ModuleNotFoundError):
@@ -350,5 +351,10 @@ def test_removed_research_infrastructure_is_gone_from_the_package():
         rc.Conditions(profile="legacy_2026")
     for path in Path(riskcps.__file__).parent.rglob("*.py"):
         source = path.read_text().lower()
-        for word in ("legacy", "seams", "qualif", "stationconfig", "run_station", "networkx", "deprecat", "p1", "hyperstl"):
+        for word in ("legacy", "seams", "qualif", "stationconfig", "run_station", "deprecat", "p1", "hyperstl"):
             assert word not in source, f"{word!r} still appears in {path.name}"
+    import subprocess, sys
+    code = ("import sys, riskcps\n"
+            "print(sorted(m for m in sys.modules if m.split('.')[0] in ('networkx', 'pandas', 'matplotlib', 'ipywidgets', 'gymnasium')))")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert out.stdout.strip() == "[]", "importing riskcps imports no optional package (NetworkX and pandas only inside to_networkx / to_frame)"

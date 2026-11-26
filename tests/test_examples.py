@@ -1,5 +1,6 @@
-"""The eight examples run from a clean process with public imports only, and print the things they are meant
-to show (the structure of the output, not stochastic values)."""
+"""The numbered examples 01 to 11 run from a clean process with public imports only, and print the things they are
+meant to show (the structure of the output, not stochastic values). Examples 12 to 16 need optional packages and
+are exercised by tests/test_viz.py and tests/test_integrations.py."""
 import importlib.util
 import subprocess
 import sys
@@ -23,12 +24,20 @@ EXPECTED = {
                                       "my requirement B", "per seed", "RiskCPS evaluated none of this"],
     "08_batch_and_save.py": ["order preserved: True; identical results per seed: True", "['arrays.npz', 'manifest.json']",
                              "loaded result equals the original: True", "exogenous_scenario_id", "model_profile"],
+    "09_custom_controller.py": ["{'logic': 'built-in'}", "'logic': 'user-supplied'", "same environment in both          : True",
+                                "'Idle', 'Pumping'", "the interlock is independent of any controller", "defined in this file"],
+    "10_sweep_and_export.py": ["Sweep(80 executions, 0 failed", "the same call again runs 0 executions and reuses 80",
+                               "a matched pair shares its environment: True", "a description, not a verdict", "executions.csv",
+                               "['arrays.npz', 'manifest.json']"],
+    "11_compare_executions.py": ["1. fault activation", "2. direct modification", "3. observed difference", "4. structural connectivity",
+                                 "samples absent in the faulty execution", "not reachable", "newly delivered: False",
+                                 "Deciding what caused what, and whether it matters, is the user's"],
 }
 NEEDS = {"06_gym_design.py": "gymnasium"}
 
 
-def test_there_are_exactly_the_eight_required_examples():
-    assert sorted(p.name for p in EXAMPLES.glob("0*.py")) == sorted(EXPECTED)
+def test_the_numbered_examples_are_the_expected_ones():
+    assert sorted(p.name for p in list(EXAMPLES.glob("0*.py")) + list(EXAMPLES.glob("1[01]_*.py"))) == sorted(EXPECTED)
 
 
 @pytest.mark.parametrize("name", sorted(EXPECTED))

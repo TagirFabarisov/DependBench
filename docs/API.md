@@ -5,22 +5,32 @@ Everything below is importable from `riskcps`. Tables of names, units and option
 ## Functions
 
 ```python
-simulate(architecture=None, conditions=None, faults=None, seed=0, record="minimal", fault_seed=None) -> Result
-simulate_pair(architecture=None, faults=None, conditions=None, seed=0, record="minimal", fault_seed=None) -> (Result, Result)
-simulate_many(architecture=None, seeds=(), conditions=None, faults=None, workers=1, record="minimal") -> list[Result]
+simulate(architecture=None, conditions=None, faults=None, seed=0, record="minimal", fault_seed=None, controller=None) -> Result
+simulate_pair(architecture=None, faults=None, conditions=None, seed=0, record="minimal", fault_seed=None, controller=None) -> (Result, Result)
+simulate_many(architecture=None, seeds=(), conditions=None, faults=None, workers=1, record="minimal", controller=None) -> list[Result]
+run_sweep(architectures=None, conditions=None, faults=None, seeds=(0,), record="minimal", workers=1, pairs=False, out=None,
+          keep="results", controller=None, on_error="raise", progress=None) -> Sweep
+architecture_grid(base=None, skip_invalid=True, **decision_values) -> dict[str, Architecture]
+compare(a, b, signals=None, abs_tol=0.0, rel_tol=0.0, tolerances=None, time_tol_s=1e-9) -> Comparison
+aligned(result, names=None, grid=None, status=False, numeric=True, states=None) -> dict[str, ndarray]
+metrics_table(results, labels=None), fault_table(results), events_table(result, ...) -> list[dict]
+write_csv(rows_or_columns, path), to_frame(rows_or_columns, index=None), to_networkx(graph)
 injection_points(architecture=None, profile="minepump_v2_illustrative") -> tuple[PointInfo, ...]
 signal_registry(architecture=None, profile=...) -> dict[str, SignalInfo]
 design_space(profile=..., ranges=None) -> dict            # JSON-compatible manifest
 random_architecture(seed, fixed=None, profile=..., ranges=None) -> Architecture
-graph(architecture=None, profile=...) -> dict             # nodes and typed directed edges, read off a built system
+graph(architecture=None, profile=..., conditions=None) -> dict     # nodes and typed directed edges, read off a built system
 generate_exogenous(conditions, seed) -> Exogenous         # the exogenous inputs of an execution, on their own
 parameter_table(profile=...) -> list[dict]
 ```
 
 - `architecture`: an `Architecture`, or a mapping of its choices; `None` = `Architecture()`.
 - `conditions`: a `Conditions`, or a mapping of its settings; `None` = `Conditions()`.
-- `faults`: `None`, a `fiblock.Campaign`, or `{injection point: FaultInjector or list of them}`. Your objects are copied
-  and re-seeded for each execution and are never modified, so a campaign can be reused.
+- `faults`: `None`, a `fiblock.Campaign`, `{injection point: FaultInjector or list of them}`, or FIBlock's plain-data
+  campaign specification (`Campaign.spec()`, also `result.faults.campaign_spec`). Your objects are copied and re-seeded
+  for each execution and are never modified, so a campaign can be reused.
+- `controller`: `None` for the built-in supervisory controller, or decision logic of your own (an object with
+  `decide(observation)`, or a class / zero-argument callable that makes one); see "A controller of your own" below.
 - `seed`: a non-negative integer. It determines the environment (initial state, inflow, surges, methane releases), all
   component noise and, unless `fault_seed` is given, the random streams of the fault injector. No global random state is used.
 - `record`: `"minimal"`, `"all"`, or a list of signal names.
@@ -58,12 +68,12 @@ Environmental quantities are conditions, not architectural choices.
 | `architecture`, `conditions`, `times` | what was run, as plain data (choices, resolved component values, environment values, grid) |
 | `signal(name)` | `(times, values)` read-only arrays; `SignalNotRecorded` if not recorded, `UnknownSignal` if no such signal |
 | `signals(names=None)`, `recorded()`, `registry`, `unit(name)` | the recorded signals and the registry of all signals |
-| `events(kind=None, component=None, fault=None)` | time-ordered `Event(time_s, component, kind, before, after, caused_by, order)` |
+| `events(kind=None, component=None, fault=None, node=None)` | time-ordered `Event(time_s, component, kind, before, after, caused_by, order)`; `Event.node` is the graph node of `component` |
 | `faults` | `FaultResults` (below) |
 | `metrics`, `metric_units` | descriptive physical quantities with units |
 | `details` | initial state, per-link and per-sensor counts, release events, surges |
 | `provenance` | source commit and cleanliness, package / FIBlock / Python / NumPy versions, model profile and its version, digests, seeds, record mode, pair information |
-| `digest()` | digest of everything produced (signals, events, metrics, fault evidence); equal digests = same outcome |
+| `digest` (also `digest()`) | digest of everything produced (signals, events, metrics, fault evidence); equal digests = same outcome |
 | `summary()` | plain data without signals |
 | `save(path)`, `Result.load(path)` | a directory with `manifest.json` and `arrays.npz` (compressed, no pickle); schema and integrity digests are checked on load |
 
@@ -85,7 +95,7 @@ observed_effect, intervals, provenance)`.
 - `flag(name)` → `(times, active)` on the injection clock (`0, dt, …, horizon`); `effect_flag(name)` the same grid with
   "changed something during `[t, t + dt)`"; `effect_times(name)` the exact instants.
 - `affected(name)` → components whose values carried the fault's tag, with first times: observed propagation of a tag
-  that is passed on conservatively, not a proof of cause.
+  that is passed on conservatively, not a proof of cause. `affected_nodes(name)` gives the same keyed by graph node.
 - `summary()`, `activation(name)`, `names()`, `log` (FIBlock's own records), `campaign_spec`, `configured`.
 
 A fault scheduled between ticks activates on the first tick at or after its time; both times are recorded.
@@ -93,7 +103,7 @@ A fault scheduled between ticks activates on the first tick at or after its time
 
 ## Errors
 
-All derive from `RiskCPSError`: `InvalidArchitecture`, `InvalidConditions`, `InvalidFaultConfiguration`, `UnknownSignal`,
+All derive from `RiskCPSError`: `InvalidArchitecture`, `InvalidConditions`, `InvalidFaultConfiguration`, `InvalidControllerLogic`, `UnknownSignal`,
 `SignalNotRecorded`, `UnknownInjectionPoint`, `UnavailableInjectionPoint`, `UnsupportedFaultAtPoint`,
 `IncompatibleResultSchema`, `CampaignReuseError`, `MissingOptionalDependency`, `SimulationError`. Typical messages:
 
@@ -106,7 +116,7 @@ UnsupportedFaultAtPoint: fault Bias cannot be injected at point 'water_link.mess
     not apply to a message. Supported fault types at this point: PacketLoss, Delay, Freeze. A message is not a number;
     to alter the transmitted value use the payload point(s) ['water_link.payload_m'].
 SignalNotRecorded: signal 'pump.energized' was not recorded in this execution (record='minimal'); run with record='all' or ...
-MissingOptionalDependency: riskcps.adapters.gym needs the optional package Gymnasium: pip install riskcps[gym]
+MissingOptionalDependency: riskcps.adapters.gym needs the optional package Gymnasium: pip install gymnasium (or ...)
 ```
 
 ## Reproducibility
@@ -124,6 +134,45 @@ A `Result` contains no evaluation: no requirement outcome, no objective value, n
 in signal temporal logic), statistics over many executions, objectives and decisions are written by the user on the
 returned signals, events and metrics. `examples/07_user_defined_evaluation.py` shows the pattern.
 
+## Structure, names, sweeps, comparison, export
+
+Described with executed examples in [RESEARCH_WORKFLOWS.md](RESEARCH_WORKFLOWS.md).
+
+- **One vocabulary.** The node identifiers of `graph()` are the reference names of the components. `COMPONENT_NODES` and
+  `node_of(name)` map the shorter names used in events and as prefixes of signals and points (`controller`, `pump`,
+  `methane`, `interlock`, `interlock_sensor`) to them. `SignalInfo.source`, `PointInfo.source` / `.destination`,
+  `Event.node` and `FaultResults.affected_nodes` are graph identifiers.
+- **`graph()`** (schema `riskcps-graph-2`): each node has `id`, `kind`, `variant`, `component`, `parameters` (with
+  values), `decisions`, `signals`, `injection_points`; each edge has `source_id`, `target_id`, `signal`, `units`,
+  `data_type`, `latency_semantics`, `fault_point_ids`, `signals`.
+- **`run_sweep`** → `Sweep`: `.cases`, `.table()`, `.results`, `.result(i)`, `.pairs()`, `.select(**labels)`, `.failed()`,
+  `.settings`. Every combination of architectures × conditions × fault scenarios × seeds, optionally as matched pairs,
+  in worker processes, optionally stored in a folder from which an interrupted sweep continues.
+- **`compare`** → `Comparison`: `.matched`, `.faults` (activation and direct modification per injector), `.signals`
+  (`SignalDifference` per signal), `.diverging()`, `.identical()`, `.by_node()`, `.structure(fault)` (reachability next to
+  what was observed), `.timeline()`, `.metrics`, `.not_compared`, `.to_dict()`. It reports fault activation, direct
+  modification, observed difference and structural connectivity separately and attributes no cause.
+- **`aligned`** puts signals on one time grid; for event-sampled signals `status=True` adds `.has_value`, `.new` and
+  `.age_s`. `metrics_table`, `fault_table`, `events_table` give rows; `write_csv` writes rows or columns;
+  `to_frame` (pandas) and `to_networkx` (NetworkX) convert, importing those packages only when called.
+
+## A controller of your own
+
+`simulate(..., controller=logic)` replaces only the supervisory controller's decision. `logic.decide(observation)` is
+called at every decision instant with a `ControllerObservation` (the readings last delivered to the controller, their
+sampling and arrival times, ages and expiry flags, the previous command) and returns `True` (ON), `False` (OFF) or
+`None` (no command). Optional: `reset(context)` with a `ControllerContext` (controller-side parameters, architecture
+choices, horizon, physics step, a random generator of its own), `on_reading(kind, value, sampled_s, received_s)`, a
+text attribute `state`, `describe()`. Sensing, links, fault injection, the command path, the pump, the independent
+interlock, the physics and the recording are unchanged. `InvalidControllerLogic` is raised for an object without
+`decide` or a return value other than True, False or None.
+
+## Visualisation (optional)
+
+`riskcps.viz` (plots, a schematic of the built architecture, a notebook panel) is described in
+[VISUALISATION.md](VISUALISATION.md). It needs Matplotlib (and ipywidgets for the panel), uses the functions above and
+is never imported by the simulator.
+
 ## Generic adapters (optional)
 
 - `riskcps.adapters.dse.design_space(...)` and
@@ -132,8 +181,18 @@ returned signals, events and metrics. `examples/07_user_defined_evaluation.py` s
   with units and fault summaries, the graph of the built architecture, fault provenance, versions, and the cost in
   executions. `faults` may also be FIBlock's plain-data campaign specification. `Observation.results` holds the
   `Result` objects for your own evaluation.
+- `riskcps.adapters.dse.DesignEncoding(fixed=None, ranges=None)`: the free decisions as declarations (`.variables`:
+  name, kind, options or range, unit) and as points of the unit cube (`.decode(x)`, `.encode(decisions)`), with a check
+  against the constraints before anything runs (`.violations(decisions)`, `.is_valid`), and `.sample(rng)`.
 - `riskcps.adapters.gym.DesignEnv(objective, conditions, faults, executions_per_step, budget, fixed, ranges, run_seeds,
-  invalid_action, invalid_reward, terminate_when, observed_metrics, record)`: one action selects an architecture, one
-  step runs its executions; the reward is the value of the `objective(results, info)` **you** supply. Needs Gymnasium.
+  invalid_action="penalty", invalid_reward, terminate_when, observed_metrics, record, action_form="dict" | "flat",
+  metric_bounds)`: one action selects an architecture, one step runs its executions; the reward is the value of the
+  `objective(results, info)` **you** supply. Needs Gymnasium; passes Gymnasium's environment checker in both action
+  forms. Connections to other libraries: [INTEGRATIONS.md](INTEGRATIONS.md).
 
-Neither adapter contains an objective, a requirement or a verdict.
+- `riskcps.adapters.common_faults.faults_from_common(scenario)`: FIBlock-Python injectors for a fault scenario written
+  once for both implementations of the exemplar (the four fault kinds that mean the same in FIBlock-Python and in the
+  MATLAB FIBlock toolbox); the same file is read by `simulink/riskcps_common_faults.m`. See
+  [SIMULINK_PYTHON_CORRESPONDENCE.md](SIMULINK_PYTHON_CORRESPONDENCE.md).
+
+No adapter contains an objective, a requirement or a verdict.

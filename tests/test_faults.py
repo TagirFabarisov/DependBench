@@ -306,8 +306,9 @@ def test_scenario9_ventilation_fault_changes_methane_while_the_source_digest_is_
 
 
 def test_scenario10_fiblock_is_the_installed_package_with_one_version():
-    assert importlib.metadata.version("fiblock") == fiblock.__version__ == "0.2.0"
-    assert rc.simulate(None, SHORT, seed=1).provenance["fiblock_version"] == "0.2.0"
+    assert importlib.metadata.version("fiblock") == fiblock.__version__
+    assert tuple(int(x) for x in fiblock.__version__.split(".")[:2]) >= (0, 3), "0.3.0 corrected the repeated polling of stochastic fault events"
+    assert rc.simulate(None, SHORT, seed=1).provenance["fiblock_version"] == fiblock.__version__
     assert all(cls.__module__.startswith("fiblock.") for cls in (Bias, PacketLoss, FailureRate, Campaign)), "no fault class is defined in riskcps"
     import riskcps.faults as layer
     own = [n for n, obj in vars(layer).items() if isinstance(obj, type) and obj.__module__ == layer.__name__]
