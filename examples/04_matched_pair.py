@@ -16,6 +16,9 @@ def main(quick: bool = False):
     conditions = rc.Conditions(scenario="high_methane", horizon_s=horizon)
     # the controller loses its methane readings for the middle third of the run
     faults = {"methane_link.message": FaultInjector(PacketLoss(1.0), Deterministic(horizon / 3), ConstantTime(horizon / 3), name="methane_link_lost")}
+    print(f"Fault: every message of the methane link is lost from {horizon / 3:.0f} s for {horizon / 3:.0f} s (scenario high_methane).\n"
+          "Columns: the controller's policy for readings that are too old; whether the pair shares its environment;\n"
+          "time with the motor energized while methane >= 1 %, without and with the fault; water removed, without and with it.\n")
     print(f"{'policy':22s} {'seed':>4s} {'matched':>8s} {'energized>=1% nom [s]':>22s} {'faulty [s]':>11s} {'removed nom [m3]':>17s} {'faulty [m3]':>12s}")
     rows = []
     for policy in ("fail_safe_on_timeout", "hold_last"):

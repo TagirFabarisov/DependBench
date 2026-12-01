@@ -23,19 +23,21 @@ naming the package to install and ends normally.
 
 ## Versions that were run
 
-The examples and tests were run on 2026-11-26 with the following versions, and with no others; lower or higher
-versions may work but were not tried.
+The examples and tests of this document were run on 1 December 2026 with the two sets of versions below (macOS,
+Apple silicon), and with no others; other versions may work but were not tried.
 
-| | Version |
-|---|---|
-| Python | 3.9.6 |
-| Platform | macOS 26.6.2, arm64 (Apple silicon) |
-| RiskCPS / FIBlock-Python / NumPy | 0.4.0 / 0.3.0 / 2.0.2 |
-| Gymnasium | 1.1.1 |
-| Stable-Baselines3 (with PyTorch) | 2.7.1 (torch 2.8.0) |
-| Optuna | 5.0.0 |
-| RTAMT (with antlr4-python3-runtime) | 0.4.10 (4.7) |
-| pandas / NetworkX | 2.3.3 / 3.2.1 |
+| | Development environment | A new environment with the newest versions |
+|---|---|---|
+| Python | 3.9.6 | 3.12.16 |
+| RiskCPS / FIBlock-Python / NumPy | 0.5.0 / 0.3.1 / 2.0.2 | 0.5.0 / 0.3.0 / 2.5.5 |
+| Gymnasium | 1.1.1 | 1.4.0 |
+| Stable-Baselines3 (with PyTorch) | 2.7.1 (torch 2.8.0) | 2.9.2 (torch 2.15.0) |
+| Optuna | 5.0.0 | 5.1.0 |
+| RTAMT (with antlr4-python3-runtime) | 0.4.10 (4.7) | 0.4.10 |
+| pandas / NetworkX | 2.3.3 / 3.2.1 | 3.1.2 / 3.7 |
+
+RTAMT 0.4.10 cannot be installed with Python 3.13 or later (it declares that it needs an earlier Python); the examples
+of Stable-Baselines3 and Optuna were also run with Python 3.13 and 3.14.
 
 ```
 pip install gymnasium stable-baselines3     # example 13 (brings PyTorch)
@@ -277,7 +279,52 @@ print(sorted(reachable & observed), sorted(reachable - observed))
 - The grid of `aligned` starts at `dt`, not at 0: the sample at `(k + 1) dt` describes the step that ends then. Keep
   this in mind when resampling in pandas.
 
-## 5. Run-time control
+## 5. One evaluation procedure for several methods
+
+A study that uses several libraries on one problem needs every candidate architecture to be evaluated in the same
+way, whichever method proposed it. That procedure is one call:
+
+```python
+import riskcps as rc
+from fiblock import ConstantTime, Deterministic, FaultInjector, PacketLoss
+
+CONDITIONS = {"nominal": {"horizon_s": 900.0}, "gassy": {"scenario": "high_methane", "horizon_s": 900.0}}
+SCENARIOS = {"none": None,
+             "readings lost": {"controller.methane_input_pct": FaultInjector(PacketLoss(1.0), Deterministic(300.0), ConstantTime(300.0), name="lost")}}
+SEEDS = [1, 2]
+
+
+def my_quantities(result):                       # defined by the study, not by RiskCPS; e.g. a temporal-logic robustness
+    t, level = result.signal("sump.level_m")
+    return {"my_peak_level_m": float(level.max())}
+
+
+def evaluate(decisions):
+    """Every condition x fault scenario x seed for one candidate; one row per execution."""
+    return rc.run_sweep({"candidate": decisions}, CONDITIONS, SCENARIOS, seeds=SEEDS, record=["sump.level_m"],
+                        compute=my_quantities).table()
+
+
+rows = evaluate({"methane_interlock": "local"})
+print(len(rows), sorted({(r["conditions_label"], r["faults_label"]) for r in rows}))        # 8 executions, 4 settings
+```
+
+- An optimisation library calls `evaluate(decisions)` in its objective (section 2) and reduces the rows to the values
+  it optimises.
+- The Gymnasium environment runs the same sweep itself when it is given the same labelled conditions and fault
+  scenarios, and passes the rows to your objective as `info["table"]`:
+  `DesignEnv(objective, conditions=CONDITIONS, faults=SCENARIOS, run_seeds=SEEDS, record=["sump.level_m"],
+  compute=my_quantities, action_form="flat")`. Nothing is simulated twice, and with `run_seeds` every candidate sees
+  the same environments as under the other method.
+- `workers=n` evaluates the executions of one candidate in parallel, including `compute`; for worker processes the
+  function must be defined at the top level of a module.
+- A fault scenario must use injection points that exist in every architecture a method can propose
+  (`controller.methane_input_pct` does; `methane_link.message` does not exist with the shared link), otherwise that
+  candidate is treated as invalid.
+- What to keep for later analysis is the rows (labels, identifiers, every decision, metrics, your columns); any
+  execution can be repeated exactly from its row.
+
+## 6. Run-time control
 
 RiskCPS has no step-by-step interface, by design: an execution runs from the start to the horizon on one deterministic
 clock, and nothing outside it can pause it between steps. Run-time decision logic is connected from the inside
@@ -310,7 +357,7 @@ returned `Result` (signals, events, metrics) with a reward of the researcher's o
 such loop, no reward and no adaptation algorithm. `DesignEnv` (section 1) is not a substitute: it selects
 architectures and does not control the pump.
 
-## 6. Tests
+## 7. Tests
 
 `tests/test_integrations.py` runs each example with `--quick` in a separate process, checks that it ends normally and
 prints what it is meant to show (phrases, not numbers), checks the one-line message when the library is absent, runs

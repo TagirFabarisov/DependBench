@@ -1,6 +1,6 @@
 V01  Methane balance of one well-mixed volume against the closed form
 =====================================================================
-Script: verification/v01_methane_closed_form.m   Date: 2026-11-26 21:41   MATLAB R2024b Update 6
+Script: verification/v01_methane_closed_form.m   Date: 2026-12-01 14:26   MATLAB R2024b Update 6
 
 V = 300 m3, Q = 0.9 m3/s, q = 0.0045 m3/s; equilibrium q/(Q+q) = 0.49751 %
 

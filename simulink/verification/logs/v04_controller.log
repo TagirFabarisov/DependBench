@@ -1,6 +1,6 @@
 V04  Supervisory controller: transitions, expiry policies, stuck flag; pump and interlock expiry
 ================================================================================================
-Script: verification/v04_controller.m   Date: 2026-11-26 21:42   MATLAB R2024b Update 6
+Script: verification/v04_controller.m   Date: 2026-12-01 14:26   MATLAB R2024b Update 6
 
 A. Every decision of every execution below is compared with the transition table of the reference
    (written out independently in this script), using the values on which the decision was taken.

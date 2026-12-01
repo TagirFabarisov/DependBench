@@ -1,6 +1,6 @@
 V09  Stochastic laws of the environment generator (riskcps_generate_exogenous)
 ==============================================================================
-Script: verification/v09_environment_statistics.m   Date: 2026-11-26 21:43   MATLAB R2024b Update 6
+Script: verification/v09_environment_statistics.m   Date: 2026-12-01 14:28   MATLAB R2024b Update 6
 
 
 Scenario nominal, 400 seeds, 7200 s each

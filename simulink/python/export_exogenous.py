@@ -18,26 +18,8 @@ import riskcps as rc
 
 
 def export(conditions: dict, seed: int) -> dict:
-    cond = rc.Conditions(**conditions)
-    exo = rc.generate_exogenous(cond, seed)
-    return {
-        "source": "riskcps.generate_exogenous",
-        "riskcps_version": rc.version.__version__ if hasattr(rc.version, "__version__") else None,
-        "model_profile": {"id": cond.model_profile.id, "version": cond.model_profile.version},
-        "conditions": cond.settings(),
-        "seed": exo.seed,
-        "dt": exo.dt,
-        "n_steps": exo.n_steps,
-        "initial_level_m": exo.initial_level_m,
-        "initial_methane_pct": exo.initial_methane_pct,
-        "inflow_m3_s": exo.inflow_m3_s.tolist(),
-        "surge_m3": exo.surge_m3.tolist(),
-        "surges": [list(s) for s in exo.surges],
-        "releases": [{"event_id": e.event_id, "onset_s": e.onset_s, "duration_s": e.duration_s,
-                      "total_volume_m3": e.total_volume_m3} for e in exo.releases],
-        "ventilation_schedule": [list(v) for v in exo.ventilation_schedule],
-        "exogenous_scenario_id": exo.exogenous_scenario_id,
-    }
+    from riskcps.adapters.simulink import environment_for_simulink
+    return environment_for_simulink(conditions, seed)
 
 
 if __name__ == "__main__":

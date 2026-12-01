@@ -213,7 +213,7 @@ def test_every_code_block_of_the_integrations_document_runs():
     import importlib.util
     import re
     blocks = re.findall(r"```python\n(.*?)```", DOCUMENT.read_text(), flags=re.S)
-    assert len(blocks) == 5, "one block per library, and one for a controller of your own"
+    assert len(blocks) == 6, "one block per library, one for the common evaluation procedure, one for a controller of your own"
     for number, block in enumerate(blocks, 1):
         needs = [m for word, modules in BLOCK_NEEDS.items() if f"import {word}" in block or f"from {word}" in block for m in modules]
         if any(importlib.util.find_spec(m) is None for m in needs):

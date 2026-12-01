@@ -1,6 +1,9 @@
 function fid = vopen(name, title)
-%VOPEN  Open the log of one verification script (verification/logs/<name>.log).
-folder = fullfile(fileparts(mfilename('fullpath')), 'logs');
+%VOPEN  Open the log of one verification script.
+%   A run writes to verification/logs_of_my_run/<name>.log, so that the record supplied with the repository
+%   (verification/logs/) stays as it is and the two can be compared. run_all_verification(..., 'record')
+%   writes the supplied record itself.
+folder = fullfile(fileparts(mfilename('fullpath')), vlogfolder());
 if ~isfolder(folder), mkdir(folder); end
 fid = fopen(fullfile(folder, [name '.log']), 'w');
 release = matlabRelease;

@@ -18,6 +18,7 @@ from .. import api
 from ..architecture import Architecture, design_space
 from ..conditions import Conditions
 from ..errors import InvalidArchitecture, MissingOptionalDependency, UnavailableInjectionPoint, UnsupportedFaultAtPoint
+from ..sweep import _fault_scenarios, _labelled, run_sweep
 from .dse import DesignEncoding
 
 try:
@@ -68,6 +69,16 @@ class DesignEnv(gymnasium.Env):
     evidence), the architecture and the number of executions. ``results_in_info=False`` leaves the result objects
     out (some learning libraries copy ``info`` at every step, which is costly when signals are recorded).
 
+    **Several operating conditions and fault scenarios per step.** ``conditions`` may be one setting or a labelled
+    mapping ``{label: conditions}``, and ``faults`` one scenario or ``{label: scenario}``, exactly as in
+    :func:`riskcps.run_sweep`. One step then runs the selected architecture under every combination, on the same
+    seeds (``pairs=True`` adds the fault-free execution on the same environment for every fault scenario), and
+    ``compute`` / ``compute_pair`` apply functions of yours to each execution or pair where it runs (``workers``
+    processes). ``info["table"]`` has one row per execution with its labels, metrics and computed columns, and the
+    objective receives all results; nothing is simulated twice. The same call, ``riskcps.run_sweep({"candidate":
+    decisions}, conditions, faults, seeds, ...)``, evaluates a candidate for any other search library, so one
+    evaluation procedure can serve several methods.
+
     **A fault scenario that does not apply to the selected architecture** (``faults`` names an injection point the
     architecture does not have, e.g. a link of the other communication topology) is treated like an invalid action:
     nothing is simulated and ``info["invalid_action"]`` says why. A scenario meant for every architecture should
@@ -81,7 +92,8 @@ class DesignEnv(gymnasium.Env):
                  run_seeds: Optional[Sequence[int]] = None, invalid_action: str = "penalty", invalid_reward: float = 0.0,
                  terminate_when: Optional[Callable[[List[Any], Dict[str, Any]], bool]] = None,
                  observed_metrics: Sequence[str] = OBSERVED_METRICS, record="minimal", action_form: str = "dict",
-                 metric_bounds: Optional[Mapping[str, Sequence[float]]] = None, results_in_info: bool = True):
+                 metric_bounds: Optional[Mapping[str, Sequence[float]]] = None, results_in_info: bool = True,
+                 pairs: bool = False, compute=None, compute_pair=None, workers: int = 1):
         super().__init__()
         if not callable(objective):
             raise TypeError("objective must be a callable (results, info) -> float; RiskCPS defines no reward")
@@ -93,9 +105,16 @@ class DesignEnv(gymnasium.Env):
         self.results_in_info = bool(results_in_info)
         self.metric_bounds = {k: (float(v[0]), float(v[1])) for k, v in dict(metric_bounds or {}).items()}
         self.objective, self.terminate_when = objective, terminate_when
-        self.conditions = conditions if isinstance(conditions, Conditions) else Conditions.from_dict(dict(conditions or {}))
-        if profile is not None and profile != self.conditions.profile:
-            self.conditions = self.conditions.replace(profile=profile)
+        # one setting, or several: ``conditions`` and ``faults`` may each be a labelled mapping (or a list) as in run_sweep
+        labelled = _labelled(conditions, "c", api._conditions, Conditions())
+        if profile is not None:
+            labelled = [(label, c.replace(profile=profile) if c.profile != profile else c) for label, c in labelled]
+        if len({c.profile for _, c in labelled}) != 1:
+            raise ValueError("all conditions of one environment must use the same model profile")
+        self._conditions = dict(labelled)
+        self.conditions = labelled[0][1]                           # the profile and the design space are read from it
+        self._scenarios = dict(_fault_scenarios(faults))
+        self.pairs, self.compute, self.compute_pair, self.workers = bool(pairs), compute, compute_pair, int(workers)
         self.faults, self.record = faults, record
         self.executions_per_step, self.budget = int(executions_per_step), int(budget)
         self.fixed = dict(fixed or {})
@@ -229,7 +248,9 @@ class DesignEnv(gymnasium.Env):
             return self._observation(), self.invalid_reward, False, truncated, info
         seeds = self.run_seeds if self.run_seeds is not None else [int(s) for s in self._seed_rng.integers(0, 2**31 - 1, size=self.executions_per_step)]
         try:
-            results = api.simulate_many(arch, seeds, self.conditions, self.faults, 1, self.record)
+            sweep = run_sweep({"candidate": arch}, self._conditions, self._scenarios, seeds, self.record, self.workers, self.pairs,
+                              compute=self.compute, compute_pair=self.compute_pair)
+            results = sweep.results
         except (UnavailableInjectionPoint, UnsupportedFaultAtPoint) as e:
             # the fault scenario of this environment cannot be applied to the selected architecture (for example a fault
             # on a link that this architecture does not have): the combination cannot be executed, like an invalid action
@@ -243,6 +264,7 @@ class DesignEnv(gymnasium.Env):
         self._last = (arch, results)
         info = {"invalid_action": None, "executions": len(results), "total_executions": self._executions,
                 "run_ids": [r.run_id for r in results], "seeds": list(seeds), "results": results if self.results_in_info else [],
+                "table": sweep.table(),
                 "summaries": [r.summary() for r in results], "architecture": arch.to_dict()}
         reward = float(self.objective(results, info))
         terminated = bool(self.terminate_when(results, info)) if self.terminate_when is not None else False

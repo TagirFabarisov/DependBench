@@ -1,12 +1,16 @@
 Verification of the Simulink implementation of the mine-pump CPS
-2026-11-26 21:43, MATLAB R2024b Update 6
+2026-12-01 14:28, MATLAB R2024b Update 6
 
-v01_methane_closed_form      PASSED       14.3 s
-v02_balances                 PASSED        6.6 s
-v03_pump                     PASSED        1.2 s
-v04_controller               PASSED       13.6 s
-v05_architectures            PASSED       12.9 s
-v06_faults                   PASSED       28.4 s
-v07_pair                     PASSED        6.4 s
-v08_python_comparison        PASSED        6.1 s
-v09_environment_statistics   PASSED        4.8 s
+Fault-injection toolbox: RLFI
+
+v01_methane_closed_form      PASSED       26.4 s
+v02_balances                 PASSED        7.2 s
+v03_pump                     PASSED        1.4 s
+v04_controller               PASSED       14.7 s
+v05_architectures            PASSED       13.8 s
+v06_faults                   PASSED       30.0 s
+v07_pair                     PASSED        7.3 s
+v08_python_comparison        PASSED        7.3 s
+v09_environment_statistics   PASSED        5.3 s
+v10_common_faults            PASSED        1.1 s
+v11_transfer                 PASSED        6.3 s

@@ -1,6 +1,6 @@
 """Performance measurements of RiskCPS.
 
-    python scripts/benchmark.py [--quick] [--out records/verification/benchmark.json]
+    python scripts/benchmark.py [--quick] [--out benchmark.json]
 
 Every figure is a median over repeated serial executions after warm-up, with the interquartile range.
 Measured, not promised: the numbers describe this machine, this Python and these package versions.
@@ -101,7 +101,7 @@ def main(quick, out):
               "single_execution": rows, "throughput": throughput, "memory": memory,
               "sizes": {"signals_recorded_all": len(full.recorded()), "events_all": len(full.events()), "saved_result_kb": size_kb},
               "reference_v0_2_0_same_machine": {"minimal_s": 0.048, "all_s": 0.098, "executions_per_s_10_workers": 78,
-                                                "source": "records/history/verification_v0.2.0/benchmark_2026-11-10.json"}}
+                                                "source": "measured on 2026-11-10 with package 0.2.0 on the development machine"}}
     print(f"{report['platform']}, {report['machine']}, {report['cpu_count']} cores, Python {report['python']}, numpy {report['numpy']}, "
           f"riskcps {report['riskcps']}, fiblock {report['fiblock']}")
     print(f"{'single execution (7200 s)':95s} {'median':>9s} {'IQR':>8s}")

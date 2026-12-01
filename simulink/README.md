@@ -11,9 +11,22 @@ legitimately differ is described in [`docs/SIMULINK_PYTHON_CORRESPONDENCE.md`](.
 The implementation runs the system and reports what happened. It contains no requirements, properties, rewards,
 objectives or verdicts.
 
-Needs MATLAB R2024b with Simulink and Stateflow (Statistics and Machine Learning Toolbox only for the fault events
-and effects of the fault-injection toolbox that draw random times), and the owner's MATLAB fault-injection toolbox
-(FIBlock), which is used from where it is and never modified.
+## Requirements
+
+- **MATLAB R2024b with Simulink and Stateflow.** This is the only release on which the implementation has been run;
+  nothing is claimed for other releases. The Statistics and Machine Learning Toolbox is needed only for the fault
+  events and effects that draw random times.
+- **The MATLAB fault-injection toolbox FIBlock**, which is a separate project under its own licence (GPL-3.0):
+  <https://github.com/TagirFabarisov/FIBlock>. It is used from where it is and never modified. Download it and put
+  the folder, named `FIBlock`, beside this repository or inside `simulink/`; or keep it anywhere and give its
+  location with the environment variable `RISKCPS_FIBLOCK_PATH` or `riskcps_setup(riskcps_settings('fiblock_path', '...'))`.
+  The implementation was developed and verified with the branch `RLFI` of that repository (commit `40e1548`); the
+  example below gives the same quantities with the branch `master` (commit `93dacdb`).
+- Python is **not** needed to run the model. It is needed only for the optional helpers in `python/` and for the
+  comparisons with the Python implementation in `verification/`.
+
+A first build and run takes about one to two minutes (MATLAB start, generation of the model from the script, one
+execution of one hour of simulated time).
 
 ## Use
 
@@ -34,11 +47,22 @@ result.metrics, result.faults, result.messages
 pair = run_riskcps_pair(arch, cond, faults, 1);       % fault-free and faulty in one identical environment
 common = riskcps_common_faults('examples/common_fault_scenario.json');   % a scenario written once for both implementations
 riskcps_injection_points(arch)                        % the injection points this architecture has
-riskcps_signals(arch)                                 % the recorded signals, units, how to read their samples
+riskcps_signals(arch)                                 % the 41 recorded signals (40 logged in the model, one taken from the environment data), units, how to read them
 ```
 
 Nothing in the diagram is edited to change the architecture, the conditions or the faults. Short scripts are in
 `examples/`.
+
+**What to expect from the block above** (MATLAB R2024b, FIBlock toolbox as stated under Requirements):
+`result.metrics` shows `water_removed_m3: 21.8550`, `peak_methane_pct: 1.4819`, `messages_dropped: 24`,
+`faults_activated: 2`, and both rows of `result.faults` have `activated = 1`. The build takes about 15 s, the first
+execution about 20 s (the model is compiled), later ones a few seconds.
+
+**Verification.** `run_all_verification` (about two minutes) runs the eleven verification scripts and writes their
+logs to `verification/logs_of_my_run/`. The logs obtained by the authors are supplied in `verification/logs/`; the two
+folders can be compared line by line (computing times and dates differ). V08, V09 and V11 compare with the Python
+implementation and need it installed in an environment `.venv` in the repository root (or the environment variable
+`RISKCPS_PYTHON` naming its interpreter); without it they say that the comparison was not carried out.
 
 ## Files
 
@@ -55,10 +79,12 @@ Nothing in the diagram is edited to change the architecture, the conditions or t
 | `riskcps_fault.m` | one fault: type, value, event, event value, effect, effect value at a point |
 | `riskcps_signals.m`, `riskcps_signal.m` | the recorded signals; access by the Python name |
 | `run_riskcps.m`, `run_riskcps_pair.m` | one execution; a matched fault-free / faulty pair |
+| `riskcps_transfer.m`, `run_riskcps_transfer.m`, `python/export_transfer_example.py` | read, and run, architectures exported from the Python implementation (`riskcps.adapters.simulink.export_transfer`) with their conditions, environments and fault scenario |
+| `riskcps_common_faults.m`, `examples/common_fault_scenario.json` | a fault scenario written once for both implementations |
 | `riskcps_resolve.m` | the parameters `P` and inputs `X` that the model reads for one execution |
 | `riskcps_settings.m`, `riskcps_setup.m` | toolbox folder, solver step, work folder; session set-up |
 | `python/reference_run.py`, `python/environment_statistics.py` | run the Python reference for the comparisons in `verification/` |
-| `verification/` | verification scripts (`run_all_verification`) and their logs (`verification/logs/`) |
+| `verification/` | verification scripts (`run_all_verification`), the logs supplied with the repository (`verification/logs/`), and the logs of your own run (`verification/logs_of_my_run/`) |
 
 ## Things to know
 

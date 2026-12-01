@@ -9,7 +9,7 @@ simulate(architecture=None, conditions=None, faults=None, seed=0, record="minima
 simulate_pair(architecture=None, faults=None, conditions=None, seed=0, record="minimal", fault_seed=None, controller=None) -> (Result, Result)
 simulate_many(architecture=None, seeds=(), conditions=None, faults=None, workers=1, record="minimal", controller=None) -> list[Result]
 run_sweep(architectures=None, conditions=None, faults=None, seeds=(0,), record="minimal", workers=1, pairs=False, out=None,
-          keep="results", controller=None, on_error="raise", progress=None) -> Sweep
+          keep="results", controller=None, on_error="raise", progress=None, compute=None, compute_pair=None) -> Sweep
 architecture_grid(base=None, skip_invalid=True, **decision_values) -> dict[str, Architecture]
 compare(a, b, signals=None, abs_tol=0.0, rel_tol=0.0, tolerances=None, time_tol_s=1e-9) -> Comparison
 aligned(result, names=None, grid=None, status=False, numeric=True, states=None) -> dict[str, ndarray]
@@ -147,7 +147,9 @@ Described with executed examples in [RESEARCH_WORKFLOWS.md](RESEARCH_WORKFLOWS.m
   `data_type`, `latency_semantics`, `fault_point_ids`, `signals`.
 - **`run_sweep`** → `Sweep`: `.cases`, `.table()`, `.results`, `.result(i)`, `.pairs()`, `.select(**labels)`, `.failed()`,
   `.settings`. Every combination of architectures × conditions × fault scenarios × seeds, optionally as matched pairs,
-  in worker processes, optionally stored in a folder from which an interrupted sweep continues.
+  in worker processes, optionally stored in a folder from which an interrupted sweep continues. `compute(result)` and
+  `compute_pair(nominal, faulty)` are functions of yours, applied where each execution runs; what they return becomes
+  columns of the table.
 - **`compare`** → `Comparison`: `.matched`, `.faults` (activation and direct modification per injector), `.signals`
   (`SignalDifference` per signal), `.diverging()`, `.identical()`, `.by_node()`, `.structure(fault)` (reachability next to
   what was observed), `.timeline()`, `.metrics`, `.not_compared`, `.to_dict()`. It reports fault activation, direct
@@ -186,9 +188,16 @@ is never imported by the simulator.
   against the constraints before anything runs (`.violations(decisions)`, `.is_valid`), and `.sample(rng)`.
 - `riskcps.adapters.gym.DesignEnv(objective, conditions, faults, executions_per_step, budget, fixed, ranges, run_seeds,
   invalid_action="penalty", invalid_reward, terminate_when, observed_metrics, record, action_form="dict" | "flat",
-  metric_bounds)`: one action selects an architecture, one step runs its executions; the reward is the value of the
-  `objective(results, info)` **you** supply. Needs Gymnasium; passes Gymnasium's environment checker in both action
-  forms. Connections to other libraries: [INTEGRATIONS.md](INTEGRATIONS.md).
+  metric_bounds, results_in_info, pairs, compute, compute_pair, workers)`: one action selects an architecture, one
+  step runs its executions; the reward is the value of the `objective(results, info)` **you** supply. `conditions` and
+  `faults` may each be one setting or a labelled mapping, as in `run_sweep`: one step then evaluates the architecture
+  under every combination, with `info["table"]` holding one row per execution, and nothing is simulated twice. Needs
+  Gymnasium; passes Gymnasium's environment checker in both action forms. Connections to other libraries:
+  [INTEGRATIONS.md](INTEGRATIONS.md).
+- `riskcps.adapters.simulink.export_transfer(path, architectures, conditions=None, seeds=(), faults=None,
+  reference=False)` writes the file from which the Simulink implementation instantiates and runs the same
+  architectures without manual steps (`simulink/run_riskcps_transfer.m`); `load_simulink_results(path)` reads what it
+  wrote back. See [SIMULINK_PYTHON_CORRESPONDENCE.md](SIMULINK_PYTHON_CORRESPONDENCE.md).
 
 - `riskcps.adapters.common_faults.faults_from_common(scenario)`: FIBlock-Python injectors for a fault scenario written
   once for both implementations of the exemplar (the four fault kinds that mean the same in FIBlock-Python and in the

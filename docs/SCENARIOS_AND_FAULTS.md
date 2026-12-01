@@ -18,7 +18,7 @@ list occur, which makes an execution fully deterministic apart from sensor noise
 
 How demanding these conditions are is measured, not tuned: `python scripts/exposure.py` runs many fault-free
 executions and reports, with counts and 95 % intervals, how often the true methane concentration reaches a level and
-how long it stays there (results for seeds 0–399 in `records/verification/`). For example, with the nominal scenario
+how long it stays there. For example, over seeds 0–399 with the nominal scenario
 250 of 400 executions of 7,200 s reach 1.0 % methane at some time, and 359 of 400 with `high_methane`. These are
 observations on those seeds with illustrative parameters; they are not statements about any real mine.
 

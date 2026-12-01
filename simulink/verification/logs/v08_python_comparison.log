@@ -1,14 +1,14 @@
 V08  Comparison with the Python reference implementation in identical environments
 ==================================================================================
-Script: verification/v08_python_comparison.m   Date: 2026-11-26 21:43   MATLAB R2024b Update 6
+Script: verification/v08_python_comparison.m   Date: 2026-12-01 14:27   MATLAB R2024b Update 6
 
 Case 1. No random input at all: constant inflow 0.01 m3/s, no surges, two explicit methane releases
         (900 s: 3 m3 in 120 s; 2200 s: 6 m3 in 300 s), initial level 1.8 m, initial methane 0.4 %, 3600 s,
         default architecture with noise-free sensors.
-        Python: riskcps 0.4.0, fiblock 0.3.0, NumPy 2.0.2, model profile minepump_v2_illustrative 2.0. Simulink: R2024b Update 6, ode4, step 0.5 s.
+        Python: riskcps 0.5.0, fiblock 0.3.1, NumPy 2.0.2, model profile minepump_v2_illustrative 2.0. Simulink: R2024b Update 6, ode4, step 0.5 s.
 
   [PASS] identical environment: same initial state, inflow of every step equal (largest difference 0 m3/s), cumulative methane emission equal (7.7e-13 m3)
-  computing time of the execution alone: Simulink 0.68 s, Python 0.082 s
+  computing time of the execution alone: Simulink 0.72 s, Python 0.096 s
   trajectory (every 1 s)             largest |diff|    mean |diff|
   water level [m]                          0.000998       0.000432
   methane concentration [%]                 3.2e-14       7.86e-15
@@ -53,7 +53,7 @@ Case 1b. Case 1 again, with the Python physics step set to the Simulink solver s
          acts at the next whole second with a 1 s grid and at once with a 0.5 s grid, as it does in Simulink.
 
   [PASS] identical environment: same initial state, inflow of every step equal (largest difference 0 m3/s), cumulative methane emission equal (0 m3)
-  computing time of the execution alone: Simulink 0.68 s, Python 0.092 s
+  computing time of the execution alone: Simulink 0.72 s, Python 0.101 s
   trajectory (every 0.5 s)           largest |diff|    mean |diff|
   water level [m]                          0.000255       0.000127
   methane concentration [%]                2.38e-14       5.27e-15
@@ -96,7 +96,7 @@ Case 1b. Case 1 again, with the Python physics step set to the Simulink solver s
 Case 2. The same case with the slow link (latency 2 s) and the independent interlock.
 
   [PASS] identical environment: same initial state, inflow of every step equal (largest difference 0 m3/s), cumulative methane emission equal (7.7e-13 m3)
-  computing time of the execution alone: Simulink 0.90 s, Python 0.077 s
+  computing time of the execution alone: Simulink 0.98 s, Python 0.088 s
   trajectory (every 1 s)             largest |diff|    mean |diff|
   water level [m]                           0.00012       4.62e-05
   methane concentration [%]                 3.2e-14       7.86e-15
@@ -143,7 +143,7 @@ Case 3. A stochastic environment exported from Python: nominal scenario, seed 1,
 
   [PASS] the Python execution used the exported environment (x_1d720387791e0327)
   [PASS] identical environment: same initial state, inflow of every step equal (largest difference 0 m3/s), cumulative methane emission equal (1.1e-11 m3)
-  computing time of the execution alone: Simulink 1.10 s, Python 0.109 s
+  computing time of the execution alone: Simulink 1.13 s, Python 0.114 s
   trajectory (every 1 s)             largest |diff|    mean |diff|
   water level [m]                          0.000998       0.000381
   methane concentration [%]                6.91e-07       3.92e-08
@@ -189,7 +189,7 @@ Case 4. Case 3 with a fault: every message on the methane link lost from 1800 s 
         suppresses delivery). Controller policy for an expired methane reading: fail_safe_on_timeout (default).
 
   [PASS] identical environment: same initial state, inflow of every step equal (largest difference 0 m3/s), cumulative methane emission equal (1.1e-11 m3)
-  computing time of the execution alone: Simulink 1.12 s, Python 0.130 s
+  computing time of the execution alone: Simulink 1.23 s, Python 0.144 s
   trajectory (every 1 s)             largest |diff|    mean |diff|
   water level [m]                          0.000998       0.000381
   methane concentration [%]                6.91e-07       3.92e-08

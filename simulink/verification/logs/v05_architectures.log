@@ -1,6 +1,6 @@
 V05  Architecture alternatives and constraints
 ==============================================
-Script: verification/v05_architectures.m   Date: 2026-11-26 21:42   MATLAB R2024b Update 6
+Script: verification/v05_architectures.m   Date: 2026-12-01 14:27   MATLAB R2024b Update 6
 
 Each alternative is selected from the script (variant by name, or parameter); the diagram is not edited.
 Each execution: nominal scenario, seed 1, 1200 s. "points" = injection points present (flags recorded).

@@ -1,9 +1,0 @@
-........................................................................ [ 55%]
-..........................................................               [100%]
-tests/test_adapters.py::test_ADP02_environment_checker_passes
-
-tests/test_adapters.py::test_ADP02_environment_checker_passes
-
-tests/test_adapters.py::test_ADP02_environment_checker_passes
-
-130 passed, 3 warnings in 21.41s

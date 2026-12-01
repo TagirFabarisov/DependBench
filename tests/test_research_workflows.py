@@ -21,7 +21,7 @@ def pair():
     return rc.simulate_pair(ARCH, LOSS, GASSY, seed=23, record="all")
 
 
-# ------------------------------------------------------------------------------- one vocabulary (WP2-1)
+# ------------------------------------------------------------------------------- one vocabulary
 def test_every_signal_event_point_and_reached_component_maps_to_a_node_of_the_graph(pair):
     nominal, faulty = pair
     g = rc.graph(ARCH)
@@ -42,7 +42,7 @@ def test_every_signal_event_point_and_reached_component_maps_to_a_node_of_the_gr
     assert faulty.events(node="pump_motor") == faulty.events(component="pump")
 
 
-# -------------------------------------------------------------------- plain-data fault descriptions (WP2-2)
+# -------------------------------------------------------------------- plain-data fault descriptions
 def test_a_stored_fault_description_runs_again_through_every_execution_function(pair):
     nominal, faulty = pair
     spec = json.loads(json.dumps(faulty.faults.campaign_spec))          # as it would come back from a file
@@ -64,7 +64,7 @@ def test_the_digest_can_be_read_or_called(pair):
     assert pickle.loads(pickle.dumps(nominal)).digest == nominal.digest
 
 
-# ------------------------------------------------------------------------------- structure graph (WP2-6)
+# ------------------------------------------------------------------------------- structure graph
 def test_graph_nodes_carry_parameters_decisions_signals_and_points_and_edges_carry_signals():
     for arch in (rc.Architecture(), ARCH, rc.Architecture(comm_topology="shared", methane_interlock="local")):
         g = rc.graph(arch)
@@ -93,7 +93,7 @@ def test_graph_nodes_carry_parameters_decisions_signals_and_points_and_edges_car
     assert G.nodes["sump"]["kind"] == "physical" and "sump.level_m" in G.nodes["sump"]["signals"]
 
 
-# --------------------------------------------------------------------------- alignment and export (WP2-5)
+# --------------------------------------------------------------------------- alignment and export
 def test_alignment_keeps_missing_new_and_stale_apart(pair, tmp_path):
     nominal, faulty = pair
     grid = rc.step_grid(faulty)
@@ -145,7 +145,7 @@ def test_alignment_keeps_missing_new_and_stale_apart(pair, tmp_path):
     assert frame.shape[0] == 7200 and frame.index.name == "time_s" and isinstance(rc.to_frame(rows), pd.DataFrame)
 
 
-# ---------------------------------------------------------------------------------------- comparison (WP2-4)
+# ---------------------------------------------------------------------------------------- comparison
 def test_comparison_keeps_activation_modification_divergence_and_structure_apart(pair):
     nominal, faulty = pair
     c = rc.compare(nominal, faulty)
@@ -208,7 +208,7 @@ def test_comparison_tolerances_event_semantics_and_what_cannot_be_compared(pair)
         rc.compare(nominal, nominal).structure()
 
 
-# -------------------------------------------------------------------------------------------- sweeps (WP2-3)
+# -------------------------------------------------------------------------------------------- sweeps
 class _Rule:
     """A controller defined by the test (module level, so that it can be sent to worker processes)."""
     name = "test rule"
@@ -334,7 +334,7 @@ def test_the_observation_is_what_the_controller_has_received_not_the_plant():
     assert [o.time_s for o in seen] == list(np.arange(5.0, 601.0, 5.0))
 
 
-# ------------------------------------------------------------------------------ design-space encoding (WP3-2)
+# ------------------------------------------------------------------------------ design-space encoding
 def test_design_encoding_declares_decodes_encodes_and_checks_before_running():
     enc = DesignEncoding()
     assert len(enc) == 16 and enc.names[0] == "comm_topology" and enc.constraints
@@ -358,3 +358,81 @@ def test_design_encoding_declares_decodes_encodes_and_checks_before_running():
     assert enc.applicable("pump", {}) and not enc.applicable("interlock_sensor", {})
     with pytest.raises(rc.InvalidArchitecture):
         enc.decode([0.5])
+
+
+# ------------------------------------------------ faults that were given the same event or effect object
+def test_two_faults_given_the_same_event_and_effect_objects_both_act():
+    """A shared ``dict(event=..., effect=...)`` used to silence the second injector: the event object had already fired."""
+    window = dict(event=Deterministic(600.0), effect=ConstantTime(300.0))
+    shared = {"methane_sensor.reading_pct": FaultInjector(Bias(0.2), name="a", **window),
+              "water_sensor.reading_m": FaultInjector(Bias(0.2), name="b", **window)}
+    separate = {"methane_sensor.reading_pct": FaultInjector(Bias(0.2), Deterministic(600.0), ConstantTime(300.0), name="a"),
+                "water_sensor.reading_m": FaultInjector(Bias(0.2), Deterministic(600.0), ConstantTime(300.0), name="b")}
+    cond = rc.Conditions(horizon_s=1800.0)
+    # FIBlock-Python 0.3.0 keeps the one object in both injectors; later versions give each injector its own copy
+    were_shared = shared["methane_sensor.reading_pct"].event is shared["water_sensor.reading_m"].event
+    r, expected = rc.simulate(None, cond, shared, seed=3, record="all"), rc.simulate(None, cond, separate, seed=3, record="all")
+    assert [(a.name, a.intervals, a.modified_count) for a in r.faults.activations] == [("a", ((600.0, 900.0),), 30), ("b", ((600.0, 900.0),), 30)]
+    assert r.digest == expected.digest, "sharing the objects gives the same execution as writing them out twice"
+    assert (shared["methane_sensor.reading_pct"].event is shared["water_sensor.reading_m"].event) == were_shared, "the caller's objects are left as they were"
+    again = rc.simulate(None, cond, shared, seed=3, record="all")
+    assert again.digest == r.digest, "and the configuration can be used again"
+    one_fault = Bias(0.1)
+    same_type = {"methane_sensor.reading_pct": FaultInjector(one_fault, Deterministic(100.0), ConstantTime(100.0), name="a"),
+                 "interlock_sensor.reading_pct": FaultInjector(one_fault, Deterministic(300.0), ConstantTime(100.0), name="b")}
+    r = rc.simulate(ARCH, cond, same_type, seed=3)
+    assert all(a.activated and a.observed_effect for a in r.faults.activations)
+    n, f = rc.simulate_pair(None, shared, cond, seed=3)
+    assert all(a.activated for a in f.faults.activations) and not len(n.faults)
+    sweep = rc.run_sweep(None, {"c": cond}, {"both": shared}, seeds=[3, 4], workers=2)
+    assert all(row["faults_activated"] == 2 for row in sweep.table())
+
+
+# --------------------------------------------------- quantities of one's own, computed where each execution runs
+def _my_quantities(result):
+    """Defined by this test (module level, so that worker processes can import it): two quantities read from signals."""
+    t, level = result.signal("sump.level_m")
+    t, energized = result.signal("pump.energized")
+    return {"my_mean_level_m": float(level.mean()), "my_longest_run_s": float(_longest(energized))}
+
+
+def _longest(flags):
+    best = run = 0
+    for x in flags:
+        run = run + 1 if x else 0
+        best = max(best, run)
+    return best
+
+
+def _my_pair_quantity(nominal, faulty):
+    c = rc.compare(nominal, faulty, signals=["sump.level_m"])
+    s = c.signals["sump.level_m"]
+    return {"my_first_level_difference_s": s.first_time_s, "my_largest_level_difference_m": s.max_abs_difference}
+
+
+def test_sweep_applies_the_users_functions_to_every_execution_and_pair_in_the_worker_processes(tmp_path):
+    cond = {"short": {"scenario": "high_methane", "horizon_s": 3600.0}}
+    loss = {"loss": {"methane_link.message": FaultInjector(PacketLoss(1.0), Deterministic(1200.0), ConstantTime(600.0), name="loss")}}
+    signals = ["sump.level_m", "pump.energized"]
+    grid = rc.architecture_grid(methane_stale_policy=["fail_safe_on_timeout", "hold_last"])
+    serial = rc.run_sweep(grid, cond, loss, seeds=[1, 2], pairs=True, record=signals, compute=_my_quantities, compute_pair=_my_pair_quantity)
+    rows = serial.table()
+    assert all("my_mean_level_m" in r and "my_longest_run_s" in r for r in rows) and len(rows) == 8
+    assert all(("my_first_level_difference_s" in r) == (r["pair_role"] == "faulty") for r in rows), "pair quantities belong to the faulty row"
+    direct = _my_quantities(serial.result(0))
+    assert rows[0]["my_mean_level_m"] == direct["my_mean_level_m"] and len({r["my_mean_level_m"] for r in rows}) > 1
+    parallel = rc.run_sweep(grid, cond, loss, seeds=[1, 2], pairs=True, record=signals, compute=_my_quantities, compute_pair=_my_pair_quantity,
+                            workers=4, keep="summaries")
+    assert [{k: v for k, v in r.items()} for r in parallel.table()] == rows, "the same values whether computed in this process or in workers"
+    assert parallel.settings["compute"] == "_my_quantities" and parallel.settings["compute_pair"] == "_my_pair_quantity"
+    stored = rc.run_sweep(grid, cond, loss, seeds=[1], pairs=True, record=signals, compute=_my_quantities, out=tmp_path / "s", workers=2)
+    again = rc.run_sweep(grid, cond, loss, seeds=[1], pairs=True, record=signals, compute=_my_quantities, out=tmp_path / "s")
+    assert again.settings["reused_from_disk"] == 4 and [r["my_mean_level_m"] for r in again.table()] == [r["my_mean_level_m"] for r in stored.table()]
+    with pytest.raises(rc.SimulationError, match="SignalNotRecorded"):
+        rc.run_sweep(grid, cond, seeds=[1], compute=_my_quantities)                  # the signals the function needs were not recorded
+    failed = rc.run_sweep(grid, cond, seeds=[1], compute=_my_quantities, on_error="record")
+    assert len(failed.failed()) == 2 and "SignalNotRecorded" in failed.failed()[0].error
+    with pytest.raises(rc.SimulationError, match="must return a mapping"):
+        rc.run_sweep(None, cond, seeds=[1], compute=lambda result: 3.0)
+    with pytest.raises(rc.InvalidConditions, match="worker processes"):
+        rc.run_sweep(grid, cond, seeds=[1, 2], workers=2, compute=lambda result: {"x": 1.0})

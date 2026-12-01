@@ -1,6 +1,6 @@
 """How demanding are the default conditions? Observed frequencies over many seeds, with counts and 95 % intervals.
 
-    python scripts/exposure.py [--seeds 400] [--workers 8] [--out records/verification/exposure.json]
+    python scripts/exposure.py [--seeds 400] [--workers 8] [--out exposure.json]
 
 Reported, not tuned: nothing in the model is chosen to make these numbers small. They are observations on the listed
 seeds with illustrative parameters; they are not guarantees and say nothing about a real mine.

@@ -30,6 +30,32 @@ A `fiblock.Campaign` works as well: `rc.simulate(..., faults=Campaign({...}, see
 objects, wires the copies to the points, seeds them from the execution's `seed` (or from `fault_seed=` if you give one)
 and leaves yours untouched; the same campaign can be passed to any number of executions.
 
+## The arguments of the fault types, events and effects
+
+FIBlock itself has no units: a time is in the unit of the simulation clock, which in RiskCPS is the second, and a
+value is in the unit of the injection point (listed by `rc.injection_points`).
+
+| | Meaning of the argument |
+|---|---|
+| `Bias(v)` | adds `v`, in the unit of the point (`relative=True`: multiplies by `1 + v`) |
+| `Drift(v)` | adds `v` × (seconds since activation): `v` is in units of the point per second |
+| `Noise(v)` | adds `v` × a random draw (standard normal unless a distribution is given) to each value |
+| `Gain(v)` | multiplies by `v` (0.5: half) |
+| `StuckAt(v)` | replaces every value by `v` |
+| `Freeze()` | holds the last value seen before activation |
+| `Delay(v)` | values arrive `v` seconds late |
+| `PacketLoss(p)` | drops each value with probability `p` while active (1.0: every value); `substitute=` gives a value to use instead |
+| `Deterministic(t)` | activates once, at the first tick at or after `t` seconds |
+| `FailureRate(r)` | activates at random with rate `r` per second |
+| `FailureProbability(p)` | activates with probability `p` at each tick of the injection clock |
+| `MeanTimeToFailure(m)` | activates after a random time with mean `m` seconds |
+| `Never()` | activates only through a `Trigger` |
+| `ConstantTime(d)` | stays active for `d` seconds |
+| `MeanTimeToRepair(m)` | stays active for a random time with mean `m` seconds |
+| `InfiniteTime()`, `Once()` | until the end of the execution; for a single tick |
+
+The complete description of each is in the documentation of FIBlock-Python (its `README.md` and `docs/`).
+
 ## What you get back
 
 ```python

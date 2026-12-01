@@ -1,6 +1,6 @@
 # Reference tables
 
-Generated from the code by `scripts/make_reference_tables.py`; do not edit by hand. Package version 0.4.0.
+Generated from the code by `scripts/make_reference_tables.py`; do not edit by hand. Package version 0.5.0.
 
 **Every numerical value below is an illustrative benchmark parameter. None is measured mine data; none has been validated against an experiment.**
 

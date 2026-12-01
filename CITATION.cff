@@ -5,8 +5,8 @@ type: software
 authors:
   - family-names: Fabarisov
     given-names: Tagir
-version: 0.4.0
-date-released: 2026-11-10
+version: 0.5.0
+date-released: 2026-12-01
 repository-code: "https://github.com/TagirFabarisov/RiskCPS"
 keywords:
   - cyber-physical systems

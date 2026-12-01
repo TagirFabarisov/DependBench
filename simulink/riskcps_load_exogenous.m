@@ -2,6 +2,7 @@ function exo = riskcps_load_exogenous(file)
 %RISKCPS_LOAD_EXOGENOUS  Load an environment exported from the Python reference implementation.
 %
 %   exo = riskcps_load_exogenous('environment.json')
+%   exo = riskcps_load_exogenous(decoded_structure)        % e.g. one environment of a transfer file
 %
 %   The file is written by python/export_exogenous.py from riskcps.generate_exogenous(conditions, seed).
 %   The result has the fields of riskcps_generate_exogenous and can be given to run_riskcps through
@@ -9,7 +10,7 @@ function exo = riskcps_load_exogenous(file)
 %   surges, methane release events, ventilation schedule) is run in both implementations.
 %   The sensors' noise is not part of the environment: it is drawn inside each implementation.
 
-data = jsondecode(fileread(file));
+if isstruct(file), data = file; else, data = jsondecode(fileread(file)); end       % a file, or its decoded content
 exo.seed = data.seed;
 exo.dt = data.dt;
 exo.n_steps = data.n_steps;

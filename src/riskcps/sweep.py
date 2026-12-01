@@ -168,7 +168,7 @@ class Sweep:
 def _run_case(job):
     """One case, or one matched pair, in the calling or a worker process. Returns a list of (role, payload) where the
     payload is a Result, or a summary (row, path) when results are stored or not kept."""
-    arch, cond, faults, seed, record, controller, pair, out_dirs, keep = job
+    arch, cond, faults, seed, record, controller, pair, out_dirs, keep, compute, compute_pair = job
     try:
         if pair:
             results = dict(zip(("nominal", "faulty"), api.simulate_pair(arch, faults, cond, seed, record, controller=controller)))
@@ -177,18 +177,38 @@ def _run_case(job):
     except RiskCPSError as e:
         return [(role, ("failed", f"{type(e).__name__}: {e}")) for role in (("nominal", "faulty") if pair else (None,))]
     done = []
+    extra_pair = {}
+    try:
+        computed = {role: _checked(compute(r), "compute") for role, r in results.items()} if compute is not None else {}
+        if pair and compute_pair is not None:
+            extra_pair = _checked(compute_pair(results["nominal"], results["faulty"]), "compute_pair")
+    except RiskCPSError as e:
+        return [(role, ("failed", f"{type(e).__name__}: {e}")) for role in results]
+    except Exception as e:                  # an error inside the user's function: report it with its origin
+        return [(role, ("failed", f"the function given as compute / compute_pair failed: {type(e).__name__}: {e}")) for role in results]
     for role, r in results.items():
         path = None
         if out_dirs is not None:
             path = str(r.save(out_dirs[role]))
         row = run_row(r)
+        row.update(computed.get(role, {}))
+        if role == "faulty":
+            row.update(extra_pair)
         done.append((role, ("done", r if (keep == "results" and out_dirs is None) else None, row, path)))
     return done
 
 
+def _checked(values, name: str) -> Dict[str, Any]:
+    if not isinstance(values, Mapping) or not all(isinstance(k, str) for k in values):
+        raise InvalidConditions(f"{name} must return a mapping from column names to values, got {type(values).__name__}")
+    return dict(values)
+
+
 def run_sweep(architectures: Labelled = None, conditions: Labelled = None, faults=None, seeds: Iterable[int] = (0,),
               record="minimal", workers: int = 1, pairs: bool = False, out=None, keep: str = "results", controller=None,
-              on_error: str = "raise", progress: Optional[Callable[[int, int], None]] = None) -> Sweep:
+              on_error: str = "raise", progress: Optional[Callable[[int, int], None]] = None,
+              compute: Optional[Callable[[Result], Mapping[str, Any]]] = None,
+              compute_pair: Optional[Callable[[Result, Result], Mapping[str, Any]]] = None) -> Sweep:
     """Run every combination of the given architectures, conditions, fault scenarios and seeds.
 
     ``architectures``  a list of :class:`Architecture` (or mappings of choices), or ``{label: architecture}``, e.g.
@@ -213,6 +233,17 @@ def run_sweep(architectures: Labelled = None, conditions: Labelled = None, fault
     ``on_error``       ``"raise"`` (default) stops at the first execution that fails; ``"record"`` marks the case as
                        failed and continues.
     ``progress``       an optional function called as ``progress(done, total)`` after each finished job.
+    ``compute``        a function of your own, ``compute(result) -> {column: value}``, applied to every execution *where
+                       it runs* (in the worker process when ``workers > 1``); what it returns becomes columns of the
+                       table. This is how quantities you define on the signals (for example the robustness of a
+                       temporal-logic requirement) are evaluated in parallel and without sending the signals back.
+                       Record the signals it needs (``record=[...]``). For worker processes define it at the top level
+                       of a module.
+    ``compute_pair``   the same for matched pairs: ``compute_pair(nominal, faulty) -> {column: value}``, stored in the
+                       row of the faulty execution (for example quantities taken from ``riskcps.compare``).
+
+    With ``out``, the values computed are stored with each row; a case that is reused from disk keeps the values it was
+    stored with, so use a new folder if you change what ``compute`` returns.
     """
     if keep not in ("results", "summaries"):
         raise InvalidConditions("keep must be 'results' or 'summaries'")
@@ -259,7 +290,7 @@ def run_sweep(architectures: Labelled = None, conditions: Labelled = None, fault
         if all(ids[r] in known for r in roles):
             continue                                                         # already on disk from an earlier run of this sweep
         dirs = None if out is None else {role: str(out / ids[role]) for role in roles}
-        jobs.append((arch, cond, scenario, seed, record, controller, pair, dirs, keep))
+        jobs.append((arch, cond, scenario, seed, record, controller, pair, dirs, keep, compute, compute_pair))
         job_slots.append(mine)
 
     cases: List[Optional[Case]] = [None] * len(slots)
@@ -295,6 +326,13 @@ def run_sweep(architectures: Labelled = None, conditions: Labelled = None, fault
     else:
         for job in jobs[:1]:
             api.check_picklable(job[2], job[5])
+        import pickle
+        for fn, label in ((compute, "compute"), (compute_pair, "compute_pair")):
+            try:
+                pickle.dumps(fn)
+            except Exception as e:
+                raise InvalidConditions(f"the function given as {label} cannot be sent to worker processes ({e}); define it at the "
+                                        "top level of a module, or use workers=1") from e
         with ProcessPoolExecutor(max_workers=workers) as pool:
             chunk = max(1, total // (8 * workers))
             for k, (mine, outcome) in enumerate(zip(job_slots, pool.map(_run_case, jobs, chunksize=chunk)), 1):
@@ -303,7 +341,9 @@ def run_sweep(architectures: Labelled = None, conditions: Labelled = None, fault
                     progress(k, total)
     settings = {"architectures": [l for l, _ in archs], "conditions": [l for l, _ in conds], "faults": [l for l, _ in scenarios],
                 "seeds": seeds, "pairs": pairs, "record": record if isinstance(record, str) else list(record),
-                "executions": len(slots), "executed_now": sum(len(m) for m in job_slots), "reused_from_disk": len(slots) - sum(len(m) for m in job_slots)}
+                "executions": len(slots), "executed_now": sum(len(m) for m in job_slots), "reused_from_disk": len(slots) - sum(len(m) for m in job_slots),
+                "compute": getattr(compute, "__name__", None) if compute is not None else None,
+                "compute_pair": getattr(compute_pair, "__name__", None) if compute_pair is not None else None}
     if out is not None:
         (out / "sweep.json").write_text(json.dumps(settings, indent=1, default=str))
     return Sweep([c for c in cases if c is not None], results, out, settings)

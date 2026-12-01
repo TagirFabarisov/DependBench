@@ -334,7 +334,8 @@ def test_removed_research_infrastructure_is_gone_from_the_package():
     from pathlib import Path
     import riskcps
     modules = sorted(m.name for m in pkgutil.walk_packages(riskcps.__path__, "riskcps.") if m.name != "riskcps.adapters.gym")
-    assert modules == ["riskcps.adapters", "riskcps.adapters.common_faults", "riskcps.adapters.dse", "riskcps.api", "riskcps.architecture",
+    assert modules == ["riskcps.adapters", "riskcps.adapters.common_faults", "riskcps.adapters.dse", "riskcps.adapters.simulink",
+                       "riskcps.api", "riskcps.architecture",
                        "riskcps.build", "riskcps.compare", "riskcps.components", "riskcps.components.cyber",
                        "riskcps.components.plant", "riskcps.conditions", "riskcps.control", "riskcps.core", "riskcps.core.message",
                        "riskcps.core.scheduler", "riskcps.core.simulation", "riskcps.errors", "riskcps.export", "riskcps.faults",

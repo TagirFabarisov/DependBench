@@ -3,10 +3,12 @@
 How to do, with a few calls, the things most studies with RiskCPS need: read the structure of an architecture, keep
 fault scenarios as plain data, run sweeps, compare a faulty execution with its fault-free twin, get tables and files,
 and connect a controller of your own. It continues [`HOW_TO_USE.md`](HOW_TO_USE.md) and describes package version
-0.4.0. Every code block in this file is executed by `tests/test_guides.py`, in order.
+0.5.0. Every code block in this file is executed by `tests/test_guides.py`, in order.
 
 None of these functions evaluates anything: they run executions and describe what happened. Requirements, objectives,
 risk measures and judgements remain yours.
+
+The code blocks of this document build on one another; run them in order from the top.
 
 ```python
 import numpy as np
@@ -114,6 +116,36 @@ print(sweep.result(i[0]).metrics["motor_energized_above_1pct_s"])
 - `keep="summaries"`: keep only the table rows in memory (for sweeps too large for memory when `out` is not used).
 - `on_error="record"`: mark a failing execution in the table and continue; the default stops at the first failure.
 - `controller=`: as in `simulate` (section 6).
+- `compute=` and `compute_pair=`: functions of your own, applied to every execution (or matched pair) where it runs.
+
+**Quantities of your own, computed in parallel.** A quantity defined on the signals, for example the robustness of a
+temporal-logic requirement, is given as a function `compute(result) -> {column: value}`. It is applied in the process
+that ran the execution (a worker process when `workers > 1`), and what it returns becomes columns of the table, so the
+signals never have to be kept or sent back. `compute_pair(nominal, faulty)` does the same for a matched pair and its
+values are stored in the faulty execution's row. Record the signals the function needs.
+
+```python
+def my_quantities(result):                                     # defined by you; for worker processes: at the top level of a module
+    t, level = result.signal("sump.level_m")
+    return {"my_mean_level_m": float(level.mean()), "my_time_above_2p5_m_s": float((level > 2.5).sum() * result.times["physics_dt_s"])}
+
+
+def my_pair_quantity(nominal, faulty):
+    d = rc.compare(nominal, faulty, signals=["sump.level_m"]).signals["sump.level_m"]
+    return {"my_first_level_difference_s": d.first_time_s}
+
+
+sweep = rc.run_sweep(architectures, conditions, scenarios, seeds=[1, 2], pairs=True, record=["sump.level_m"],
+                     compute=my_quantities, compute_pair=my_pair_quantity)
+row = next(r for r in sweep.table() if r["pair_role"] == "faulty")
+print(row["my_mean_level_m"], row["my_time_above_2p5_m_s"], row["my_first_level_difference_s"])
+```
+
+With `out=`, the computed values are stored with each row; a case reused from disk keeps the values it was stored
+with, so use a new folder when you change what the function returns.
+
+**Two faults may be written with the same event or effect object** (for example `window = dict(event=Deterministic(600.0),
+effect=ConstantTime(300.0))` used for both): each injector is given objects of its own for the execution.
 
 ## 4. Comparing two executions
 

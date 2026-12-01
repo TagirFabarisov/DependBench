@@ -210,6 +210,20 @@ def prepare_campaign(faults, catalogue: Mapping[str, PointInfo], seed: int):
         copied = copy.deepcopy(by_point)
     except Exception as e:      # an injector holding something that cannot be copied
         raise CampaignReuseError(f"the fault configuration could not be copied for a fresh execution: {e}") from e
+    # An event, effect, fault type or trigger object keeps state of its own. If the caller gave the same object to two
+    # injectors (for example through a shared ``dict(event=..., effect=...)``), a deep copy of the whole configuration
+    # preserves the sharing and the second injector would never activate. Each injector gets objects of its own.
+    owned = set()
+    for injs in copied.values():
+        for inj in injs:
+            for attr in ("fault", "event", "effect", "trigger"):
+                obj = getattr(inj, attr, None)
+                if obj is None:
+                    continue
+                if id(obj) in owned:
+                    setattr(inj, attr, copy.deepcopy(obj))
+                else:
+                    owned.add(id(obj))
     resolved: Dict[str, List[FaultInjector]] = {}
     for pname, injs in copied.items():
         info = resolve_point(pname, catalogue)

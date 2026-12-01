@@ -62,7 +62,8 @@ def test_generated_reference_tables_are_up_to_date_and_the_readme_number_is_righ
     import math
     value = 100.0 * (0.0045 / 0.9045) * (1.0 - math.exp(-(0.9045 / 300.0) * 600.0))
     readme = (root / "README.md").read_text()
-    assert f"{value:.5f} %" in readme and "does not establish" in " ".join(readme.split()) and "illustrative" in readme
+    assert "does not establish" in " ".join(readme.split()) and "illustrative" in readme
+    assert f"{value:.5f} %" in (root / "docs" / "INSTALLATION.md").read_text(), "the hand-checkable number of the installation guide"
     tables = (root / "docs" / "REFERENCE_TABLES.md").read_text()
     import riskcps as rc
     for row in rc.parameter_table():

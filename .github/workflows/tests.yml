@@ -1,40 +1,78 @@
-# Runs the test suite against INSTALLED packages (a wheel of FIBlock-Python and a wheel of RiskCPS), without any
-# import path to a sibling checkout. Not yet executed on a hosted runner: the branch has not been pushed since this
-# file was written, and FIBlock-Py must be reachable from the runner (public, or through a deploy key / token).
+# Installs RiskCPS and FIBlock-Python as built packages into a clean interpreter and runs the tests against the
+# INSTALLED packages, from a folder outside the source tree, on Linux, Windows and macOS for each Python version.
+#
+# Python 3.9 is supported and is tested on the development machine (macOS), but is not in this matrix: the Python
+# set-up step no longer provides it for the current Linux image.
 name: tests
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
 jobs:
-  tests:
-    runs-on: ubuntu-latest
+  core:
+    name: ${{ matrix.os }}, Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ["3.9"]          # only versions listed here are claimed as supported
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+    defaults:
+      run:
+        shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           repository: TagirFabarisov/FIBlock-Py
           path: _fiblock
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Build wheels
+      - name: Build the two packages
         run: |
           python -m pip install --upgrade pip build
           python -m build --wheel _fiblock --outdir _wheels
-          python -m build --wheel . --outdir _wheels
-      - name: Install the wheels (core only) and check the core imports nothing optional
+          python -m build --wheel --sdist . --outdir _wheels
+      - name: Install the wheels (required dependencies only) and check that nothing optional is imported
         run: |
           python -m pip install _wheels/fiblock-*.whl
           python -m pip install _wheels/riskcps-*.whl pytest
-          python -c "import sys, riskcps; riskcps.simulate(seed=1); assert 'gymnasium' not in {m.split('.')[0] for m in sys.modules}"
-      - name: FIBlock's own tests
-        run: cd _fiblock && python -m pytest -q
-      - name: Tests (the Gymnasium tests are skipped while Gymnasium is absent)
+          python -c "import sys, riskcps; riskcps.simulate(seed=1); assert not {'gymnasium', 'matplotlib', 'pandas', 'networkx'} & {m.split('.')[0] for m in sys.modules}"
+      - name: Copy tests, examples and documents to a folder outside the source tree
         run: |
-          mkdir _run && cp -r tests examples scripts _run/ && cd _run
+          mkdir -p _run/simulink/examples
+          cp -r tests examples scripts docs README.md _run/
+          cp simulink/examples/common_fault_scenario.json _run/simulink/examples/
+      - name: Tests with the required dependencies only (tests of optional parts are skipped)
+        working-directory: _run
+        run: python -m pytest -q -p no:cacheprovider tests
+      - name: A seeded execution gives the documented value, alone and in worker processes
+        working-directory: _run
+        run: python scripts/check_installation.py
+      - name: Tests with the optional packages for the environment, tables and plots
+        working-directory: _run
+        run: |
+          python -m pip install "$(ls ../_wheels/riskcps-*.whl)[gym,tables,viz]"
           python -m pytest -q -p no:cacheprovider tests
-      - name: With the optional Gymnasium adapter
+
+  integrations:
+    name: library examples (Linux, Python 3.12)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: TagirFabarisov/FIBlock-Py
+          path: _fiblock
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install with every optional package
         run: |
-          python -m pip install "$(ls _wheels/riskcps-*.whl)[gym]"
-          cd _run && python -m pytest -q -p no:cacheprovider tests
+          python -m pip install --upgrade pip
+          python -m pip install ./_fiblock
+          python -m pip install ".[test,gym,tables,viz,rl,optuna,stl]"
+      - name: Tests, including those of the examples that use external libraries
+        run: python -m pytest -q

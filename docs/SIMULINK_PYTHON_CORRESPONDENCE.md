@@ -3,7 +3,7 @@
 RiskCPS, the mine-pump CPS (a mine drainage pump station with a methane hazard), exists as two executable
 implementations of the same exemplar:
 
-- the **Python** implementation (`src/riskcps`, package 0.4.0, with FIBlock-Python 0.3.0), which defines the system and
+- the **Python** implementation (`src/riskcps`, package 0.5.0, with FIBlock-Python 0.3), which defines the system and
   its meaning: model profile `minepump_v2_illustrative`, version 2.0;
 - the **Simulink** implementation (`simulink/`, MATLAB R2024b, Simulink, Stateflow, the MATLAB FIBlock toolbox), built
   from the description of the Python one.
@@ -19,7 +19,8 @@ measurements. Neither implementation contains requirements, objectives or verdic
 
 Status of this document: first version, written with the first version of the Simulink implementation. Items marked
 **provisional** are choices of that first version that the owner of the exemplar has not yet confirmed. All measured
-values are from `simulink/verification/logs/` (26 November 2026).
+values were obtained on 26 November 2026; the logs in `simulink/verification/logs/` are those of the repetition of
+1 December 2026 with package 0.5.0, in which every script passed again.
 
 ---
 
@@ -261,6 +262,11 @@ sides (`tests/test_adapters.py`; `simulink/verification/v10_common_faults.m`). N
 repeated messages and every randomly timed fault are left out of the common description on purpose, because the two
 libraries differ there.
 
+**Start times.** In the common description a start time means "from the first execution of the injector at or after
+this time", which is how the Python side reads it; `run_riskcps(..., 'align_fault_starts', true)` (used by
+`run_riskcps_transfer`) applies the same reading on the Simulink side and shortens a constant duration by the shift.
+Without that option a start time that is not an execution instant of the injector is refused.
+
 ### 2.5 Evidence of fault activation
 
 | | Python | Simulink |
@@ -291,6 +297,32 @@ execution of 6 to 17 s in which Simulink prepares the model; starting MATLAB tak
 implementation is for inspection, teaching and cross-checking, not for large campaigns.
 
 ---
+
+## 2.8 Taking architectures from Python to Simulink
+
+An architecture found in Python is instantiated in Simulink without editing the diagram and without manual steps:
+
+```python
+from riskcps.adapters.simulink import export_transfer
+export_transfer("selected.json", {"A": architecture_a, "B": architecture_b},
+                conditions={"scenario": "high_methane"}, seeds=[1, 2, 3], faults=None, reference=True)
+```
+
+```matlab
+results = run_riskcps_transfer('selected.json', 'out', 'simulink_results.json');   % every architecture in every exported environment
+t = riskcps_transfer('selected.json');                                             % or only read them, to open and study the model
+```
+
+The file carries the decisions and component overrides of each architecture, the conditions, the complete environment
+of each seed, optionally a common fault scenario, and optionally what Python obtained. `riskcps_transfer` returns
+architectures ready for `run_riskcps`; `load_simulink_results` reads the Simulink results back in Python.
+
+What the transfer preserves and what it does not (`simulink/verification/logs/v11_transfer.log`): with noise-free
+sensors (an override) four transferred architectures agree with Python to within 0.0004 m³ of water removed and take
+the same controller transitions. With sensor noise each implementation draws its own, and near a threshold that can
+decide whether the pump starts at all in a given execution. A transferred architecture is therefore studied in
+Simulink over several realisations or with noise-free sensors, not by matching one trace. On an imported environment
+the Simulink sensor noise is fixed by the exported seed.
 
 ## 3. Measured comparison in identical environments
 
@@ -342,7 +374,9 @@ within a millimetre of a threshold, the two implementations can decide different
 
 ## 4. Verification of the Simulink implementation
 
-Scripts in `simulink/verification/`, logs in `simulink/verification/logs/` (`run_all_verification`). All passed.
+Scripts in `simulink/verification/` (`run_all_verification`, about two minutes); the logs supplied with the repository
+are in `simulink/verification/logs/` (all eleven scripts, 1 December 2026, all passed), and a run of your own writes to
+`simulink/verification/logs_of_my_run/`.
 
 | Log | What was checked | Key numbers |
 |---|---|---|
@@ -355,6 +389,8 @@ Scripts in `simulink/verification/`, logs in `simulink/verification/logs/` (`run
 | V07 | matched pair | external inputs, initial state and sensor noise identical in both executions |
 | V08 | comparison with Python | section 3 |
 | V09 | environment generator | sample statistics over 400 seeds within four standard errors of the laws and consistent with Python's generator |
+| V10 | fault scenario written once for both implementations | three faults of `examples/common_fault_scenario.json`: each active from its scheduled instant for its duration, no other injector active; the 30 methane messages of the 300 s window lost, as in Python; a kind that does not mean the same in both libraries (noise) is refused |
+| V11 | architectures taken from Python (section 2.8) | every architecture and environment of the exported file is run; the noise-free architectures agree with Python (largest difference in water removed 0.0004 m3); the architecture with sensor noise is run and need not agree |
 
 ### Not verified
 

@@ -12,7 +12,8 @@ import riskcps as rc
 
 def main(quick: bool = False):
     architecture = rc.Architecture()
-    print("injection points of the default architecture (id, kind of value, unit, fault families):")
+    print("injection points of the default architecture (id, kind of value, unit, fault families);\n"
+          "these are 19 of the 27 points: the others belong to variants this architecture does not have (interlock, shared link):")
     for p in rc.injection_points(architecture):
         if p.active_in_architecture:
             print(f"  {p.id:30s} {p.value_kind:8s} {p.unit or '-':5s} {', '.join(p.allowed_fault_families)}")

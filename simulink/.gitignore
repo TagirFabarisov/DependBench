@@ -3,3 +3,5 @@ slprj/
 *.slxc
 *.asv
 *.autosave
+FIBlock/
+verification/logs_of_my_run/

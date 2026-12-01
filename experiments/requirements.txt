@@ -1,0 +1,20 @@
+# The software environment of the experiments of the paper: the packages that the experiments use directly, with
+# exact versions (Python 3.9.6, macOS on Apple silicon). This is NOT the installation requirement of the package
+# (that is pyproject.toml, which allows ranges); it is the record needed to repeat the experiments.
+# requirements-complete.txt lists, in addition, every package these bring with them; install from that file.
+# See README.md in this folder for the commands.
+#
+# FIBlock-Python is pinned to a commit of its public repository. The pin below is the published version 0.3.1; it is
+# updated here whenever the version used for the experiments changes.
+fiblock @ git+https://github.com/TagirFabarisov/FIBlock-Py@cc4aa1c
+numpy==2.0.2
+# search, learning and monitoring libraries used by the common evaluation procedure
+gymnasium==1.1.1
+stable_baselines3==2.7.1
+torch==2.8.0
+optuna==5.0.0
+rtamt==0.4.10
+# tables and figures
+pandas==2.3.3
+networkx==3.2.1
+matplotlib==3.9.4

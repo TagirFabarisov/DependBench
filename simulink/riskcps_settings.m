@@ -4,28 +4,34 @@ function settings = riskcps_settings(varargin)
 %   settings = riskcps_settings()                       the defaults
 %   settings = riskcps_settings('fixed_step_s', 0.25)   with changes (name, value pairs)
 %
-%   fiblock_path   folder of the owner's MATLAB fault-injection toolbox (FIBlockLib.slx, FIInit.m,
-%                  Fault_injection/). The toolbox is used from where it is and is never modified.
-%                  The environment variable RISKCPS_FIBLOCK_PATH, if set, replaces the default.
+%   fiblock_path   folder of the MATLAB fault-injection toolbox FIBlock (FIBlockLib.slx, FIInit.m,
+%                  Fault_injection/), obtained from https://github.com/TagirFabarisov/FIBlock. The
+%                  toolbox is used from where it is and is never modified. Without this setting it is
+%                  looked for, in this order: in the environment variable RISKCPS_FIBLOCK_PATH; on the
+%                  MATLAB path; in a folder named FIBlock or RLFI inside this folder, beside this
+%                  repository, or in MATLAB's user folder (userpath).
 %   fixed_step_s   step of the fixed-step solver. Every period and latency of the model must be a
 %                  whole number of these steps (0.5 s suits the documented variants).
 %   solver         fixed-step integration method for the continuous physical states.
 %   model          name of the Simulink model.
 %   work_folder    where Simulink puts its generated files (simulation cache, generated code).
-%   python         Python interpreter of the reference implementation (used only by the optional
-%                  helpers in python/ and by the comparison in verification/).
+%   python         Python interpreter in which the Python implementation is installed (used only by
+%                  the optional helpers in python/ and by the comparisons in verification/). Default:
+%                  the environment .venv in the repository root; the environment variable
+%                  RISKCPS_PYTHON, if set, replaces it.
 %   reference_root folder of the Python reference implementation (the repository root).
 
 here = fileparts(mfilename('fullpath'));
-settings.fiblock_path = '/Users/tagir.fabarisov/Documents/MATLAB/RLFI';
-if ~isempty(getenv('RISKCPS_FIBLOCK_PATH')), settings.fiblock_path = getenv('RISKCPS_FIBLOCK_PATH'); end
+settings.fiblock_path = find_fiblock(here);
 settings.fixed_step_s = 0.5;
 settings.solver = 'ode4';
 settings.model = 'riskcps_minepump';
 settings.work_folder = fullfile(here, 'work');
 if ~isempty(getenv('RISKCPS_WORK_FOLDER')), settings.work_folder = getenv('RISKCPS_WORK_FOLDER'); end
 settings.reference_root = fileparts(here);
-settings.python = fullfile(settings.reference_root, '.venv', 'bin', 'python');
+if ispc, settings.python = fullfile(settings.reference_root, '.venv', 'Scripts', 'python.exe');
+else, settings.python = fullfile(settings.reference_root, '.venv', 'bin', 'python'); end
+if ~isempty(getenv('RISKCPS_PYTHON')), settings.python = getenv('RISKCPS_PYTHON'); end
 if mod(numel(varargin), 2) ~= 0, error('riskcps:settings', 'Settings are given as name, value pairs.'); end
 for i = 1:2:numel(varargin)
     if ~isfield(settings, varargin{i})
@@ -33,4 +39,21 @@ for i = 1:2:numel(varargin)
     end
     settings.(varargin{i}) = varargin{i + 1};
 end
+end
+
+function folder = find_fiblock(here)
+% The first place where FIBlockLib.slx is found; empty if it is found nowhere (riskcps_setup then says what to do).
+folder = getenv('RISKCPS_FIBLOCK_PATH');
+if ~isempty(folder), return, end
+onpath = which('FIBlockLib.slx');
+if ~isempty(onpath), folder = fileparts(onpath); return, end
+roots = {here, fileparts(fileparts(here)), userpath};
+names = {'FIBlock', 'RLFI'};
+for i = 1:numel(roots)
+    for j = 1:numel(names)
+        candidate = fullfile(roots{i}, names{j});
+        if ~isempty(roots{i}) && isfile(fullfile(candidate, 'FIBlockLib.slx')), folder = candidate; return, end
+    end
+end
+folder = '';
 end

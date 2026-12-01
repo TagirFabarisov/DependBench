@@ -1,0 +1,29 @@
+V11  Transfer of architectures from Python
+==========================================
+Script: verification/v11_transfer.m   Date: 2026-12-01 14:28   MATLAB R2024b Update 6
+
+Transfer file from riskcps 0.5.0: 4 architectures, 2 environments (seeds [5 6]), fault scenario: 1 fault(s).
+  [PASS] architectures, conditions, environments and the fault scenario were read without manual editing
+  [PASS] decisions and overrides arrive in the form riskcps_architecture expects
+
+  architecture                                 seed       water removed [m3]    motor energized [s]  transitions
+                                                           Python / Simulink      Python / Simulink     Py / Sim
+  default, noise-free                             5       3.276 / 3.275           170.0 / 170.0         3 / 3   
+  [PASS] default, noise-free, seed 5: the two implementations agree (noise-free sensors)
+  default, noise-free                             6       2.276 / 2.275           120.0 / 120.0         3 / 3   
+  [PASS] default, noise-free, seed 6: the two implementations agree (noise-free sensors)
+  interlock, precise sensors, noise-free          5       0.000 / 0.000             0.0 / 0.0           3 / 3   
+  [PASS] interlock, precise sensors, noise-free, seed 5: the two implementations agree (noise-free sensors)
+  interlock, precise sensors, noise-free          6       0.000 / 0.000             0.0 / 0.0           1 / 1   
+  [PASS] interlock, precise sensors, noise-free, seed 6: the two implementations agree (noise-free sensors)
+  shared link, large pump, noise-free             5      12.014 / 12.014          413.0 / 413.0         2 / 2   
+  [PASS] shared link, large pump, noise-free, seed 5: the two implementations agree (noise-free sensors)
+  shared link, large pump, noise-free             6       0.000 / 0.000             0.0 / 0.0           1 / 1   
+  [PASS] shared link, large pump, noise-free, seed 6: the two implementations agree (noise-free sensors)
+  shared link, large pump, with sensor noise      5       0.050 / 0.000            10.0 / 5.0           3 / 3   
+  shared link, large pump, with sensor noise      6       0.000 / 0.000             0.0 / 0.0           1 / 1   
+
+Largest difference in water removed among the noise-free architectures: 0.0004 m3.
+The architecture with sensor noise is run as well; each implementation draws its own noise, so it need not agree.
+
+V11 PASSED

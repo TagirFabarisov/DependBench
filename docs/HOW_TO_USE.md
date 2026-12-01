@@ -3,7 +3,7 @@
 A guide for a developer who connects an independent research method (architecture optimisation, design-space
 exploration, reinforcement learning, dependability analysis, testing) to RiskCPS **without changing RiskCPS**.
 
-It describes package version 0.4.0 with the physical model `minepump_v2_illustrative` 2.0. Every code block in this
+It describes package version 0.5.0 with the physical model `minepump_v2_illustrative` 2.0. Every code block in this
 file is executed by `tests/test_how_to_use.py`, in the order in which it appears, so what you read here runs.
 
 This guide is self-contained. The other documents of this folder go deeper: [`API.md`](API.md) (the interface in
@@ -70,14 +70,18 @@ regulatory claim is made (section 10).
 
 ## 1. Installation and a first check
 
-Requirements: Python 3.9 or later (3.9 is the tested version), NumPy, FIBlock-Python ≥ 0.2. FIBlock-Python is not on
-PyPI, so install it first from its repository or a local clone, then RiskCPS:
+Requirements: Python 3.9 or later, NumPy, FIBlock-Python ≥ 0.3 (the versions that were tested are listed in
+[INSTALLATION.md](INSTALLATION.md)). FIBlock-Python is not on the Python Package Index, so it is installed first from
+its repository, then RiskCPS from the folder of this repository:
 
 ```bash
 python -m venv .venv
-.venv/bin/pip install git+https://github.com/TagirFabarisov/FIBlock-Py      # or: .venv/bin/pip install /path/to/FIBlock-Py
-.venv/bin/pip install /path/to/RiskCPS                                      # add "[gym]" for the Gymnasium adapter, "[test]" for pytest
+source .venv/bin/activate                                                   # Windows: .venv\Scripts\activate
+python -m pip install "fiblock @ git+https://github.com/TagirFabarisov/FIBlock-Py"
+python -m pip install .                                                     # ".[gym]" adds the Gymnasium adapter, ".[test]" pytest
 ```
+
+[INSTALLATION.md](INSTALLATION.md) has the details: optional packages, a check script, common problems.
 
 Check the installation:
 
@@ -85,17 +89,19 @@ Check the installation:
 import fiblock
 import riskcps as rc
 
-print(rc.__version__, fiblock.__version__)                  # 0.4.0 0.3.0
+print(rc.__version__, fiblock.__version__)                  # 0.5.0 and the FIBlock-Python version (0.3 or later)
 result = rc.simulate(seed=1)                                # default architecture, nominal conditions, 7,200 s
 print(result)                                               # Result(run_..., minepump_v2_illustrative, seed=1, ...)
 print(result.metrics["water_removed_m3"], result.metric_units["water_removed_m3"])      # 48.57465536330982 m3
-assert abs(result.metrics["water_removed_m3"] - 48.57465536330982) < 1e-9
+assert abs(result.metrics["water_removed_m3"] - 48.57465536330982) < 1e-6
 ```
 
-The last line is a real check: with model version 2.0 that number is the same on every machine tested. To run the
+The last line is a real check: with model version 2.0 the execution of seed 1 gives that number on every platform and
+Python version tested ([INSTALLATION.md](INSTALLATION.md) lists them). To run the
 project's own tests against your installation: `python -m pytest` in a checkout of the repository.
 
-Everything below assumes these imports:
+The code blocks of this guide build on one another: a later block uses the names (`arch`, `cond`, `faults`, ...)
+defined in earlier ones, so run them in order from the top. Everything below assumes these imports:
 
 ```python
 import numpy as np

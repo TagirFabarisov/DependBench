@@ -2,6 +2,49 @@
 
 Two independent identifiers: the **package version** (software) and the **physical-model version** (of the model profile).
 
+## Package 0.5.0 — 1 December 2026 (not released)
+
+Artifact readiness and the infrastructure for the paper's experiments. **The physical model is unchanged**
+(`minepump_v2_illustrative` version 2.0).
+
+### Added
+- `run_sweep(compute=, compute_pair=)`: functions of the user applied to every execution or matched pair where it
+  runs (in the worker processes), their values becoming table columns.
+- `DesignEnv`: `conditions` and `faults` may be labelled mappings as in `run_sweep`; one step evaluates the selected
+  architecture under every combination, with `pairs`, `compute`, `compute_pair`, `workers`; `info["table"]`.
+- `riskcps.adapters.simulink`: `export_transfer`, `environment_for_simulink`, `load_simulink_results`; on the Simulink
+  side `riskcps_transfer.m`, `run_riskcps_transfer.m`, and the option `align_fault_starts` of `run_riskcps`.
+- `scripts/check_installation.py`; `experiments/` (entry point for the paper's experiments, with the exact software
+  environment and `check_environment.py`); `docs/INSTALLATION.md`; `examples/README.md`.
+- An automated test procedure for Linux, Windows and macOS with Python 3.10 to 3.14 (`.github/workflows/tests.yml`):
+  configured, not yet executed in this form. What has been executed is listed in `docs/INSTALLATION.md`.
+
+- `experiments/requirements-complete.txt`: every package of the experiment environment; the check compares all of
+  them, the Python version and the commit of FIBlock-Python.
+- Simulink: the MATLAB FIBlock toolbox is looked for in standard places (environment variable, MATLAB path, a folder
+  `FIBlock` beside the repository or in `simulink/`, MATLAB's user folder) and its source is stated; `riskcps_setup`
+  puts the verification scripts on the path; a verification run writes to `verification/logs_of_my_run/` and leaves
+  the supplied record `verification/logs/` as it is; the supplied record now covers all eleven scripts.
+- `docs/README.md`: a list of the words used in the documents; `docs/FIBLOCK_QUICKSTART.md`: the arguments of the
+  fault types, events and effects with their units.
+
+### Corrected
+- The Simulink settings named a folder of the author's computer as the default place of the MATLAB toolbox.
+- Statements about tested versions that had become untrue (`HOW_TO_USE.md`, `LIMITATIONS.md`, `INTEGRATIONS.md`,
+  `SIMULINK_PYTHON_CORRESPONDENCE.md`); one installation recipe in all documents.
+- Two faults given the same event or effect object (for example through a shared `dict(event=..., effect=...)`): the
+  second never activated. Each injector now gets objects of its own for the execution.
+- Stored reference executions are compared within a tolerance, and their environment identifiers only on the kind of
+  machine on which they were written, so that the tests do not depend on the last digit of a platform's mathematics.
+
+### Changed
+- `README.md` is a short entry point; installation, the tested platforms and the hand-checkable number moved to
+  `docs/INSTALLATION.md`. The repository now holds only what a user of the artifact needs: the
+  development reports that lay in the repository root, the folder `paper/` (a preliminary exploration with draft
+  figures) and the folder `records/` (development history, the earlier specification and audits, measured evidence of
+  earlier versions) are no longer part of it. They remain in the history of the repository up to commit `5db0e4b`.
+- The source distribution contains the documents, examples, tests and scripts (`MANIFEST.in`).
+
 ## Package 0.4.0 — 26 November 2026 (not released)
 
 Research-facing functions around the unchanged simulator. **The physical model is unchanged**

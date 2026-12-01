@@ -208,3 +208,76 @@ def test_a_common_fault_scenario_gives_the_corresponding_fiblock_python_faults()
                 {"schema": SCHEMA, "faults": [{"point": "p", "kind": "offset", "start_s": 1}]}, {"schema": SCHEMA, "faults": [{"kind": "absent"}]}):
         with pytest.raises(rc.InvalidFaultConfiguration):
             faults_from_common(bad)
+
+
+def _level(result):
+    return {"my_peak_level_m": float(result.signal("sump.level_m")[1].max())}
+
+
+def test_ADP02_one_step_evaluates_a_candidate_under_several_conditions_and_fault_scenarios_without_redundant_executions():
+    pytest.importorskip("gymnasium")
+    from gymnasium.utils.env_checker import check_env
+    from fiblock import PacketLoss
+    from riskcps.adapters.gym import DesignEnv
+    seen = {}
+
+    def objective(results, info):
+        seen["rows"] = info["table"]
+        return -float(np.mean([row["my_peak_level_m"] for row in info["table"]]))
+
+    conditions = {"nominal": {"horizon_s": 600.0}, "gassy": {"scenario": "high_methane", "horizon_s": 600.0}}
+    faults = {"none": None, "lost": {"controller.methane_input_pct": FaultInjector(PacketLoss(1.0), Deterministic(100.0), ConstantTime(300.0), name="lost")}}
+    env = DesignEnv(objective, conditions=conditions, faults=faults, executions_per_step=2, budget=3, pairs=True, record=["sump.level_m"],
+                    compute=_level, action_form="flat")
+    env.reset(seed=0)
+    arch = rc.Architecture(methane_interlock="local")
+    obs, reward, terminated, truncated, info = env.step(env.encode_architecture(arch))
+    rows = seen["rows"]
+    # 2 conditions x (no fault: 1 execution; fault: nominal + faulty) x 2 seeds = 12 executions, each simulated once
+    assert info["executions"] == 12 == len(rows) == len(set(info["run_ids"])) + 4, "the fault-free twin of a pair has the identifier of the fault-free case"
+    assert {(r["conditions_label"], r["faults_label"], r["pair_role"]) for r in rows} == {
+        ("nominal", "none", None), ("gassy", "none", None), ("nominal", "lost", "nominal"), ("nominal", "lost", "faulty"),
+        ("gassy", "lost", "nominal"), ("gassy", "lost", "faulty")}
+    assert len({r["seed"] for r in rows}) == 2 and all(r["architecture.methane_interlock"] == "local" for r in rows)
+    assert reward == -float(np.mean([r["my_peak_level_m"] for r in rows])) and env._executions == 12
+    direct = rc.run_sweep({"candidate": arch}, conditions, faults, seeds=info["seeds"], pairs=True, record=["sump.level_m"], compute=_level)
+    assert [r["my_peak_level_m"] for r in direct.table()] == [r["my_peak_level_m"] for r in rows], \
+        "the environment runs the same evaluation as run_sweep, so one procedure serves every search method"
+    single = make_env(run_seeds=[1])
+    single.reset(seed=0)
+    one = single.step(single.encode_architecture(rc.Architecture()))[4]
+    assert one["executions"] == 1 and one["table"][0]["conditions_label"] == "c0" and one["results"][0].digest == rc.simulate(
+        rc.Architecture(), single.conditions, seed=1).digest
+    check_env(DesignEnv(objective, conditions=conditions, faults=faults, budget=3, record=["sump.level_m"], compute=_level, action_form="flat"),
+              skip_render_check=True)
+
+
+def test_architectures_are_exported_for_the_simulink_implementation(tmp_path):
+    from riskcps.adapters.simulink import TRANSFER_SCHEMA, environment_for_simulink, export_transfer, load_simulink_results
+    quiet = {"water_sensor.noise_std_m": 0.0}
+    archs = {"default": rc.Architecture(), "chosen": rc.random_architecture(8).replace(overrides=quiet)}
+    faults = {"schema": "riskcps-common-faults-1",
+              "faults": [{"name": "lost", "point": "controller.methane_input_pct", "kind": "absent", "start_s": 300, "duration_s": 120}]}
+    path = export_transfer(tmp_path / "t.json", archs, {"scenario": "high_methane", "horizon_s": 900.0}, seeds=[5, 6], faults=faults, reference=True)
+    data = json.loads(path.read_text())
+    assert data["schema"] == TRANSFER_SCHEMA and [a["label"] for a in data["architectures"]] == ["default", "chosen"]
+    chosen = data["architectures"][1]
+    assert "overrides" not in chosen["decisions"] and chosen["overrides"] == [["water_sensor.noise_std_m", 0.0]]
+    assert rc.Architecture.from_dict(dict(chosen["decisions"], overrides=dict(chosen["overrides"]))) == archs["chosen"], "nothing is lost on the way"
+    assert chosen["architecture_id"] == archs["chosen"].architecture_id and data["conditions"]["scenario"] == "high_methane"
+    assert data["conditions"]["overrides"] == [] and [e["seed"] for e in data["environments"]] == [5, 6]
+    env = data["environments"][0]
+    exo = rc.generate_exogenous(rc.Conditions(scenario="high_methane", horizon_s=900.0), 5)
+    assert env["exogenous_scenario_id"] == exo.exogenous_scenario_id and len(env["inflow_m3_s"]) == 900 == env["n_steps"]
+    assert env == environment_for_simulink({"scenario": "high_methane", "horizon_s": 900.0}, 5)
+    assert len(data["reference"]) == 4 and data["reference"][0]["metrics"]["water_removed_m3"] == rc.simulate(
+        archs["default"], {"scenario": "high_methane", "horizon_s": 900.0},
+        __import__("riskcps.adapters.common_faults", fromlist=["x"]).faults_from_common(faults), seed=5).metrics["water_removed_m3"]
+    only = json.loads(export_transfer(tmp_path / "a.json", rc.Architecture(pump="large")).read_text())
+    assert only["conditions"] is None and only["environments"] == [] and only["architectures"][0]["decisions"]["pump"] == "large"
+    with pytest.raises(rc.InvalidFaultConfiguration):
+        export_transfer(tmp_path / "bad.json", archs, faults={"schema": "riskcps-common-faults-1", "faults": [{"point": "p", "kind": "noise", "start_s": 1}]})
+    with pytest.raises(rc.InvalidConditions, match="needs seeds"):
+        export_transfer(tmp_path / "bad.json", archs, reference=True)
+    (tmp_path / "r.json").write_text(json.dumps({"schema": "riskcps-simulink-results-1", "rows": [{"label": "default", "seed": 5, "water_removed_m3": 1.0}]}))
+    assert load_simulink_results(tmp_path / "r.json")[0]["label"] == "default"

@@ -68,12 +68,13 @@ def main(quick: bool = False):
     architecture = rc.Architecture(methane_stale_policy="hold_last")
     seeds = [1, 2] if quick else [1, 2, 3, 4, 5]
     print("Everything evaluated here is defined in this file: the quantities, the thresholds and the two requirements.\n")
-    print("per seed, nominal execution / execution with the methane link lost for a third of the time:")
+    print("per seed, nominal execution / execution with the methane link lost for a third of the time")
+    print("(response delay: time from the level crossing 2.5 m to the pump discharging; inf: it did not discharge before the end):")
     print(f"{'seed':>4s}  {'longest time above 2.5 m [s]':>30s}  {'response delays [s]':>34s}  {'my requirement A (margin %)':>30s}  {'my requirement B (margin s)':>30s}")
     for seed in seeds:
         nominal, faulty = rc.simulate_pair(architecture, faults, conditions, seed=seed, record=SIGNALS)
         n, f = evaluate(nominal), evaluate(faulty)
-        fmt_delays = lambda d: "none" if not d else f"{len(d)} crossings, worst {max(d):.0f}"
+        fmt_delays = lambda d: "none" if not d else f"{len(d)} crossings, worst {max(d):.0f}"   # inf: no discharge followed before the end
         fmt = lambda r: f"{'holds' if r[0] else 'VIOLATED':8s} ({r[1]:+.2f})" if np.isfinite(r[1]) else "holds (motor never on)"
         print(f"{seed:4d}  {n['longest_above_2p5_s']:13.0f} / {f['longest_above_2p5_s']:<14.0f}  {fmt_delays(n['delays_s']):>16s} / {fmt_delays(f['delays_s']):<16s}"
               f"  {fmt(n['A']):>14s} / {fmt(f['A']):<14s}  {fmt(n['B']):>14s} / {fmt(f['B']):<14s}")

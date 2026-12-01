@@ -15,6 +15,10 @@ function result = run_riskcps(arch, cond, faults, seed, varargin)
 %   Options
 %     'exogenous'   an environment made beforehand (riskcps_generate_exogenous, riskcps_load_exogenous);
 %                   the seed is then used for nothing but the default fault seed
+%     'align_fault_starts'  true: the start time of a deterministic fault is read as "from the first
+%                   execution of its injector at or after this time" (as the Python implementation
+%                   reads it) and a constant duration is shortened by the shift; default false: a
+%                   start time that is not an execution instant of the injector is refused
 %     'fault_seed'  seed of MATLAB's global random generator, from which the fault-injection toolbox
 %                   takes all its random draws; default: the seed
 %     'settings'    riskcps_settings(...)
@@ -37,9 +41,9 @@ if nargin < 1 || isempty(arch), arch = riskcps_architecture(); end
 if nargin < 2 || isempty(cond), cond = riskcps_conditions(); end
 if nargin < 3, faults = []; end
 if nargin < 4 || isempty(seed), seed = 0; end
-opt = struct('exogenous', [], 'fault_seed', [], 'settings', []);
+opt = struct('exogenous', [], 'fault_seed', [], 'settings', [], 'align_fault_starts', false);
 for i = 1:2:numel(varargin)
-    if ~isfield(opt, varargin{i}), error('riskcps:run', 'Unknown option "%s". Options: exogenous, fault_seed, settings.', varargin{i}); end
+    if ~isfield(opt, varargin{i}), error('riskcps:run', 'Unknown option "%s". Options: exogenous, fault_seed, settings, align_fault_starts.', varargin{i}); end
     opt.(varargin{i}) = varargin{i + 1};
 end
 settings = opt.settings; if isempty(settings), settings = riskcps_settings(); end
@@ -99,6 +103,22 @@ for i = 1:numel(faults)
             'that may be absent; "%s" (%s) is not such a case.'], f.point, f.type);
     end
     event_value = f.event_value;
+    effect_value = f.effect_value;
+    if strcmp(f.event, 'Deterministic') && opt.align_fault_starts
+        % "from the first execution of the injector at or after the given time", which is how the Python
+        % implementation reads a start time; a constant duration is shortened by the shift so that the
+        % fault still ends at the given start plus the given duration
+        k = max(0, ceil((f.event_value - points.offset_s(row)) / points.period_s(row) - 1e-9));
+        aligned = points.offset_s(row) + k * points.period_s(row);
+        if strcmp(f.effect, 'Constant time')
+            effect_value = f.effect_value - (aligned - f.event_value);
+            if effect_value <= 0
+                error('riskcps:InvalidFault', ['The fault at "%s" would last %g s from %g s, but its injector is next executed at %g s: ' ...
+                    'nothing would be affected.'], f.point, f.effect_value, f.event_value, aligned);
+            end
+        end
+        f.event_value = aligned;
+    end
     if strcmp(f.event, 'Deterministic')
         % the toolbox starts a deterministic fault when the simulation time EQUALS the event value at an
         % execution of the injector: the time must be one of the instants at which this injector is executed
@@ -113,7 +133,7 @@ for i = 1:numel(faults)
     end
     b = block_of(f.point);
     in = in.setBlockParameter(b, 'FInjEnable', 'on', b, 'FaultType', mask_type(f.type), b, 'FaultValue', num2str(f.value, 17), ...
-        b, 'FaultEvent', f.event, b, 'EventValue', num2str(event_value, 17), b, 'FaultEffect', f.effect, b, 'EffectValue', num2str(f.effect_value, 17));
+        b, 'FaultEvent', f.event, b, 'EventValue', num2str(event_value, 17), b, 'FaultEffect', f.effect, b, 'EffectValue', num2str(effect_value, 17));
 end
 
 % ---- the execution
