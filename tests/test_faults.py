@@ -1,5 +1,6 @@
 """Native FIBlock-Python connection: FI-01 .. FI-06 and ten end-to-end scenarios."""
 import importlib.metadata
+import os
 import subprocess
 import sys
 
@@ -15,6 +16,14 @@ from riskcps.faults import FAMILIES, prepare_campaign
 
 SHORT = rc.Conditions(horizon_s=60.0)
 HOUR = rc.Conditions(horizon_s=3600.0)
+
+
+def _fresh_python(code, hash_seed):
+    """Output of ``code`` run in a new Python process that differs from this one only in its hash seed. The child keeps
+    the environment of this process: on Windows a Python process cannot start without the system's own variables."""
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env={**os.environ, "PYTHONHASHSEED": str(hash_seed)})
+    assert done.returncode == 0, f"the second Python process failed: {done.stderr[-2000:]}"
+    return done.stdout.strip()
 
 
 def inj(fault, onset, duration, name=None):
@@ -320,7 +329,7 @@ def test_scenario1_the_same_seeded_execution_is_identical_in_another_process():
             "f={'methane_sensor.reading_pct': FaultInjector(Bias(-0.3), Deterministic(1800.0), ConstantTime(600.0), name='bias'),"
             "'pump.capacity_m3_s': FaultInjector(Gain(0.5), FailureRate(1/600.0), MeanTimeToRepair(120.0), name='cap')}\n"
             "print(rc.simulate(None, rc.Conditions(horizon_s=3600.0), f, seed=3, record='all').digest())")
-    outs = {subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env={"PYTHONHASHSEED": str(h), "PATH": ""}).stdout.strip()
+    outs = {_fresh_python(code, str(h))
             for h in (0, 1, 12345)}
     f = {"methane_sensor.reading_pct": inj(Bias(-0.3), 1800, 600, "bias"),
          "pump.capacity_m3_s": FaultInjector(Gain(0.5), FailureRate(1 / 600.0), MeanTimeToRepair(120.0), name="cap")}

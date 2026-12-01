@@ -1,5 +1,6 @@
 """Public API, results, recording, persistence, reproducibility, independence of the package (API-01 .. API-04, SCI-02)."""
 import json
+import os
 import subprocess
 import sys
 
@@ -17,6 +18,14 @@ REQUIRED_METRICS = ("water_removed_m3", "water_incoming_m3", "pump_electrical_en
 
 
 # ------------------------------------------------------------------------------------------ API-01
+def _fresh_python(code, hash_seed):
+    """Output of ``code`` run in a new Python process that differs from this one only in its hash seed. The child keeps
+    the environment of this process: on Windows a Python process cannot start without the system's own variables."""
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env={**os.environ, "PYTHONHASHSEED": str(hash_seed)})
+    assert done.returncode == 0, f"the second Python process failed: {done.stderr[-2000:]}"
+    return done.stdout.strip()
+
+
 def test_API01_simulate_with_nothing_but_a_seed():
     r = rc.simulate(seed=1)
     assert isinstance(r, rc.Result) and r.schema_version == "riskcps-result-1" and r.run_id.startswith("run_")
@@ -290,7 +299,7 @@ def test_API04_a_failing_seed_is_named():
 
 def test_API04_the_same_execution_in_fresh_processes_with_different_hash_seeds():
     code = "import riskcps as rc; print(rc.simulate(rc.Architecture(methane_interlock='local'), rc.Conditions(horizon_s=1800.0), seed=21, record='all').digest())"
-    outs = {subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env={"PYTHONHASHSEED": h, "PATH": ""}).stdout.strip()
+    outs = {_fresh_python(code, h)
             for h in ("0", "7", "4242")}
     assert outs == {rc.simulate(rc.Architecture(methane_interlock="local"), rc.Conditions(horizon_s=1800.0), seed=21, record="all").digest()}
 
