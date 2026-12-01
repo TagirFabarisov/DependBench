@@ -1,0 +1,5 @@
+# trial runs with a very small budget, and logs of runs (they contain paths of the computer they ran on)
+data/smoke/
+tables/smoke/
+data/logs/
+__pycache__/

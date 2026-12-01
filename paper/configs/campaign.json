@@ -1,0 +1,500 @@
+{
+ "schema": "riskcps-paper-campaign-1",
+ "description": "Experiments of Section 4 of the SEAMS 2027 paper. The requirements, the objective and its weights are the researcher's illustrative choices for this demonstration; they are not part of RiskCPS and not mining-industry requirements.",
+ "model_profile": "minepump_v2_illustrative",
+ "horizon_s": 7200.0,
+ "conditions": [
+  "nominal",
+  "low_demand",
+  "high_demand",
+  "high_methane"
+ ],
+ "fault_window": {
+  "start_s": 2400.0,
+  "duration_s": 1800.0
+ },
+ "fault_scenarios": {
+  "F0": {
+   "description": "fault-free reference",
+   "faults": []
+  },
+  "F1": {
+   "description": "loss of sensing communication",
+   "faults": [
+    {
+     "point": {
+      "independent": "methane_link.message",
+      "shared": "sensor_link.message"
+     },
+     "type": "PacketLoss",
+     "value": 1.0
+    }
+   ]
+  },
+  "F2": {
+   "description": "loss of pump commands",
+   "faults": [
+    {
+     "point": "command_link.message",
+     "type": "PacketLoss",
+     "value": 1.0
+    }
+   ]
+  },
+  "F3": {
+   "description": "ventilation delivers 40 % of its flow",
+   "faults": [
+    {
+     "point": "ventilation.actual_m3_s",
+     "type": "Gain",
+     "value": 0.4
+    }
+   ]
+  },
+  "F4": {
+   "description": "controller's methane measurement reads 0.3 % low",
+   "faults": [
+    {
+     "point": "controller.methane_input_pct",
+     "type": "Bias",
+     "value": -0.3
+    }
+   ]
+  }
+ },
+ "design_space": {
+  "explored": "the 16 decisions of riskcps.adapters.dse.DesignEncoding() with their default options and ranges",
+  "numerical_ranges": {
+   "water_high_m": [
+    1.5,
+    2.6
+   ],
+   "water_low_m": [
+    0.5,
+    1.4
+   ],
+   "methane_inhibit_pct": [
+    0.6,
+    0.95
+   ],
+   "methane_release_pct": [
+    0.3,
+    0.75
+   ],
+   "interlock_inhibit_pct": [
+    0.7,
+    0.95
+   ]
+  },
+  "fixed": {
+   "ventilation": "baseline",
+   "interlock_hysteresis_pct": 0.2,
+   "methane_timeout_s": 25.0,
+   "water_timeout_s": 30.0,
+   "command_timeout_s": 25.0,
+   "interlock_timeout_s": 25.0
+  }
+ },
+ "requirements": {
+  "signals": {
+   "h": "sump.level_m",
+   "c": "methane.concentration_pct",
+   "u": "pump.energized"
+  },
+  "P1": "G(c < 1.0 or u = 0)",
+  "P2": "G(h <= 3.0)",
+  "P3": "G(c >= 1.0 -> F[0,5](u = 0))",
+  "P4": "G((h >= 2.6 and c < 0.6) -> F[0,30](u = 1))"
+ },
+ "objective": {
+  "formula": "J = 10 mean(z_m) + mean(z_f) + 0.1 mean(z_e)",
+  "weights": {
+   "z_m": 10.0,
+   "z_f": 1.0,
+   "z_e": 0.1
+  },
+  "p_max_kw": 8.0,
+  "invalid_proposal_value": 11.1,
+  "invalid_note": "a proposal that violates a compatibility constraint is not simulated and receives the largest value J can take"
+ },
+ "exploration": {
+  "seeds": {
+   "first": 1,
+   "count": 16
+  },
+  "budget_per_method": 256,
+  "optuna": {
+   "sampler": "TPE",
+   "seed": 42
+  },
+  "ppo": {
+   "seed": 42,
+   "n_steps": 64,
+   "batch_size": 32
+  }
+ },
+ "reevaluation": {
+  "seeds": {
+   "first": 1001,
+   "count": 256
+  },
+  "max_architectures": 8
+ },
+ "smoke": {
+  "conditions": [
+   "nominal",
+   "high_methane"
+  ],
+  "exploration_seeds": 2,
+  "budget_per_method": 4,
+  "ppo_n_steps": 2,
+  "ppo_batch_size": 2,
+  "reevaluation_seeds": 3,
+  "horizon_s": 7200.0
+ },
+ "comparisons": {
+  "note": "Controlled comparisons (specification section 10): one decision is changed with respect to a base architecture, everything else is held. Every variant is evaluated on the complete panel with the re-evaluation seeds, so each comparison is paired by condition, fault scenario and seed.",
+  "base": {},
+  "variants": {
+   "base": {},
+   "shared_links": {
+    "comm_topology": "shared"
+   },
+   "methane_keep_last": {
+    "methane_stale_policy": "hold_last"
+   },
+   "water_fail_safe": {
+    "water_stale_policy": "fail_safe_on_timeout"
+   },
+   "command_keep_last": {
+    "command_stale_policy": "hold_last"
+   },
+   "shared_links+methane_keep_last": {
+    "comm_topology": "shared",
+    "methane_stale_policy": "hold_last"
+   },
+   "shared_links+water_fail_safe": {
+    "comm_topology": "shared",
+    "water_stale_policy": "fail_safe_on_timeout"
+   },
+   "interlock": {
+    "methane_interlock": "local"
+   },
+   "command_keep_last+interlock": {
+    "command_stale_policy": "hold_last",
+    "methane_interlock": "local"
+   },
+   "methane_keep_last+interlock": {
+    "methane_stale_policy": "hold_last",
+    "methane_interlock": "local"
+   },
+   "methane_sensor_precise": {
+    "methane_sensor": "precise"
+   },
+   "pump_large": {
+    "pump": "large"
+   },
+   "inhibit_0.60": {
+    "methane_inhibit_pct": 0.6,
+    "methane_release_pct": 0.5
+   },
+   "inhibit_0.70": {
+    "methane_inhibit_pct": 0.7,
+    "methane_release_pct": 0.5
+   },
+   "inhibit_0.80": {
+    "methane_inhibit_pct": 0.8,
+    "methane_release_pct": 0.5
+   },
+   "inhibit_0.95": {
+    "methane_inhibit_pct": 0.95,
+    "methane_release_pct": 0.5
+   },
+   "water_1.5_0.5": {
+    "water_high_m": 1.5,
+    "water_low_m": 0.5
+   },
+   "water_2.6_1.4": {
+    "water_high_m": 2.6,
+    "water_low_m": 1.4
+   }
+  },
+  "groups": {
+   "communication topology": {
+    "variants": [
+     "base",
+     "shared_links"
+    ],
+    "scenarios": [
+     "F0",
+     "F1"
+    ]
+   },
+   "expired information": {
+    "variants": [
+     "base",
+     "methane_keep_last",
+     "command_keep_last",
+     "shared_links",
+     "shared_links+methane_keep_last",
+     "shared_links+water_fail_safe",
+     "water_fail_safe"
+    ],
+    "scenarios": [
+     "F0",
+     "F1",
+     "F2"
+    ]
+   },
+   "local methane interlock": {
+    "variants": [
+     "base",
+     "interlock",
+     "command_keep_last",
+     "command_keep_last+interlock",
+     "methane_keep_last",
+     "methane_keep_last+interlock"
+    ],
+    "scenarios": [
+     "F0",
+     "F1",
+     "F2"
+    ]
+   },
+   "component variants": {
+    "variants": [
+     "base",
+     "methane_sensor_precise",
+     "pump_large"
+    ],
+    "scenarios": [
+     "F0",
+     "F1",
+     "F2",
+     "F3",
+     "F4"
+    ]
+   },
+   "methane inhibition threshold (release 0.50 %)": {
+    "variants": [
+     "inhibit_0.60",
+     "inhibit_0.70",
+     "inhibit_0.80",
+     "inhibit_0.95"
+    ],
+    "scenarios": [
+     "F0",
+     "F1",
+     "F2",
+     "F3",
+     "F4"
+    ]
+   },
+   "water-level thresholds": {
+    "variants": [
+     "water_1.5_0.5",
+     "base",
+     "water_2.6_1.4"
+    ],
+    "scenarios": [
+     "F0",
+     "F1",
+     "F2",
+     "F3",
+     "F4"
+    ]
+   }
+  }
+ },
+ "additional_faults": {
+  "note": "Specification section 11. Condition high_methane, re-evaluation seeds. Every fault has event and effect objects of its own.",
+  "conditions": [
+   "high_methane"
+  ],
+  "fault_scenarios": {
+   "D0": {
+    "description": "fault-free reference",
+    "faults": []
+   },
+   "D1": {
+    "description": "loss of pump commands (as F2)",
+    "faults": [
+     {
+      "point": "command_link.message",
+      "type": "PacketLoss",
+      "value": 1.0
+     }
+    ]
+   },
+   "D2": {
+    "description": "loss of pump commands + interlock gate stuck conducting",
+    "faults": [
+     {
+      "point": "command_link.message",
+      "type": "PacketLoss",
+      "value": 1.0
+     },
+     {
+      "point": "interlock.gate",
+      "type": "StuckAt",
+      "value": true
+     }
+    ]
+   },
+   "D3": {
+    "description": "loss of pump commands + interlock sensor reads 0.5 % low",
+    "faults": [
+     {
+      "point": "command_link.message",
+      "type": "PacketLoss",
+      "value": 1.0
+     },
+     {
+      "point": "interlock_sensor.reading_pct",
+      "type": "Bias",
+      "value": -0.5
+     }
+    ]
+   },
+   "D4": {
+    "description": "loss of pump commands + interlock measurements unavailable",
+    "faults": [
+     {
+      "point": "command_link.message",
+      "type": "PacketLoss",
+      "value": 1.0
+     },
+     {
+      "point": "interlock_sensor.reading_pct",
+      "type": "PacketLoss",
+      "value": 1.0
+     }
+    ]
+   },
+   "D5": {
+    "description": "interlock sensor reads 0.5 % high, no communication fault",
+    "faults": [
+     {
+      "point": "interlock_sensor.reading_pct",
+      "type": "Bias",
+      "value": 0.5
+     }
+    ]
+   },
+   "S1": {
+    "description": "intermittent loss of sensing communication: failure rate 1/600 per second, mean repair time 120 s",
+    "faults": [
+     {
+      "point": {
+       "independent": "methane_link.message",
+       "shared": "sensor_link.message"
+      },
+      "type": "PacketLoss",
+      "value": 1.0,
+      "event": {
+       "kind": "FailureRate",
+       "value": 0.0016666666666666668
+      },
+      "effect": {
+       "kind": "MeanTimeToRepair",
+       "value": 120.0
+      }
+     }
+    ]
+   }
+  },
+  "interlock_architectures": {
+   "note": "the selected architectures that have an interlock, and two comparison variants",
+   "variants": [
+    "interlock",
+    "command_keep_last+interlock"
+   ],
+   "scenarios": [
+    "D0",
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5"
+   ]
+  },
+  "intermittent": {
+   "note": "all selected architectures and the two topologies of the base architecture",
+   "variants": [
+    "base",
+    "shared_links"
+   ],
+   "scenarios": [
+    "D0",
+    "S1"
+   ]
+  }
+ },
+ "matched_executions": {
+  "note": "Specification section 12. For each case, two architectures under one operating condition, one fault scenario and one seed; for each architecture the fault-free and the faulty execution share the environment exactly. Architectures are named by their label of the controlled comparisons or of the selection (A1..A5).",
+  "condition": "high_methane",
+  "seed_rule": "among the re-evaluation seeds, take the seeds for which the two architectures differ in the stated quantity; choose the one whose absolute difference is closest to the median of those absolute differences (a typical difference, not the largest); ties go to the smaller seed. If no seed differs, the next quantity in the list is used; if none differs at all, seed 1001 is taken and the case is reported as showing no difference.",
+  "cases": {
+   "topology_F1": {
+    "architectures": [
+     "methane_keep_last",
+     "shared_links+methane_keep_last"
+    ],
+    "fault_scenario": "F1",
+    "quantities": [
+     "time_above_flood_level_s",
+     "motor_energized_above_1pct_s",
+     "motor_energized_s"
+    ]
+   },
+   "expired_command_F2": {
+    "architectures": [
+     "base",
+     "command_keep_last"
+    ],
+    "fault_scenario": "F2",
+    "quantities": [
+     "motor_energized_above_1pct_s",
+     "time_above_flood_level_s",
+     "motor_energized_s"
+    ]
+   },
+   "interlock_F2": {
+    "architectures": [
+     "command_keep_last",
+     "command_keep_last+interlock"
+    ],
+    "fault_scenario": "F2",
+    "quantities": [
+     "motor_energized_above_1pct_s",
+     "motor_energized_s",
+     "time_above_flood_level_s"
+    ]
+   },
+   "selected_F4": {
+    "architectures": [
+     "A1",
+     "A2"
+    ],
+    "fault_scenario": "F4",
+    "quantities": [
+     "motor_energized_above_1pct_s",
+     "time_above_flood_level_s",
+     "motor_energized_s"
+    ]
+   },
+   "selected_F1": {
+    "architectures": [
+     "A1",
+     "A2"
+    ],
+    "fault_scenario": "F1",
+    "quantities": [
+     "time_above_flood_level_s",
+     "motor_energized_above_1pct_s",
+     "motor_energized_s"
+    ]
+   }
+  }
+ }
+}

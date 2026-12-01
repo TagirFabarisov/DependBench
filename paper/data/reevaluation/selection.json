@@ -1,0 +1,178 @@
+{
+ "explored_architectures": 481,
+ "selected": [
+  {
+   "architecture_id": "a_6a79f803df85",
+   "decisions": {
+    "comm_topology": "independent",
+    "methane_interlock": "none",
+    "water_sensor": "basic",
+    "methane_sensor": "basic",
+    "interlock_sensor": "basic",
+    "link": "fast",
+    "pump": "standard",
+    "methane_stale_policy": "fail_safe_on_timeout",
+    "water_stale_policy": "hold_last",
+    "command_stale_policy": "fail_safe_on_timeout",
+    "interlock_stale_policy": "fail_safe_on_timeout",
+    "water_high_m": 2.0,
+    "water_low_m": 1.0,
+    "methane_inhibit_pct": 0.8,
+    "methane_release_pct": 0.6,
+    "interlock_inhibit_pct": 0.9
+   },
+   "reasons": [
+    "default architecture of RiskCPS"
+   ],
+   "exploration": {
+    "J": 0.07395537651909842,
+    "z_m": 6.249999999999999e-05,
+    "z_f": 0.05337977430555556,
+    "z_e": 0.19950602213542865,
+    "mean_hazardous_energization_s": 0.45,
+    "mean_flooding_s": 384.334375,
+    "mean_energy_kwh": 3.1920963541668583
+   },
+   "label": "A1"
+  },
+  {
+   "architecture_id": "a_5c18f16c5403",
+   "decisions": {
+    "comm_topology": "shared",
+    "methane_interlock": "local",
+    "water_sensor": "basic",
+    "methane_sensor": "basic",
+    "interlock_sensor": "precise",
+    "link": "slow",
+    "pump": "large",
+    "methane_stale_policy": "hold_last",
+    "water_stale_policy": "hold_last",
+    "command_stale_policy": "hold_last",
+    "interlock_stale_policy": "fail_safe_on_timeout",
+    "water_high_m": 1.5988926437701134,
+    "water_low_m": 0.5118687917188478,
+    "methane_inhibit_pct": 0.9269190412546284,
+    "methane_release_pct": 0.7091431271383934,
+    "interlock_inhibit_pct": 0.9237383178834472
+   },
+   "reasons": [
+    "lowest objective found by Optuna",
+    "lowest mean hazardous energization (ties: flooding, energy)",
+    "lowest mean flooding (ties: hazardous energization, energy)",
+    "lowest objective among architectures with a local methane interlock"
+   ],
+   "exploration": {
+    "J": 0.031074652777777843,
+    "z_m": 0.0,
+    "z_f": 0.0064361979166666665,
+    "z_e": 0.24638454861111175,
+    "mean_hazardous_energization_s": 0.0,
+    "mean_flooding_s": 46.340625,
+    "mean_energy_kwh": 3.942152777777788
+   },
+   "label": "A2"
+  },
+  {
+   "architecture_id": "a_e9883badaf9e",
+   "decisions": {
+    "comm_topology": "independent",
+    "methane_interlock": "local",
+    "water_sensor": "precise",
+    "methane_sensor": "basic",
+    "interlock_sensor": "basic",
+    "link": "slow",
+    "pump": "standard",
+    "methane_stale_policy": "fail_safe_on_timeout",
+    "water_stale_policy": "hold_last",
+    "command_stale_policy": "hold_last",
+    "interlock_stale_policy": "hold_last",
+    "water_high_m": 2.234267772734165,
+    "water_low_m": 0.5243906676769257,
+    "methane_inhibit_pct": 0.9260291472077369,
+    "methane_release_pct": 0.75,
+    "interlock_inhibit_pct": 0.8880047768354415
+   },
+   "reasons": [
+    "lowest objective found by PPO"
+   ],
+   "exploration": {
+    "J": 0.03818378363715423,
+    "z_m": 4.340277777777778e-06,
+    "z_f": 0.016536892361111114,
+    "z_e": 0.21603488498265339,
+    "mean_hazardous_energization_s": 0.03125,
+    "mean_flooding_s": 119.065625,
+    "mean_energy_kwh": 3.456558159722454
+   },
+   "label": "A3"
+  },
+  {
+   "architecture_id": "a_e542dc4ceeca",
+   "decisions": {
+    "comm_topology": "shared",
+    "methane_interlock": "none",
+    "water_sensor": "precise",
+    "methane_sensor": "basic",
+    "interlock_sensor": "basic",
+    "link": "fast",
+    "pump": "standard",
+    "methane_stale_policy": "hold_last",
+    "water_stale_policy": "hold_last",
+    "command_stale_policy": "fail_safe_on_timeout",
+    "interlock_stale_policy": "fail_safe_on_timeout",
+    "water_high_m": 2.6,
+    "water_low_m": 0.5930135905742645,
+    "methane_inhibit_pct": 0.6014922633767128,
+    "methane_release_pct": 0.3,
+    "interlock_inhibit_pct": 0.9
+   },
+   "reasons": [
+    "lowest mean energy (ties: hazardous energization, flooding)"
+   ],
+   "exploration": {
+    "J": 0.44745765516493063,
+    "z_m": 0.0005286458333333334,
+    "z_f": 0.43809635416666665,
+    "z_e": 0.04074842664930615,
+    "mean_hazardous_energization_s": 3.80625,
+    "mean_flooding_s": 3154.29375,
+    "mean_energy_kwh": 0.6519748263888984
+   },
+   "label": "A4"
+  },
+  {
+   "architecture_id": "a_89c98d298c37",
+   "decisions": {
+    "comm_topology": "shared",
+    "methane_interlock": "none",
+    "water_sensor": "basic",
+    "methane_sensor": "basic",
+    "interlock_sensor": "basic",
+    "link": "slow",
+    "pump": "large",
+    "methane_stale_policy": "fail_safe_on_timeout",
+    "water_stale_policy": "hold_last",
+    "command_stale_policy": "fail_safe_on_timeout",
+    "interlock_stale_policy": "fail_safe_on_timeout",
+    "water_high_m": 1.5634875098817493,
+    "water_low_m": 0.5863742075193803,
+    "methane_inhibit_pct": 0.9084092396599232,
+    "methane_release_pct": 0.5995123643953262,
+    "interlock_inhibit_pct": 0.9
+   },
+   "reasons": [
+    "lowest objective among architectures without a local methane interlock"
+   ],
+   "exploration": {
+    "J": 0.03905746527777773,
+    "z_m": 0.00022395833333333333,
+    "z_f": 0.012870225694444445,
+    "z_e": 0.23947656249999955,
+    "mean_hazardous_energization_s": 1.6125,
+    "mean_flooding_s": 92.665625,
+    "mean_energy_kwh": 3.8316249999999927
+   },
+   "label": "A5"
+  }
+ ]
+}

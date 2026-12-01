@@ -34,10 +34,10 @@ What it is not, and what its results therefore cannot support:
 12. **The fault tag is conservative.** `affected(name)` lists where a fault's tag was seen; tags are passed through
     decisions and physics without checking that the value really changed, so it is evidence of a possible path, not
     of cause.
-13. **Tested on one operating system.** macOS on Apple silicon, with Python 3.9 to 3.14 and NumPy 2.0 to 2.5
-    (the table is in `INSTALLATION.md`). Identical results across processes and across those Python and NumPy
-    versions are verified there. Linux and Windows are covered by an automated procedure that is configured but has
-    not yet been executed; until it has, they are not verified.
+13. **Where it has been run.** macOS on Apple silicon with Python 3.9 to 3.14 and NumPy 2.0 to 2.5, and, by the
+    automated procedure on GitHub's machines, Linux and Windows with Python 3.10 to 3.14 (details in
+    `INSTALLATION.md`). Identical results across processes and across Python and NumPy versions were verified on
+    macOS; on Linux and Windows the documented value of one seeded execution was reproduced to six decimals.
 14. **One architecture family.** The design space is the one listed in `docs/REFERENCE_TABLES.md`; only one
     ventilation variant has a value.
 15. **Visualisation is optional and descriptive.** `riskcps.viz` draws executions, matched pairs, sweeps and the built

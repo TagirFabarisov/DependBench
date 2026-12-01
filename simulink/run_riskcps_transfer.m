@@ -39,7 +39,13 @@ for i = 1:numel(t.architectures)
 end
 results = struct2table([rows{:}]', 'AsArray', true);
 if ~isempty(opt.out)
-    payload = struct('schema', 'riskcps-simulink-results-1', 'source', file, 'matlab', version, 'rows', {[rows{:}]'});
+    payload = struct('schema', 'riskcps-simulink-results-1', 'source', riskcps_file_name(file), 'matlab', version, 'rows', {[rows{:}]'});
     fid = fopen(opt.out, 'w'); fprintf(fid, '%s', jsonencode(payload)); fclose(fid);
 end
+end
+
+function name = riskcps_file_name(file)
+% The name of the transfer file without its folder (a folder can be a personal path and is not written to the results).
+[~, base, ext] = fileparts(file);
+name = [base ext];
 end

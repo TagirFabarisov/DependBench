@@ -61,7 +61,7 @@ The three printed lines are `48.57 m3`, `1800.0 60` and `['methane_sensor', 'sup
 | look something up: every parameter, decision, injection point, signal, metric | [docs/REFERENCE_TABLES.md](docs/REFERENCE_TABLES.md), [docs/API.md](docs/API.md) | |
 | know what is modelled, and what is not | [docs/PHYSICAL_MODEL.md](docs/PHYSICAL_MODEL.md), [docs/LIMITATIONS.md](docs/LIMITATIONS.md) | |
 | use the MATLAB/Simulink implementation | [simulink/README.md](simulink/README.md), [docs/SIMULINK_PYTHON_CORRESPONDENCE.md](docs/SIMULINK_PYTHON_CORRESPONDENCE.md) | |
-| reproduce the experiments of the paper (being specified: the environment and the conventions are there, the experiments are not yet) | [experiments/README.md](experiments/README.md) | |
+| reproduce the experiments of the paper | [paper/README.md](paper/README.md) | `paper/run_all.py --smoke` |
 
 The examples and the order in which to read them are listed in [examples/README.md](examples/README.md).
 
@@ -73,7 +73,7 @@ The examples and the order in which to read them are listed in [examples/README.
 | `examples/` | runnable programs, from a first execution to complete research workflows |
 | `docs/` | all documentation for users |
 | `simulink/` | the same exemplar as a MATLAB/Simulink model. It needs MATLAB R2024b and the MATLAB FIBlock toolbox, which is a separate download (see `simulink/README.md`) |
-| `experiments/` | the entry point for reproducing the experiments of the paper: at present the recorded software environment and the conventions; the experiments are being specified |
+| `paper/` | the experiments of the paper: configuration, scripts, stored data, tables, figures, the recorded software environment |
 | `tests/`, `scripts/` | the test suite; scripts that generate the reference tables and measure performance |
 
 Two executable implementations of one exemplar are provided: this Python package, for programmatic experiments at

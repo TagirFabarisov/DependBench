@@ -1,0 +1,6 @@
+[reevaluation] A1 a_6a79f803df85  J = 0.07016 (exploration 0.07396)  5120 executions (simulated, 171 s)  default architecture of RiskCPS
+[reevaluation] A2 a_5c18f16c5403  J = 0.02972 (exploration 0.03107)  5120 executions (simulated, 178 s)  lowest objective found by Optuna; lowest mean hazardous energization (ties: flooding, energy); lowest mean flooding (ties: hazardous energization, energy); lowest objective among architectures with a local methane interlock
+[reevaluation] A3 a_e9883badaf9e  J = 0.04232 (exploration 0.03818)  5120 executions (simulated, 180 s)  lowest objective found by PPO
+[reevaluation] A4 a_e542dc4ceeca  J = 0.45562 (exploration 0.44746)  5120 executions (simulated, 174 s)  lowest mean energy (ties: hazardous energization, flooding)
+[reevaluation] A5 a_89c98d298c37  J = 0.03772 (exploration 0.03906)  5120 executions (simulated, 169 s)  lowest objective among architectures without a local methane interlock
+[reevaluation] finished

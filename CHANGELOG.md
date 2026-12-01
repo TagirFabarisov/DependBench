@@ -14,12 +14,12 @@ Artifact readiness and the infrastructure for the paper's experiments. **The phy
   architecture under every combination, with `pairs`, `compute`, `compute_pair`, `workers`; `info["table"]`.
 - `riskcps.adapters.simulink`: `export_transfer`, `environment_for_simulink`, `load_simulink_results`; on the Simulink
   side `riskcps_transfer.m`, `run_riskcps_transfer.m`, and the option `align_fault_starts` of `run_riskcps`.
-- `scripts/check_installation.py`; `experiments/` (entry point for the paper's experiments, with the exact software
+- `scripts/check_installation.py`; `paper/` (the experiments of the paper, with the exact software
   environment and `check_environment.py`); `docs/INSTALLATION.md`; `examples/README.md`.
-- An automated test procedure for Linux, Windows and macOS with Python 3.10 to 3.14 (`.github/workflows/tests.yml`):
-  configured, not yet executed in this form. What has been executed is listed in `docs/INSTALLATION.md`.
+- An automated test procedure (`.github/workflows/tests.yml`): Linux and Windows with Python 3.10 to 3.14, macOS with
+  the oldest and the newest of these. Its results are stated in `docs/INSTALLATION.md`.
 
-- `experiments/requirements-complete.txt`: every package of the experiment environment; the check compares all of
+- `paper/requirements-complete.txt`: every package of the experiment environment; the check compares all of
   them, the Python version and the commit of FIBlock-Python.
 - Simulink: the MATLAB FIBlock toolbox is looked for in standard places (environment variable, MATLAB path, a folder
   `FIBlock` beside the repository or in `simulink/`, MATLAB's user folder) and its source is stated; `riskcps_setup`
@@ -28,7 +28,15 @@ Artifact readiness and the infrastructure for the paper's experiments. **The phy
 - `docs/README.md`: a list of the words used in the documents; `docs/FIBLOCK_QUICKSTART.md`: the arguments of the
   fault types, events and effects with their units.
 
+- `paper/`: the experiments of the paper (configuration, the shared evaluation procedure with four temporal
+  properties monitored by RTAMT, two searches, re-evaluation, controlled comparisons, additional faults, matched
+  executions, performance, transfer to Simulink), their stored data, tables, figures and report. It replaces the
+  folder `experiments/`, whose environment record moved into it.
+
 ### Corrected
+- Two tests started a second Python process with an almost empty environment, which Python 3.10 on Windows cannot
+  survive; the tests failed there. The process now keeps the environment of the test.
+- `simulink/run_riskcps_transfer.m` wrote the folder of the transfer file into its results; it writes the file name.
 - The Simulink settings named a folder of the author's computer as the default place of the MATLAB toolbox.
 - Statements about tested versions that had become untrue (`HOW_TO_USE.md`, `LIMITATIONS.md`, `INTEGRATIONS.md`,
   `SIMULINK_PYTHON_CORRESPONDENCE.md`); one installation recipe in all documents.

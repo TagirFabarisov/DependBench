@@ -1,0 +1,103 @@
+{
+  "station": {
+    "volume_m3": 300
+  },
+  "methane": {
+    "background_m3_s": 0.0045,
+    "initial_mean_pct": 0.5,
+    "initial_std_pct": 0.1,
+    "release_duration_s": 120,
+    "release_volume_scale_m3": 1.5,
+    "release_volume_cap_m3": 4.5
+  },
+  "sump": {
+    "area_m2": 10,
+    "initial_level_mean_m": 1.5,
+    "initial_level_std_m": 0.3,
+    "inflow_correlation_time_s": 99.499162473422075,
+    "surge_rate_per_s": 0.00018518518518518518,
+    "surge_volume_mean_m3": 3,
+    "flood_level_m": 3
+  },
+  "ventilation": {
+    "passive_flow_m3_s": 0,
+    "response_time_s": 0,
+    "nominal_flow_m3_s": 0.9
+  },
+  "pump": {
+    "shutoff_head_m": 12,
+    "static_head_m": 4,
+    "rated_flow_m3_s": 0.03,
+    "rated_power_kw": 8,
+    "tau_up_s": 8,
+    "tau_down_s": 8
+  },
+  "controller": {
+    "period_s": 5,
+    "stuck_after_s": 3600
+  },
+  "interlock": {
+    "response_delay_s": 0
+  },
+  "water_sensor": {
+    "period_s": 10,
+    "noise_std_m": 0.05
+  },
+  "methane_sensor": {
+    "period_s": 10,
+    "noise_std_pct": 0.05
+  },
+  "interlock_sensor": {
+    "period_s": 5,
+    "noise_std_pct": 0.01
+  },
+  "link": {
+    "latency_s": 2
+  },
+  "environment": {
+    "inflow_mean_m3_s": 0.005,
+    "inflow_std_m3_s": 0.002,
+    "methane_release_rate_per_s": 0.0011111111111111111
+  },
+  "architecture": {
+    "comm_topology": "shared",
+    "methane_interlock": "local",
+    "water_sensor": "basic",
+    "methane_sensor": "basic",
+    "interlock_sensor": "precise",
+    "link": "slow",
+    "pump": "large",
+    "ventilation": "baseline",
+    "methane_stale_policy": "hold_last",
+    "water_stale_policy": "hold_last",
+    "command_stale_policy": "hold_last",
+    "interlock_stale_policy": "fail_safe_on_timeout",
+    "water_high_m": 1.5988926437701134,
+    "water_low_m": 0.5118687917188478,
+    "methane_inhibit_pct": 0.92691904125462843,
+    "methane_release_pct": 0.70914312713839345,
+    "interlock_inhibit_pct": 0.92373831788344718,
+    "interlock_hysteresis_pct": 0.2,
+    "methane_timeout_s": 25,
+    "water_timeout_s": 30,
+    "command_timeout_s": 25,
+    "interlock_timeout_s": 25,
+    "interlock_release_pct": 0.72373831788344711
+  },
+  "sim": {
+    "fixed_step_s": 0.5,
+    "link_delay_steps": 4,
+    "water_input_offset_s": 2,
+    "methane_input_offset_s": 2,
+    "command_received_offset_s": 2,
+    "sensor_link_period_s": 10,
+    "interlock_delay_steps": 0,
+    "methane_fail_safe": 0,
+    "water_fail_safe": 0,
+    "command_fail_safe": 0,
+    "interlock_fail_safe": 1,
+    "interlock_gate_initial": 0,
+    "ventilation_has_lag": 0,
+    "ventilation_tau_s": 1
+  }
+}

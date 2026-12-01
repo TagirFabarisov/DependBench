@@ -1,9 +1,9 @@
 # What the source distribution contains beside the package: everything a user needs to read, run and check it.
-# The Simulink implementation and the experiments' entry point are in the repository only.
+# The Simulink implementation and the experiments of the paper (paper/) are in the repository only.
 include README.md CHANGELOG.md CITATION.cff CONTRIBUTING.md
 recursive-include docs *.md *.png
 recursive-include examples *.py *.md *.ipynb
 recursive-include tests *.py *.json
 recursive-include scripts *.py
 include simulink/examples/common_fault_scenario.json
-prune experiments
+prune paper

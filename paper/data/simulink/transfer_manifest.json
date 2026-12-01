@@ -1,0 +1,128 @@
+{
+ "architectures": {
+  "A2": {
+   "why": "lowest objective found in the exploration",
+   "architecture_id": "a_5c18f16c5403",
+   "decisions": {
+    "comm_topology": "shared",
+    "methane_interlock": "local",
+    "water_sensor": "basic",
+    "methane_sensor": "basic",
+    "interlock_sensor": "precise",
+    "link": "slow",
+    "pump": "large",
+    "methane_stale_policy": "hold_last",
+    "water_stale_policy": "hold_last",
+    "command_stale_policy": "hold_last",
+    "interlock_stale_policy": "fail_safe_on_timeout",
+    "water_high_m": 1.5988926437701134,
+    "water_low_m": 0.5118687917188478,
+    "methane_inhibit_pct": 0.9269190412546284,
+    "methane_release_pct": 0.7091431271383934,
+    "interlock_inhibit_pct": 0.9237383178834472
+   }
+  },
+  "A5": {
+   "why": "representative architecture without a local methane interlock",
+   "architecture_id": "a_89c98d298c37",
+   "decisions": {
+    "comm_topology": "shared",
+    "methane_interlock": "none",
+    "water_sensor": "basic",
+    "methane_sensor": "basic",
+    "interlock_sensor": "basic",
+    "link": "slow",
+    "pump": "large",
+    "methane_stale_policy": "fail_safe_on_timeout",
+    "water_stale_policy": "hold_last",
+    "command_stale_policy": "fail_safe_on_timeout",
+    "interlock_stale_policy": "fail_safe_on_timeout",
+    "water_high_m": 1.5634875098817493,
+    "water_low_m": 0.5863742075193803,
+    "methane_inhibit_pct": 0.9084092396599232,
+    "methane_release_pct": 0.5995123643953262,
+    "interlock_inhibit_pct": 0.9
+   }
+  },
+  "A3": {
+   "why": "architecture with a local methane interlock and independent sensing links",
+   "architecture_id": "a_e9883badaf9e",
+   "decisions": {
+    "comm_topology": "independent",
+    "methane_interlock": "local",
+    "water_sensor": "precise",
+    "methane_sensor": "basic",
+    "interlock_sensor": "basic",
+    "link": "slow",
+    "pump": "standard",
+    "methane_stale_policy": "fail_safe_on_timeout",
+    "water_stale_policy": "hold_last",
+    "command_stale_policy": "hold_last",
+    "interlock_stale_policy": "hold_last",
+    "water_high_m": 2.234267772734165,
+    "water_low_m": 0.5243906676769257,
+    "methane_inhibit_pct": 0.9260291472077369,
+    "methane_release_pct": 0.75,
+    "interlock_inhibit_pct": 0.8880047768354415
+   }
+  }
+ },
+ "condition": {
+  "scenario": "high_methane",
+  "horizon_s": 7200.0
+ },
+ "seeds": [
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009,
+  1010,
+  1011,
+  1012,
+  1013,
+  1014,
+  1015,
+  1016
+ ],
+ "fault_window": {
+  "start_s": 2400.0,
+  "duration_s": 1800.0
+ },
+ "noise_free_overrides": {
+  "water_sensor.noise_std_m": 0.0,
+  "methane_sensor.noise_std_pct": 0.0,
+  "interlock_sensor.noise_std_pct": 0.0
+ },
+ "files": {
+  "F0": "transfer_F0.json",
+  "F2": "transfer_F2.json",
+  "F1_A2": "transfer_F1_A2.json",
+  "F1_A5": "transfer_F1_A5.json",
+  "F1_A3": "transfer_F1_A3.json",
+  "noise_free": "transfer_noise_free.json"
+ },
+ "provenance": {
+  "python": "3.9.6",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "machine": "arm64",
+  "cpu_count": 10,
+  "versions": {
+   "riskcps": "0.5.0",
+   "fiblock": "0.3.1",
+   "numpy": "2.0.2",
+   "rtamt": "0.4.10",
+   "optuna": "5.0.0",
+   "gymnasium": "1.1.1",
+   "stable_baselines3": "2.7.1",
+   "torch": "2.8.0"
+  },
+  "source_commit": "cab877c79445aea44b8c868f1ccf913137257312",
+  "package_source_unchanged_since_commit": true,
+  "paper_code_sha256": "8645a3ed3f230f6583f0aa28f7186e0a215b8399dc4f56aeb484eb1f2f191a24"
+ }
+}

@@ -1,0 +1,8 @@
+MATLAB R2024b Update 6, 2026-12-01 17:40
+F0            48 executions in  644.6 s
+F2            48 executions in   75.9 s
+F1_A2         16 executions in   26.9 s
+F1_A5         16 executions in   20.4 s
+F1_A3         16 executions in   26.6 s
+noise_free     3 executions in    5.4 s
+finished

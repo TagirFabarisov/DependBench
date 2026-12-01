@@ -1,0 +1,282 @@
+{
+ "fixed_set": {
+  "architecture": "default",
+  "conditions": [
+   "nominal",
+   "low_demand",
+   "high_demand",
+   "high_methane"
+  ],
+  "fault_scenarios": [
+   "F0",
+   "F1"
+  ],
+  "seeds": {
+   "first": 2001,
+   "count": 64
+  },
+  "executions": 512
+ },
+ "scaling": [
+  {
+   "workers": 1,
+   "repetition": 1,
+   "executions": 512,
+   "seconds_whole_set": 78.94582316699999,
+   "seconds_half_set": 38.907909,
+   "executions_per_second_end_to_end": 6.485460274661121,
+   "executions_per_second_steady_state": 6.393939477771299,
+   "start_up_seconds": -1.130005166999993,
+   "mean_monitor_seconds_per_execution": 0.09666758716210921
+  },
+  {
+   "workers": 1,
+   "repetition": 2,
+   "executions": 512,
+   "seconds_whole_set": 79.37857624999998,
+   "seconds_half_set": 39.63749025,
+   "executions_per_second_end_to_end": 6.450103090630831,
+   "executions_per_second_steady_state": 6.441696132813283,
+   "start_up_seconds": -0.10359574999998244,
+   "mean_monitor_seconds_per_execution": 0.09712354039648458
+  },
+  {
+   "workers": 1,
+   "repetition": 3,
+   "executions": 512,
+   "seconds_whole_set": 79.36711941699997,
+   "seconds_half_set": 40.284715749999975,
+   "executions_per_second_end_to_end": 6.451034178397214,
+   "executions_per_second_steady_state": 6.550262419405864,
+   "start_up_seconds": 1.2023120829999812,
+   "mean_monitor_seconds_per_execution": 0.0972488854785144
+  },
+  {
+   "workers": 4,
+   "repetition": 1,
+   "executions": 512,
+   "seconds_whole_set": 25.472432583,
+   "seconds_half_set": 12.49367537500001,
+   "executions_per_second_end_to_end": 20.100161157819798,
+   "executions_per_second_steady_state": 19.724538790370765,
+   "start_up_seconds": -0.48508183299998464,
+   "mean_monitor_seconds_per_execution": 0.12304992022460934
+  },
+  {
+   "workers": 4,
+   "repetition": 2,
+   "executions": 512,
+   "seconds_whole_set": 23.786414750000006,
+   "seconds_half_set": 12.549653750000004,
+   "executions_per_second_end_to_end": 21.52489164009048,
+   "executions_per_second_steady_state": 22.782365843680395,
+   "start_up_seconds": 1.3128927500000032,
+   "mean_monitor_seconds_per_execution": 0.11500009045117188
+  },
+  {
+   "workers": 4,
+   "repetition": 3,
+   "executions": 512,
+   "seconds_whole_set": 23.04304804200001,
+   "seconds_half_set": 11.784329749999984,
+   "executions_per_second_end_to_end": 22.219282755770415,
+   "executions_per_second_steady_state": 22.73793458194108,
+   "start_up_seconds": 0.5256114579999576,
+   "mean_monitor_seconds_per_execution": 0.11074243311718747
+  },
+  {
+   "workers": 8,
+   "repetition": 1,
+   "executions": 512,
+   "seconds_whole_set": 18.786917792000054,
+   "seconds_half_set": 9.136801124999977,
+   "executions_per_second_end_to_end": 27.253006888549997,
+   "executions_per_second_steady_state": 26.528176687793607,
+   "start_up_seconds": -0.5133155420001003,
+   "mean_monitor_seconds_per_execution": 0.17330794158203128
+  },
+  {
+   "workers": 8,
+   "repetition": 2,
+   "executions": 512,
+   "seconds_whole_set": 17.66009437499997,
+   "seconds_half_set": 8.95547720799999,
+   "executions_per_second_end_to_end": 28.99191754743954,
+   "executions_per_second_steady_state": 29.40967937918281,
+   "start_up_seconds": 0.2508600410000099,
+   "mean_monitor_seconds_per_execution": 0.16170673245312503
+  },
+  {
+   "workers": 8,
+   "repetition": 3,
+   "executions": 512,
+   "seconds_whole_set": 16.987166042000013,
+   "seconds_half_set": 8.23136083299994,
+   "executions_per_second_end_to_end": 30.140401214311012,
+   "executions_per_second_steady_state": 29.237745003378805,
+   "start_up_seconds": -0.5244443760001332,
+   "mean_monitor_seconds_per_execution": 0.16246487197265627
+  },
+  {
+   "workers": 10,
+   "repetition": 1,
+   "executions": 512,
+   "seconds_whole_set": 16.310087167000006,
+   "seconds_half_set": 8.70855062499993,
+   "executions_per_second_end_to_end": 31.391616412444634,
+   "executions_per_second_steady_state": 33.677401744442925,
+   "start_up_seconds": 1.1070140829998536,
+   "mean_monitor_seconds_per_execution": 0.1862308220136719
+  },
+  {
+   "workers": 10,
+   "repetition": 2,
+   "executions": 512,
+   "seconds_whole_set": 15.236412332999976,
+   "seconds_half_set": 7.879528624999921,
+   "executions_per_second_end_to_end": 33.60371121560411,
+   "executions_per_second_steady_state": 34.79734221184159,
+   "start_up_seconds": 0.5226449169998642,
+   "mean_monitor_seconds_per_execution": 0.1741329619199219
+  },
+  {
+   "workers": 10,
+   "repetition": 3,
+   "executions": 512,
+   "seconds_whole_set": 15.973891167000033,
+   "seconds_half_set": 7.885060999999951,
+   "executions_per_second_end_to_end": 32.05230301416633,
+   "executions_per_second_steady_state": 31.648581403575584,
+   "start_up_seconds": -0.20376916700013226,
+   "mean_monitor_seconds_per_execution": 0.18033141666015629
+  }
+ ],
+ "cost_of_the_temporal_properties": [
+  {
+   "workers": 1,
+   "what": "scalar metrics only",
+   "executions": 512,
+   "seconds_median": 28.151959416999944,
+   "seconds_all": [
+    28.367678249999926,
+    27.922044332999917,
+    28.151959416999944
+   ]
+  },
+  {
+   "workers": 1,
+   "what": "three signals recorded, no properties",
+   "executions": 512,
+   "seconds_median": 29.03820900000005,
+   "seconds_all": [
+    28.739546832999963,
+    29.597646416999964,
+    29.03820900000005
+   ]
+  },
+  {
+   "workers": 1,
+   "what": "three signals recorded and four properties computed",
+   "executions": 512,
+   "seconds_median": 78.59786804199996,
+   "seconds_all": [
+    76.98167491699996,
+    78.59786804199996,
+    78.69257937500004
+   ]
+  },
+  {
+   "workers": 10,
+   "what": "scalar metrics only",
+   "executions": 512,
+   "seconds_median": 6.4523856250000335,
+   "seconds_all": [
+    7.807842166000114,
+    6.385320374999992,
+    6.4523856250000335
+   ]
+  },
+  {
+   "workers": 10,
+   "what": "three signals recorded, no properties",
+   "executions": 512,
+   "seconds_median": 6.752822874999993,
+   "seconds_all": [
+    7.034309583000095,
+    6.752822874999993,
+    6.736941459000036
+   ]
+  },
+  {
+   "workers": 10,
+   "what": "three signals recorded and four properties computed",
+   "executions": 512,
+   "seconds_median": 18.18518816699998,
+   "seconds_all": [
+    19.161164332999988,
+    18.18518816699998,
+    17.734314667000035
+   ]
+  }
+ ],
+ "campaign": {
+  "stored_bytes": {
+   "additional_faults": 831036,
+   "exploration": 14169060,
+   "logs": 48168,
+   "matched_executions": 5880251,
+   "performance": 0,
+   "preliminary": 5207825,
+   "reevaluation": 23074313,
+   "simulink": 16310473
+  },
+  "simulation_executions": {
+   "exploration": 154240,
+   "reevaluation": 112640,
+   "additional_faults": 9216
+  },
+  "samples_recorded_per_execution": 21600,
+  "simulated_seconds_per_execution": 7200.0,
+  "peak_memory_main_process_mb": 216.796875,
+  "peak_memory_largest_worker_mb": 67.234375,
+  "optuna": {
+   "proposals": 256,
+   "valid_proposals": 256,
+   "invalid_proposals": 0,
+   "unique_architectures": 256,
+   "repeated_proposals": 0,
+   "simulation_executions_attributed_to_this_method": 81920,
+   "elapsed_seconds_of_this_run": 5447.511557042,
+   "workers": 5
+  },
+  "ppo": {
+   "proposals": 256,
+   "valid_proposals": 225,
+   "invalid_proposals": 31,
+   "unique_architectures": 225,
+   "repeated_proposals": 0,
+   "simulation_executions_attributed_to_this_method": 72000,
+   "elapsed_seconds_of_this_run": 4960.453026917,
+   "workers": 5
+  }
+ },
+ "provenance": {
+  "python": "3.9.6",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "machine": "arm64",
+  "cpu_count": 10,
+  "versions": {
+   "riskcps": "0.5.0",
+   "fiblock": "0.3.1",
+   "numpy": "2.0.2",
+   "rtamt": "0.4.10",
+   "optuna": "5.0.0",
+   "gymnasium": "1.1.1",
+   "stable_baselines3": "2.7.1",
+   "torch": "2.8.0"
+  },
+  "source_commit": "cab877c79445aea44b8c868f1ccf913137257312",
+  "package_source_unchanged_since_commit": true,
+  "paper_code_sha256": "7be273b8a5c077f410b0c0cbac8ee8706a9bc6f703c13cbe12d477bed7356095"
+ }
+}

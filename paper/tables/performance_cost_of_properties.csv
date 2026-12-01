@@ -1,0 +1,7 @@
+workers,what,executions,seconds_median,milliseconds per execution x workers
+1,scalar metrics only,512,28.151959416999944,54.984295736328015
+1,"three signals recorded, no properties",512,29.03820900000005,56.715251953125104
+1,three signals recorded and four properties computed,512,78.59786804199996,153.51146101953117
+10,scalar metrics only,512,6.4523856250000335,126.0231567382819
+10,"three signals recorded, no properties",512,6.752822874999993,131.8910717773436
+10,three signals recorded and four properties computed,512,18.18518816699998,355.17945638671836

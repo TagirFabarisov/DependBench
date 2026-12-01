@@ -55,4 +55,4 @@ The correspondence is given by `rc.COMPONENT_NODES` and explained in [RESEARCH_W
 `riskcps.recording` and names starting with an underscore are internal and may change without notice.
 
 Runnable programs are in [`../examples/`](../examples/README.md). The entry point for the experiments of the paper is
-[`../experiments/`](../experiments/README.md).
+[`../paper/`](../paper/README.md).

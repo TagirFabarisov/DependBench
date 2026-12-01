@@ -1,0 +1,1393 @@
+{
+ "seed_rule": "among the re-evaluation seeds, take the seeds for which the two architectures differ in the stated quantity; choose the one whose absolute difference is closest to the median of those absolute differences (a typical difference, not the largest); ties go to the smaller seed. If no seed differs, the next quantity in the list is used; if none differs at all, seed 1001 is taken and the case is reported as showing no difference.",
+ "condition": "high_methane",
+ "cases": {
+  "topology_F1": {
+   "architectures": [
+    "methane_keep_last",
+    "shared_links+methane_keep_last"
+   ],
+   "fault_scenario": "F1",
+   "seed": 1128,
+   "seed_choice": {
+    "quantity": "time_above_flood_level_s",
+    "seeds_that_differ": 18,
+    "seeds": 256,
+    "median_absolute_difference": 487.5,
+    "chosen_absolute_difference": 514.0,
+    "largest_absolute_difference": 1964.0
+   },
+   "executions": {
+    "methane_keep_last": {
+     "architecture_id": "a_e4a5abe71766",
+     "decisions": {
+      "comm_topology": "independent",
+      "methane_interlock": "none",
+      "water_sensor": "basic",
+      "methane_sensor": "basic",
+      "interlock_sensor": "basic",
+      "link": "fast",
+      "pump": "standard",
+      "methane_stale_policy": "hold_last",
+      "water_stale_policy": "hold_last",
+      "command_stale_policy": "fail_safe_on_timeout",
+      "interlock_stale_policy": "fail_safe_on_timeout",
+      "water_high_m": 2.0,
+      "water_low_m": 1.0,
+      "methane_inhibit_pct": 0.8,
+      "methane_release_pct": 0.6,
+      "interlock_inhibit_pct": 0.9
+     },
+     "files": [
+      "topology_F1__methane_keep_last__fault_free.npz",
+      "topology_F1__methane_keep_last__faulty.npz",
+      "topology_F1__methane_keep_last__graph.json"
+     ],
+     "digest_fault_free": "r_19c20b1862ac5690e315",
+     "digest_faulty": "r_c3444fb3957b6ea966f4",
+     "environment_id": "x_d5d54ee464fea983",
+     "metrics_fault_free": {
+      "time_above_flood_level_s": 0.0,
+      "peak_water_level_m": 2.917856420079373,
+      "motor_energized_above_1pct_s": 0.0,
+      "pump_electrical_energy_kwh": 3.2500000000001887,
+      "water_removed_m3": 46.42721729194493,
+      "motor_energized_s": 2340.0,
+      "motor_energization_changes": 6,
+      "methane_time_above_1pct_s": 1293.0,
+      "peak_methane_pct": 1.8626890077738656,
+      "water_incoming_m3": 49.96911557073974,
+      "pump_discharging_s": 2337.0,
+      "controller_transitions": 11,
+      "messages_sent": 2878,
+      "messages_delivered": 2875,
+      "messages_dropped": 0,
+      "faults_configured": 0,
+      "faults_activated": 0,
+      "faults_effective": 0
+     },
+     "metrics_faulty": {
+      "time_above_flood_level_s": 0.0,
+      "peak_water_level_m": 2.4017486671672437,
+      "motor_energized_above_1pct_s": 250.0,
+      "pump_electrical_energy_kwh": 3.333333333333535,
+      "water_removed_m3": 47.62721729194449,
+      "motor_energized_s": 2400.0,
+      "motor_energization_changes": 6,
+      "methane_time_above_1pct_s": 1293.0,
+      "peak_methane_pct": 1.8626890077738656,
+      "water_incoming_m3": 49.96911557073974,
+      "pump_discharging_s": 2397.0,
+      "controller_transitions": 8,
+      "messages_sent": 2698,
+      "messages_delivered": 2695,
+      "messages_dropped": 180,
+      "faults_configured": 1,
+      "faults_activated": 1,
+      "faults_effective": 1
+     },
+     "fault_evidence": [
+      {
+       "name": "F1",
+       "point": "methane_link.message",
+       "fault_type": "PacketLoss",
+       "configured": true,
+       "activated": true,
+       "effective": true,
+       "scheduled_s": 2400.0,
+       "activated_s": 2400.0,
+       "deactivated_s": 4200.0,
+       "first_modified_s": 2400.0,
+       "modified_count": 180
+      }
+     ],
+     "tag_first_seen_at_s": {
+      "F1": {
+       "methane_link": 2400.0
+      }
+     },
+     "components_whose_recorded_behaviour_differs": {
+      "supervisory_controller": {
+       "first_time_s": 2400.5,
+       "signals": [
+        "controller.methane_input_pct",
+        "controller.methane_age_s",
+        "controller.methane_stale",
+        "controller.state",
+        "controller.command",
+        "controller.water_input_m"
+       ]
+      },
+      "pump_motor": {
+       "first_time_s": 2847.0,
+       "signals": [
+        "pump.command",
+        "pump.energized",
+        "pump.power_kw",
+        "pump.speed_fraction"
+       ]
+      },
+      "pump_hydraulics": {
+       "first_time_s": 2851.0,
+       "signals": [
+        "pump.discharge_m3_s",
+        "pump.hydraulic_active"
+       ]
+      },
+      "sump": {
+       "first_time_s": 2851.0,
+       "signals": [
+        "sump.level_m"
+       ]
+      },
+      "water_sensor": {
+       "first_time_s": 2860.0,
+       "signals": [
+        "water_sensor.reading_m"
+       ]
+      }
+     },
+     "same_environment": true
+    },
+    "shared_links+methane_keep_last": {
+     "architecture_id": "a_5622f7b36095",
+     "decisions": {
+      "comm_topology": "shared",
+      "methane_interlock": "none",
+      "water_sensor": "basic",
+      "methane_sensor": "basic",
+      "interlock_sensor": "basic",
+      "link": "fast",
+      "pump": "standard",
+      "methane_stale_policy": "hold_last",
+      "water_stale_policy": "hold_last",
+      "command_stale_policy": "fail_safe_on_timeout",
+      "interlock_stale_policy": "fail_safe_on_timeout",
+      "water_high_m": 2.0,
+      "water_low_m": 1.0,
+      "methane_inhibit_pct": 0.8,
+      "methane_release_pct": 0.6,
+      "interlock_inhibit_pct": 0.9
+     },
+     "files": [
+      "topology_F1__shared_links_and_methane_keep_last__fault_free.npz",
+      "topology_F1__shared_links_and_methane_keep_last__faulty.npz",
+      "topology_F1__shared_links_and_methane_keep_last__graph.json"
+     ],
+     "digest_fault_free": "r_4b1e48adb67909fc4b57",
+     "digest_faulty": "r_dd5e7dd1e947765f7f4c",
+     "environment_id": "x_d5d54ee464fea983",
+     "metrics_fault_free": {
+      "time_above_flood_level_s": 0.0,
+      "peak_water_level_m": 2.917856420079373,
+      "motor_energized_above_1pct_s": 0.0,
+      "pump_electrical_energy_kwh": 3.2500000000001887,
+      "water_removed_m3": 46.42721729194493,
+      "motor_energized_s": 2340.0,
+      "motor_energization_changes": 6,
+      "methane_time_above_1pct_s": 1293.0,
+      "peak_methane_pct": 1.8626890077738656,
+      "water_incoming_m3": 49.96911557073974,
+      "pump_discharging_s": 2337.0,
+      "controller_transitions": 11,
+      "messages_sent": 2878,
+      "messages_delivered": 2875,
+      "messages_dropped": 0,
+      "faults_configured": 0,
+      "faults_activated": 0,
+      "faults_effective": 0
+     },
+     "metrics_faulty": {
+      "time_above_flood_level_s": 514.0,
+      "peak_water_level_m": 3.2427110692945056,
+      "motor_energized_above_1pct_s": 0.0,
+      "pump_electrical_energy_kwh": 3.333333333333535,
+      "water_removed_m3": 47.75147819463068,
+      "motor_energized_s": 2400.0,
+      "motor_energization_changes": 4,
+      "methane_time_above_1pct_s": 1293.0,
+      "peak_methane_pct": 1.8626890077738656,
+      "water_incoming_m3": 49.96911557073974,
+      "pump_discharging_s": 2398.0,
+      "controller_transitions": 6,
+      "messages_sent": 2518,
+      "messages_delivered": 2515,
+      "messages_dropped": 360,
+      "faults_configured": 1,
+      "faults_activated": 1,
+      "faults_effective": 1
+     },
+     "fault_evidence": [
+      {
+       "name": "F1",
+       "point": "sensor_link.message",
+       "fault_type": "PacketLoss",
+       "configured": true,
+       "activated": true,
+       "effective": true,
+       "scheduled_s": 2400.0,
+       "activated_s": 2400.0,
+       "deactivated_s": 4200.0,
+       "first_modified_s": 2400.0,
+       "modified_count": 360
+      }
+     ],
+     "tag_first_seen_at_s": {
+      "F1": {
+       "sensor_link": 2400.0
+      }
+     },
+     "components_whose_recorded_behaviour_differs": {
+      "supervisory_controller": {
+       "first_time_s": 2400.5,
+       "signals": [
+        "controller.methane_input_pct",
+        "controller.water_input_m",
+        "controller.methane_age_s",
+        "controller.water_age_s",
+        "controller.methane_stale",
+        "controller.water_stale",
+        "controller.state",
+        "controller.command"
+       ]
+      },
+      "pump_motor": {
+       "first_time_s": 3642.0,
+       "signals": [
+        "pump.command",
+        "pump.energized",
+        "pump.power_kw",
+        "pump.speed_fraction"
+       ]
+      },
+      "pump_hydraulics": {
+       "first_time_s": 3646.0,
+       "signals": [
+        "pump.discharge_m3_s",
+        "pump.hydraulic_active"
+       ]
+      },
+      "sump": {
+       "first_time_s": 3646.0,
+       "signals": [
+        "sump.level_m"
+       ]
+      },
+      "water_sensor": {
+       "first_time_s": 3650.0,
+       "signals": [
+        "water_sensor.reading_m"
+       ]
+      }
+     },
+     "same_environment": true
+    }
+   }
+  },
+  "expired_command_F2": {
+   "architectures": [
+    "base",
+    "command_keep_last"
+   ],
+   "fault_scenario": "F2",
+   "seed": 1053,
+   "seed_choice": {
+    "quantity": "motor_energized_above_1pct_s",
+    "seeds_that_differ": 38,
+    "seeds": 256,
+    "median_absolute_difference": 324.5,
+    "chosen_absolute_difference": 323.0,
+    "largest_absolute_difference": 848.0
+   },
+   "executions": {
+    "base": {
+     "architecture_id": "a_6a79f803df85",
+     "decisions": {
+      "comm_topology": "independent",
+      "methane_interlock": "none",
+      "water_sensor": "basic",
+      "methane_sensor": "basic",
+      "interlock_sensor": "basic",
+      "link": "fast",
+      "pump": "standard",
+      "methane_stale_policy": "fail_safe_on_timeout",
+      "water_stale_policy": "hold_last",
+      "command_stale_policy": "fail_safe_on_timeout",
+      "interlock_stale_policy": "fail_safe_on_timeout",
+      "water_high_m": 2.0,
+      "water_low_m": 1.0,
+      "methane_inhibit_pct": 0.8,
+      "methane_release_pct": 0.6,
+      "interlock_inhibit_pct": 0.9
+     },
+     "files": [
+      "expired_command_F2__base__fault_free.npz",
+      "expired_command_F2__base__faulty.npz",
+      "expired_command_F2__base__graph.json"
+     ],
+     "digest_fault_free": "r_7df1dada473cd331726d",
+     "digest_faulty": "r_d7ee51c4db1ae350b856",
+     "environment_id": "x_9b1c1f1415656a32",
+     "metrics_fault_free": {
+      "time_above_flood_level_s": 1033.0,
+      "peak_water_level_m": 3.2774837257559257,
+      "motor_energized_above_1pct_s": 7.0,
+      "pump_electrical_energy_kwh": 3.4930555555557823,
+      "water_removed_m3": 49.80295978956944,
+      "motor_energized_s": 2515.0,
+      "motor_energization_changes": 8,
+      "methane_time_above_1pct_s": 1637.0,
+      "peak_methane_pct": 1.7797528309575137,
+      "water_incoming_m3": 54.377257867944024,
+      "pump_discharging_s": 2511.0,
+      "controller_transitions": 14,
+      "messages_sent": 2878,
+      "messages_delivered": 2875,
+      "messages_dropped": 0,
+      "faults_configured": 0,
+      "faults_activated": 0,
+      "faults_effective": 0
+     },
+     "metrics_faulty": {
+      "time_above_flood_level_s": 3882.0,
+      "peak_water_level_m": 5.156926068333639,
+      "motor_energized_above_1pct_s": 7.0,
+      "pump_electrical_energy_kwh": 2.163888888888908,
+      "water_removed_m3": 30.53715811183047,
+      "motor_energized_s": 1558.0,
+      "motor_energization_changes": 9,
+      "methane_time_above_1pct_s": 1637.0,
+      "peak_methane_pct": 1.7797528309575137,
+      "water_incoming_m3": 54.377257867944024,
+      "pump_discharging_s": 1548.0,
+      "controller_transitions": 14,
+      "messages_sent": 2518,
+      "messages_delivered": 2515,
+      "messages_dropped": 360,
+      "faults_configured": 1,
+      "faults_activated": 1,
+      "faults_effective": 1
+     },
+     "fault_evidence": [
+      {
+       "name": "F2",
+       "point": "command_link.message",
+       "fault_type": "PacketLoss",
+       "configured": true,
+       "activated": true,
+       "effective": true,
+       "scheduled_s": 2400.0,
+       "activated_s": 2400.0,
+       "deactivated_s": 4200.0,
+       "first_modified_s": 2400.0,
+       "modified_count": 360
+      }
+     ],
+     "tag_first_seen_at_s": {
+      "F2": {
+       "command_link": 2400.0
+      }
+     },
+     "components_whose_recorded_behaviour_differs": {
+      "pump_motor": {
+       "first_time_s": 2402.0,
+       "signals": [
+        "pump.command_age_s",
+        "pump.energized",
+        "pump.power_kw",
+        "pump.speed_fraction",
+        "pump.command"
+       ]
+      },
+      "pump_hydraulics": {
+       "first_time_s": 2421.0,
+       "signals": [
+        "pump.discharge_m3_s",
+        "pump.hydraulic_active"
+       ]
+      },
+      "sump": {
+       "first_time_s": 2421.0,
+       "signals": [
+        "sump.level_m"
+       ]
+      },
+      "water_sensor": {
+       "first_time_s": 2430.0,
+       "signals": [
+        "water_sensor.reading_m"
+       ]
+      },
+      "supervisory_controller": {
+       "first_time_s": 2430.5,
+       "signals": [
+        "controller.water_input_m",
+        "controller.command",
+        "controller.state"
+       ]
+      }
+     },
+     "same_environment": true
+    },
+    "command_keep_last": {
+     "architecture_id": "a_66dc9ed6cd54",
+     "decisions": {
+      "comm_topology": "independent",
+      "methane_interlock": "none",
+      "water_sensor": "basic",
+      "methane_sensor": "basic",
+      "interlock_sensor": "basic",
+      "link": "fast",
+      "pump": "standard",
+      "methane_stale_policy": "fail_safe_on_timeout",
+      "water_stale_policy": "hold_last",
+      "command_stale_policy": "hold_last",
+      "interlock_stale_policy": "fail_safe_on_timeout",
+      "water_high_m": 2.0,
+      "water_low_m": 1.0,
+      "methane_inhibit_pct": 0.8,
+      "methane_release_pct": 0.6,
+      "interlock_inhibit_pct": 0.9
+     },
+     "files": [
+      "expired_command_F2__command_keep_last__fault_free.npz",
+      "expired_command_F2__command_keep_last__faulty.npz",
+      "expired_command_F2__command_keep_last__graph.json"
+     ],
+     "digest_fault_free": "r_faf0fa3ee94f2460bcec",
+     "digest_faulty": "r_84552fd508d495d27129",
+     "environment_id": "x_9b1c1f1415656a32",
+     "metrics_fault_free": {
+      "time_above_flood_level_s": 1033.0,
+      "peak_water_level_m": 3.2774837257559257,
+      "motor_energized_above_1pct_s": 7.0,
+      "pump_electrical_energy_kwh": 3.4930555555557823,
+      "water_removed_m3": 49.80295978956944,
+      "motor_energized_s": 2515.0,
+      "motor_energization_changes": 8,
+      "methane_time_above_1pct_s": 1637.0,
+      "peak_methane_pct": 1.7797528309575137,
+      "water_incoming_m3": 54.377257867944024,
+      "pump_discharging_s": 2511.0,
+      "controller_transitions": 14,
+      "messages_sent": 2878,
+      "messages_delivered": 2875,
+      "messages_dropped": 0,
+      "faults_configured": 0,
+      "faults_activated": 0,
+      "faults_effective": 0
+     },
+     "metrics_faulty": {
+      "time_above_flood_level_s": 0.0,
+      "peak_water_level_m": 2.413985590542084,
+      "motor_energized_above_1pct_s": 330.0,
+      "pump_electrical_energy_kwh": 3.6388888888891384,
+      "water_removed_m3": 52.0272206922547,
+      "motor_energized_s": 2620.0,
+      "motor_energization_changes": 6,
+      "methane_time_above_1pct_s": 1637.0,
+      "peak_methane_pct": 1.7797528309575137,
+      "water_incoming_m3": 54.377257867944024,
+      "pump_discharging_s": 2617.0,
+      "controller_transitions": 11,
+      "messages_sent": 2518,
+      "messages_delivered": 2515,
+      "messages_dropped": 360,
+      "faults_configured": 1,
+      "faults_activated": 1,
+      "faults_effective": 1
+     },
+     "fault_evidence": [
+      {
+       "name": "F2",
+       "point": "command_link.message",
+       "fault_type": "PacketLoss",
+       "configured": true,
+       "activated": true,
+       "effective": true,
+       "scheduled_s": 2400.0,
+       "activated_s": 2400.0,
+       "deactivated_s": 4200.0,
+       "first_modified_s": 2400.0,
+       "modified_count": 360
+      }
+     ],
+     "tag_first_seen_at_s": {
+      "F2": {
+       "command_link": 2400.0
+      }
+     },
+     "components_whose_recorded_behaviour_differs": {
+      "pump_motor": {
+       "first_time_s": 2402.0,
+       "signals": [
+        "pump.command_age_s",
+        "pump.command",
+        "pump.energized",
+        "pump.power_kw",
+        "pump.speed_fraction"
+       ]
+      },
+      "pump_hydraulics": {
+       "first_time_s": 3077.0,
+       "signals": [
+        "pump.discharge_m3_s",
+        "pump.hydraulic_active"
+       ]
+      },
+      "sump": {
+       "first_time_s": 3077.0,
+       "signals": [
+        "sump.level_m"
+       ]
+      },
+      "water_sensor": {
+       "first_time_s": 3080.0,
+       "signals": [
+        "water_sensor.reading_m"
+       ]
+      },
+      "supervisory_controller": {
+       "first_time_s": 3080.5,
+       "signals": [
+        "controller.water_input_m",
+        "controller.command",
+        "controller.state"
+       ]
+      }
+     },
+     "same_environment": true
+    }
+   }
+  },
+  "interlock_F2": {
+   "architectures": [
+    "command_keep_last",
+    "command_keep_last+interlock"
+   ],
+   "fault_scenario": "F2",
+   "seed": 1053,
+   "seed_choice": {
+    "quantity": "motor_energized_above_1pct_s",
+    "seeds_that_differ": 38,
+    "seeds": 256,
+    "median_absolute_difference": 328.0,
+    "chosen_absolute_difference": 330.0,
+    "largest_absolute_difference": 848.0
+   },
+   "executions": {
+    "command_keep_last": {
+     "architecture_id": "a_66dc9ed6cd54",
+     "decisions": {
+      "comm_topology": "independent",
+      "methane_interlock": "none",
+      "water_sensor": "basic",
+      "methane_sensor": "basic",
+      "interlock_sensor": "basic",
+      "link": "fast",
+      "pump": "standard",
+      "methane_stale_policy": "fail_safe_on_timeout",
+      "water_stale_policy": "hold_last",
+      "command_stale_policy": "hold_last",
+      "interlock_stale_policy": "fail_safe_on_timeout",
+      "water_high_m": 2.0,
+      "water_low_m": 1.0,
+      "methane_inhibit_pct": 0.8,
+      "methane_release_pct": 0.6,
+      "interlock_inhibit_pct": 0.9
+     },
+     "files": [
+      "interlock_F2__command_keep_last__fault_free.npz",
+      "interlock_F2__command_keep_last__faulty.npz",
+      "interlock_F2__command_keep_last__graph.json"
+     ],
+     "digest_fault_free": "r_faf0fa3ee94f2460bcec",
+     "digest_faulty": "r_84552fd508d495d27129",
+     "environment_id": "x_9b1c1f1415656a32",
+     "metrics_fault_free": {
+      "time_above_flood_level_s": 1033.0,
+      "peak_water_level_m": 3.2774837257559257,
+      "motor_energized_above_1pct_s": 7.0,
+      "pump_electrical_energy_kwh": 3.4930555555557823,
+      "water_removed_m3": 49.80295978956944,
+      "motor_energized_s": 2515.0,
+      "motor_energization_changes": 8,
+      "methane_time_above_1pct_s": 1637.0,
+      "peak_methane_pct": 1.7797528309575137,
+      "water_incoming_m3": 54.377257867944024,
+      "pump_discharging_s": 2511.0,
+      "controller_transitions": 14,
+      "messages_sent": 2878,
+      "messages_delivered": 2875,
+      "messages_dropped": 0,
+      "faults_configured": 0,
+      "faults_activated": 0,
+      "faults_effective": 0
+     },
+     "metrics_faulty": {
+      "time_above_flood_level_s": 0.0,
+      "peak_water_level_m": 2.413985590542084,
+      "motor_energized_above_1pct_s": 330.0,
+      "pump_electrical_energy_kwh": 3.6388888888891384,
+      "water_removed_m3": 52.0272206922547,
+      "motor_energized_s": 2620.0,
+      "motor_energization_changes": 6,
+      "methane_time_above_1pct_s": 1637.0,
+      "peak_methane_pct": 1.7797528309575137,
+      "water_incoming_m3": 54.377257867944024,
+      "pump_discharging_s": 2617.0,
+      "controller_transitions": 11,
+      "messages_sent": 2518,
+      "messages_delivered": 2515,
+      "messages_dropped": 360,
+      "faults_configured": 1,
+      "faults_activated": 1,
+      "faults_effective": 1
+     },
+     "fault_evidence": [
+      {
+       "name": "F2",
+       "point": "command_link.message",
+       "fault_type": "PacketLoss",
+       "configured": true,
+       "activated": true,
+       "effective": true,
+       "scheduled_s": 2400.0,
+       "activated_s": 2400.0,
+       "deactivated_s": 4200.0,
+       "first_modified_s": 2400.0,
+       "modified_count": 360
+      }
+     ],
+     "tag_first_seen_at_s": {
+      "F2": {
+       "command_link": 2400.0
+      }
+     },
+     "components_whose_recorded_behaviour_differs": {
+      "pump_motor": {
+       "first_time_s": 2402.0,
+       "signals": [
+        "pump.command_age_s",
+        "pump.command",
+        "pump.energized",
+        "pump.power_kw",
+        "pump.speed_fraction"
+       ]
+      },
+      "pump_hydraulics": {
+       "first_time_s": 3077.0,
+       "signals": [
+        "pump.discharge_m3_s",
+        "pump.hydraulic_active"
+       ]
+      },
+      "sump": {
+       "first_time_s": 3077.0,
+       "signals": [
+        "sump.level_m"
+       ]
+      },
+      "water_sensor": {
+       "first_time_s": 3080.0,
+       "signals": [
+        "water_sensor.reading_m"
+       ]
+      },
+      "supervisory_controller": {
+       "first_time_s": 3080.5,
+       "signals": [
+        "controller.water_input_m",
+        "controller.command",
+        "controller.state"
+       ]
+      }
+     },
+     "same_environment": true
+    },
+    "command_keep_last+interlock": {
+     "architecture_id": "a_5c1355241aca",
+     "decisions": {
+      "comm_topology": "independent",
+      "methane_interlock": "local",
+      "water_sensor": "basic",
+      "methane_sensor": "basic",
+      "interlock_sensor": "basic",
+      "link": "fast",
+      "pump": "standard",
+      "methane_stale_policy": "fail_safe_on_timeout",
+      "water_stale_policy": "hold_last",
+      "command_stale_policy": "hold_last",
+      "interlock_stale_policy": "fail_safe_on_timeout",
+      "water_high_m": 2.0,
+      "water_low_m": 1.0,
+      "methane_inhibit_pct": 0.8,
+      "methane_release_pct": 0.6,
+      "interlock_inhibit_pct": 0.9
+     },
+     "files": [
+      "interlock_F2__command_keep_last_and_interlock__fault_free.npz",
+      "interlock_F2__command_keep_last_and_interlock__faulty.npz",
+      "interlock_F2__command_keep_last_and_interlock__graph.json"
+     ],
+     "digest_fault_free": "r_673c029bc299646dff47",
+     "digest_faulty": "r_63b0c64b98c3306c024c",
+     "environment_id": "x_9b1c1f1415656a32",
+     "metrics_fault_free": {
+      "time_above_flood_level_s": 1141.0,
+      "peak_water_level_m": 3.3094757293691703,
+      "motor_energized_above_1pct_s": 0.0,
+      "pump_electrical_energy_kwh": 3.462500000000222,
+      "water_removed_m3": 49.36303975343692,
+      "motor_energized_s": 2493.0,
+      "motor_energization_changes": 8,
+      "methane_time_above_1pct_s": 1637.0,
+      "peak_methane_pct": 1.7797528309575137,
+      "water_incoming_m3": 54.377257867944024,
+      "pump_discharging_s": 2489.0,
+      "controller_transitions": 14,
+      "messages_sent": 2878,
+      "messages_delivered": 2875,
+      "messages_dropped": 0,
+      "faults_configured": 0,
+      "faults_activated": 0,
+      "faults_effective": 0
+     },
+     "metrics_faulty": {
+      "time_above_flood_level_s": 226.0,
+      "peak_water_level_m": 3.09728718306942,
+      "motor_energized_above_1pct_s": 0.0,
+      "pump_electrical_energy_kwh": 3.686111111111368,
+      "water_removed_m3": 52.583039753437184,
+      "motor_energized_s": 2654.0,
+      "motor_energization_changes": 8,
+      "methane_time_above_1pct_s": 1637.0,
+      "peak_methane_pct": 1.7797528309575137,
+      "water_incoming_m3": 54.377257867944024,
+      "pump_discharging_s": 2650.0,
+      "controller_transitions": 15,
+      "messages_sent": 2518,
+      "messages_delivered": 2515,
+      "messages_dropped": 360,
+      "faults_configured": 1,
+      "faults_activated": 1,
+      "faults_effective": 1
+     },
+     "fault_evidence": [
+      {
+       "name": "F2",
+       "point": "command_link.message",
+       "fault_type": "PacketLoss",
+       "configured": true,
+       "activated": true,
+       "effective": true,
+       "scheduled_s": 2400.0,
+       "activated_s": 2400.0,
+       "deactivated_s": 4200.0,
+       "first_modified_s": 2400.0,
+       "modified_count": 360
+      }
+     ],
+     "tag_first_seen_at_s": {
+      "F2": {
+       "command_link": 2400.0
+      }
+     },
+     "components_whose_recorded_behaviour_differs": {
+      "pump_motor": {
+       "first_time_s": 2402.0,
+       "signals": [
+        "pump.command_age_s",
+        "pump.command",
+        "pump.energized",
+        "pump.power_kw",
+        "pump.speed_fraction"
+       ]
+      },
+      "pump_hydraulics": {
+       "first_time_s": 3077.0,
+       "signals": [
+        "pump.discharge_m3_s",
+        "pump.hydraulic_active"
+       ]
+      },
+      "sump": {
+       "first_time_s": 3077.0,
+       "signals": [
+        "sump.level_m"
+       ]
+      },
+      "water_sensor": {
+       "first_time_s": 3080.0,
+       "signals": [
+        "water_sensor.reading_m"
+       ]
+      },
+      "supervisory_controller": {
+       "first_time_s": 3080.5,
+       "signals": [
+        "controller.water_input_m",
+        "controller.command",
+        "controller.state"
+       ]
+      }
+     },
+     "same_environment": true
+    }
+   }
+  },
+  "selected_F4": {
+   "architectures": [
+    "A1",
+    "A2"
+   ],
+   "fault_scenario": "F4",
+   "seed": 1028,
+   "seed_choice": {
+    "quantity": "motor_energized_above_1pct_s",
+    "seeds_that_differ": 73,
+    "seeds": 256,
+    "median_absolute_difference": 23.0,
+    "chosen_absolute_difference": 23.0,
+    "largest_absolute_difference": 90.0
+   },
+   "executions": {
+    "A1": {
+     "architecture_id": "a_6a79f803df85",
+     "decisions": {
+      "comm_topology": "independent",
+      "methane_interlock": "none",
+      "water_sensor": "basic",
+      "methane_sensor": "basic",
+      "interlock_sensor": "basic",
+      "link": "fast",
+      "pump": "standard",
+      "methane_stale_policy": "fail_safe_on_timeout",
+      "water_stale_policy": "hold_last",
+      "command_stale_policy": "fail_safe_on_timeout",
+      "interlock_stale_policy": "fail_safe_on_timeout",
+      "water_high_m": 2.0,
+      "water_low_m": 1.0,
+      "methane_inhibit_pct": 0.8,
+      "methane_release_pct": 0.6,
+      "interlock_inhibit_pct": 0.9
+     },
+     "files": [
+      "selected_F4__A1__fault_free.npz",
+      "selected_F4__A1__faulty.npz",
+      "selected_F4__A1__graph.json"
+     ],
+     "digest_fault_free": "r_af7a63e23f82b2b53d74",
+     "digest_faulty": "r_0774045988a53b5893e9",
+     "environment_id": "x_fb64d8bac61a323e",
+     "metrics_fault_free": {
+      "time_above_flood_level_s": 0.0,
+      "peak_water_level_m": 2.1344957626964534,
+      "motor_energized_above_1pct_s": 0.0,
+      "pump_electrical_energy_kwh": 2.1319444444444584,
+      "water_removed_m3": 30.20298150993286,
+      "motor_energized_s": 1535.0,
+      "motor_energization_changes": 8,
+      "methane_time_above_1pct_s": 1070.0,
+      "peak_methane_pct": 1.6677059297232282,
+      "water_incoming_m3": 33.273460203922575,
+      "pump_discharging_s": 1531.0,
+      "controller_transitions": 14,
+      "messages_sent": 2878,
+      "messages_delivered": 2875,
+      "messages_dropped": 0,
+      "faults_configured": 0,
+      "faults_activated": 0,
+      "faults_effective": 0
+     },
+     "metrics_faulty": {
+      "time_above_flood_level_s": 0.0,
+      "peak_water_level_m": 2.114362738120783,
+      "motor_energized_above_1pct_s": 23.0,
+      "pump_electrical_energy_kwh": 2.1458333333333495,
+      "water_removed_m3": 30.40431175568954,
+      "motor_energized_s": 1545.0,
+      "motor_energization_changes": 8,
+      "methane_time_above_1pct_s": 1070.0,
+      "peak_methane_pct": 1.6677059297232282,
+      "water_incoming_m3": 33.273460203922575,
+      "pump_discharging_s": 1541.0,
+      "controller_transitions": 14,
+      "messages_sent": 2878,
+      "messages_delivered": 2875,
+      "messages_dropped": 0,
+      "faults_configured": 1,
+      "faults_activated": 1,
+      "faults_effective": 1
+     },
+     "fault_evidence": [
+      {
+       "name": "F4",
+       "point": "controller.methane_input_pct",
+       "fault_type": "Bias",
+       "configured": true,
+       "activated": true,
+       "effective": true,
+       "scheduled_s": 2400.0,
+       "activated_s": 2400.0,
+       "deactivated_s": 4200.0,
+       "first_modified_s": 2400.5,
+       "modified_count": 180
+      }
+     ],
+     "tag_first_seen_at_s": {
+      "F4": {
+       "controller": 2400.5,
+       "command_link": 2405.0,
+       "pump": 2405.5,
+       "sump": 2407.0
+      }
+     },
+     "components_whose_recorded_behaviour_differs": {
+      "supervisory_controller": {
+       "first_time_s": 2400.5,
+       "signals": [
+        "controller.methane_input_pct",
+        "controller.state",
+        "controller.command",
+        "controller.water_input_m"
+       ]
+      },
+      "pump_hydraulics": {
+       "first_time_s": 3877.0,
+       "signals": [
+        "pump.discharge_m3_s",
+        "pump.hydraulic_active"
+       ]
+      },
+      "pump_motor": {
+       "first_time_s": 3877.0,
+       "signals": [
+        "pump.command",
+        "pump.energized",
+        "pump.power_kw",
+        "pump.speed_fraction"
+       ]
+      },
+      "sump": {
+       "first_time_s": 3877.0,
+       "signals": [
+        "sump.level_m"
+       ]
+      },
+      "water_sensor": {
+       "first_time_s": 3880.0,
+       "signals": [
+        "water_sensor.reading_m"
+       ]
+      }
+     },
+     "same_environment": true
+    },
+    "A2": {
+     "architecture_id": "a_5c18f16c5403",
+     "decisions": {
+      "comm_topology": "shared",
+      "methane_interlock": "local",
+      "water_sensor": "basic",
+      "methane_sensor": "basic",
+      "interlock_sensor": "precise",
+      "link": "slow",
+      "pump": "large",
+      "methane_stale_policy": "hold_last",
+      "water_stale_policy": "hold_last",
+      "command_stale_policy": "hold_last",
+      "interlock_stale_policy": "fail_safe_on_timeout",
+      "water_high_m": 1.5988926437701134,
+      "water_low_m": 0.5118687917188478,
+      "methane_inhibit_pct": 0.9269190412546284,
+      "methane_release_pct": 0.7091431271383934,
+      "interlock_inhibit_pct": 0.9237383178834472
+     },
+     "files": [
+      "selected_F4__A2__fault_free.npz",
+      "selected_F4__A2__faulty.npz",
+      "selected_F4__A2__graph.json"
+     ],
+     "digest_fault_free": "r_1be56c985095a1a13def",
+     "digest_faulty": "r_5e7743f4cf908cea3086",
+     "environment_id": "x_fb64d8bac61a323e",
+     "metrics_fault_free": {
+      "time_above_flood_level_s": 0.0,
+      "peak_water_level_m": 1.7907360855001093,
+      "motor_energized_above_1pct_s": 0.0,
+      "pump_electrical_energy_kwh": 2.4444444444443856,
+      "water_removed_m3": 32.03148490775613,
+      "motor_energized_s": 1100.0,
+      "motor_energization_changes": 5,
+      "methane_time_above_1pct_s": 1070.0,
+      "peak_methane_pct": 1.6677059297232282,
+      "water_incoming_m3": 33.273460203922575,
+      "pump_discharging_s": 1092.0,
+      "controller_transitions": 13,
+      "messages_sent": 2878,
+      "messages_delivered": 2875,
+      "messages_dropped": 0,
+      "faults_configured": 0,
+      "faults_activated": 0,
+      "faults_effective": 0
+     },
+     "metrics_faulty": {
+      "time_above_flood_level_s": 0.0,
+      "peak_water_level_m": 1.7907360855001093,
+      "motor_energized_above_1pct_s": 0.0,
+      "pump_electrical_energy_kwh": 2.4444444444443856,
+      "water_removed_m3": 32.03148490775613,
+      "motor_energized_s": 1100.0,
+      "motor_energization_changes": 5,
+      "methane_time_above_1pct_s": 1070.0,
+      "peak_methane_pct": 1.6677059297232282,
+      "water_incoming_m3": 33.273460203922575,
+      "pump_discharging_s": 1092.0,
+      "controller_transitions": 13,
+      "messages_sent": 2878,
+      "messages_delivered": 2875,
+      "messages_dropped": 0,
+      "faults_configured": 1,
+      "faults_activated": 1,
+      "faults_effective": 1
+     },
+     "fault_evidence": [
+      {
+       "name": "F4",
+       "point": "controller.methane_input_pct",
+       "fault_type": "Bias",
+       "configured": true,
+       "activated": true,
+       "effective": true,
+       "scheduled_s": 2400.0,
+       "activated_s": 2400.0,
+       "deactivated_s": 4200.0,
+       "first_modified_s": 2402.0,
+       "modified_count": 180
+      }
+     ],
+     "tag_first_seen_at_s": {
+      "F4": {
+       "controller": 2402.0,
+       "command_link": 2405.0,
+       "pump": 2407.0,
+       "sump": 2408.0
+      }
+     },
+     "components_whose_recorded_behaviour_differs": {
+      "supervisory_controller": {
+       "first_time_s": 2402.0,
+       "signals": [
+        "controller.methane_input_pct",
+        "controller.state"
+       ]
+      }
+     },
+     "same_environment": true
+    }
+   }
+  },
+  "selected_F1": {
+   "architectures": [
+    "A1",
+    "A2"
+   ],
+   "fault_scenario": "F1",
+   "seed": 1226,
+   "seed_choice": {
+    "quantity": "time_above_flood_level_s",
+    "seeds_that_differ": 67,
+    "seeds": 256,
+    "median_absolute_difference": 854.0,
+    "chosen_absolute_difference": 854.0,
+    "largest_absolute_difference": 4345.0
+   },
+   "executions": {
+    "A1": {
+     "architecture_id": "a_6a79f803df85",
+     "decisions": {
+      "comm_topology": "independent",
+      "methane_interlock": "none",
+      "water_sensor": "basic",
+      "methane_sensor": "basic",
+      "interlock_sensor": "basic",
+      "link": "fast",
+      "pump": "standard",
+      "methane_stale_policy": "fail_safe_on_timeout",
+      "water_stale_policy": "hold_last",
+      "command_stale_policy": "fail_safe_on_timeout",
+      "interlock_stale_policy": "fail_safe_on_timeout",
+      "water_high_m": 2.0,
+      "water_low_m": 1.0,
+      "methane_inhibit_pct": 0.8,
+      "methane_release_pct": 0.6,
+      "interlock_inhibit_pct": 0.9
+     },
+     "files": [
+      "selected_F1__A1__fault_free.npz",
+      "selected_F1__A1__faulty.npz",
+      "selected_F1__A1__graph.json"
+     ],
+     "digest_fault_free": "r_cca322d8bbd018e2c49c",
+     "digest_faulty": "r_9dd4776077d11a60797c",
+     "environment_id": "x_fbbea6fcd63b111f",
+     "metrics_fault_free": {
+      "time_above_flood_level_s": 24.0,
+      "peak_water_level_m": 3.0085857582470834,
+      "motor_energized_above_1pct_s": 0.0,
+      "pump_electrical_energy_kwh": 3.019444444444597,
+      "water_removed_m3": 42.833513809912006,
+      "motor_energized_s": 2174.0,
+      "motor_energization_changes": 9,
+      "methane_time_above_1pct_s": 1104.0,
+      "peak_methane_pct": 1.7630386379664198,
+      "water_incoming_m3": 47.21707534509093,
+      "pump_discharging_s": 2166.0,
+      "controller_transitions": 15,
+      "messages_sent": 2878,
+      "messages_delivered": 2875,
+      "messages_dropped": 0,
+      "faults_configured": 0,
+      "faults_activated": 0,
+      "faults_effective": 0
+     },
+     "metrics_faulty": {
+      "time_above_flood_level_s": 854.0,
+      "peak_water_level_m": 3.308114741979601,
+      "motor_energized_above_1pct_s": 0.0,
+      "pump_electrical_energy_kwh": 3.1041666666668326,
+      "water_removed_m3": 44.21033664123089,
+      "motor_energized_s": 2235.0,
+      "motor_energization_changes": 8,
+      "methane_time_above_1pct_s": 1104.0,
+      "peak_methane_pct": 1.7630386379664198,
+      "water_incoming_m3": 47.21707534509093,
+      "pump_discharging_s": 2231.0,
+      "controller_transitions": 13,
+      "messages_sent": 2698,
+      "messages_delivered": 2695,
+      "messages_dropped": 180,
+      "faults_configured": 1,
+      "faults_activated": 1,
+      "faults_effective": 1
+     },
+     "fault_evidence": [
+      {
+       "name": "F1",
+       "point": "methane_link.message",
+       "fault_type": "PacketLoss",
+       "configured": true,
+       "activated": true,
+       "effective": true,
+       "scheduled_s": 2400.0,
+       "activated_s": 2400.0,
+       "deactivated_s": 4200.0,
+       "first_modified_s": 2400.0,
+       "modified_count": 180
+      }
+     ],
+     "tag_first_seen_at_s": {
+      "F1": {
+       "methane_link": 2400.0
+      }
+     },
+     "components_whose_recorded_behaviour_differs": {
+      "supervisory_controller": {
+       "first_time_s": 2400.5,
+       "signals": [
+        "controller.methane_input_pct",
+        "controller.methane_age_s",
+        "controller.command",
+        "controller.methane_stale",
+        "controller.state",
+        "controller.water_input_m"
+       ]
+      },
+      "pump_hydraulics": {
+       "first_time_s": 2417.0,
+       "signals": [
+        "pump.discharge_m3_s",
+        "pump.hydraulic_active"
+       ]
+      },
+      "pump_motor": {
+       "first_time_s": 2417.0,
+       "signals": [
+        "pump.command",
+        "pump.energized",
+        "pump.power_kw",
+        "pump.speed_fraction"
+       ]
+      },
+      "sump": {
+       "first_time_s": 2417.0,
+       "signals": [
+        "sump.level_m"
+       ]
+      },
+      "water_sensor": {
+       "first_time_s": 2420.0,
+       "signals": [
+        "water_sensor.reading_m"
+       ]
+      }
+     },
+     "same_environment": true
+    },
+    "A2": {
+     "architecture_id": "a_5c18f16c5403",
+     "decisions": {
+      "comm_topology": "shared",
+      "methane_interlock": "local",
+      "water_sensor": "basic",
+      "methane_sensor": "basic",
+      "interlock_sensor": "precise",
+      "link": "slow",
+      "pump": "large",
+      "methane_stale_policy": "hold_last",
+      "water_stale_policy": "hold_last",
+      "command_stale_policy": "hold_last",
+      "interlock_stale_policy": "fail_safe_on_timeout",
+      "water_high_m": 1.5988926437701134,
+      "water_low_m": 0.5118687917188478,
+      "methane_inhibit_pct": 0.9269190412546284,
+      "methane_release_pct": 0.7091431271383934,
+      "interlock_inhibit_pct": 0.9237383178834472
+     },
+     "files": [
+      "selected_F1__A2__fault_free.npz",
+      "selected_F1__A2__faulty.npz",
+      "selected_F1__A2__graph.json"
+     ],
+     "digest_fault_free": "r_708d7d71fdfccb419dfc",
+     "digest_faulty": "r_0709a114a81235cb3024",
+     "environment_id": "x_fbbea6fcd63b111f",
+     "metrics_fault_free": {
+      "time_above_flood_level_s": 0.0,
+      "peak_water_level_m": 2.1454518221020327,
+      "motor_energized_above_1pct_s": 0.0,
+      "pump_electrical_energy_kwh": 3.9333333333332097,
+      "water_removed_m3": 51.8350655398352,
+      "motor_energized_s": 1770.0,
+      "motor_energization_changes": 7,
+      "methane_time_above_1pct_s": 1104.0,
+      "peak_methane_pct": 1.7630386379664198,
+      "water_incoming_m3": 47.21707534509093,
+      "pump_discharging_s": 1761.0,
+      "controller_transitions": 13,
+      "messages_sent": 2878,
+      "messages_delivered": 2875,
+      "messages_dropped": 0,
+      "faults_configured": 0,
+      "faults_activated": 0,
+      "faults_effective": 0
+     },
+     "metrics_faulty": {
+      "time_above_flood_level_s": 0.0,
+      "peak_water_level_m": 2.1454518221020327,
+      "motor_energized_above_1pct_s": 0.0,
+      "pump_electrical_energy_kwh": 3.937777777777654,
+      "water_removed_m3": 51.8950655398352,
+      "motor_energized_s": 1772.0,
+      "motor_energization_changes": 7,
+      "methane_time_above_1pct_s": 1104.0,
+      "peak_methane_pct": 1.7630386379664198,
+      "water_incoming_m3": 47.21707534509093,
+      "pump_discharging_s": 1763.0,
+      "controller_transitions": 11,
+      "messages_sent": 2518,
+      "messages_delivered": 2515,
+      "messages_dropped": 360,
+      "faults_configured": 1,
+      "faults_activated": 1,
+      "faults_effective": 1
+     },
+     "fault_evidence": [
+      {
+       "name": "F1",
+       "point": "sensor_link.message",
+       "fault_type": "PacketLoss",
+       "configured": true,
+       "activated": true,
+       "effective": true,
+       "scheduled_s": 2400.0,
+       "activated_s": 2400.0,
+       "deactivated_s": 4200.0,
+       "first_modified_s": 2400.0,
+       "modified_count": 360
+      }
+     ],
+     "tag_first_seen_at_s": {
+      "F1": {
+       "sensor_link": 2400.0
+      }
+     },
+     "components_whose_recorded_behaviour_differs": {
+      "supervisory_controller": {
+       "first_time_s": 2402.0,
+       "signals": [
+        "controller.methane_input_pct",
+        "controller.water_input_m",
+        "controller.methane_age_s",
+        "controller.water_age_s",
+        "controller.methane_stale",
+        "controller.water_stale",
+        "controller.state",
+        "controller.command"
+       ]
+      },
+      "pump_motor": {
+       "first_time_s": 4218.0,
+       "signals": [
+        "pump.command",
+        "pump.energized",
+        "pump.power_kw",
+        "pump.speed_fraction"
+       ]
+      },
+      "pump_hydraulics": {
+       "first_time_s": 4257.0,
+       "signals": [
+        "pump.discharge_m3_s",
+        "pump.hydraulic_active"
+       ]
+      },
+      "sump": {
+       "first_time_s": 4257.0,
+       "signals": [
+        "sump.level_m"
+       ]
+      },
+      "water_sensor": {
+       "first_time_s": 4260.0,
+       "signals": [
+        "water_sensor.reading_m"
+       ]
+      }
+     },
+     "same_environment": true
+    }
+   }
+  }
+ },
+ "provenance": {
+  "python": "3.9.6",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "machine": "arm64",
+  "cpu_count": 10,
+  "versions": {
+   "riskcps": "0.5.0",
+   "fiblock": "0.3.1",
+   "numpy": "2.0.2",
+   "rtamt": "0.4.10",
+   "optuna": "5.0.0",
+   "gymnasium": "1.1.1",
+   "stable_baselines3": "2.7.1",
+   "torch": "2.8.0"
+  },
+  "source_commit": "cab877c79445aea44b8c868f1ccf913137257312",
+  "package_source_unchanged_since_commit": true,
+  "paper_code_sha256": "7be273b8a5c077f410b0c0cbac8ee8706a9bc6f703c13cbe12d477bed7356095"
+ }
+}

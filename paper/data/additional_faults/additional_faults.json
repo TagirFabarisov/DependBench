@@ -1,0 +1,552 @@
+{
+ "conditions": [
+  "high_methane"
+ ],
+ "scenarios": {
+  "D0": {
+   "description": "fault-free reference",
+   "faults": []
+  },
+  "D1": {
+   "description": "loss of pump commands (as F2)",
+   "faults": [
+    {
+     "point": "command_link.message",
+     "type": "PacketLoss",
+     "value": 1.0
+    }
+   ]
+  },
+  "D2": {
+   "description": "loss of pump commands + interlock gate stuck conducting",
+   "faults": [
+    {
+     "point": "command_link.message",
+     "type": "PacketLoss",
+     "value": 1.0
+    },
+    {
+     "point": "interlock.gate",
+     "type": "StuckAt",
+     "value": true
+    }
+   ]
+  },
+  "D3": {
+   "description": "loss of pump commands + interlock sensor reads 0.5 % low",
+   "faults": [
+    {
+     "point": "command_link.message",
+     "type": "PacketLoss",
+     "value": 1.0
+    },
+    {
+     "point": "interlock_sensor.reading_pct",
+     "type": "Bias",
+     "value": -0.5
+    }
+   ]
+  },
+  "D4": {
+   "description": "loss of pump commands + interlock measurements unavailable",
+   "faults": [
+    {
+     "point": "command_link.message",
+     "type": "PacketLoss",
+     "value": 1.0
+    },
+    {
+     "point": "interlock_sensor.reading_pct",
+     "type": "PacketLoss",
+     "value": 1.0
+    }
+   ]
+  },
+  "D5": {
+   "description": "interlock sensor reads 0.5 % high, no communication fault",
+   "faults": [
+    {
+     "point": "interlock_sensor.reading_pct",
+     "type": "Bias",
+     "value": 0.5
+    }
+   ]
+  },
+  "S1": {
+   "description": "intermittent loss of sensing communication: failure rate 1/600 per second, mean repair time 120 s",
+   "faults": [
+    {
+     "point": {
+      "independent": "methane_link.message",
+      "shared": "sensor_link.message"
+     },
+     "type": "PacketLoss",
+     "value": 1.0,
+     "event": {
+      "kind": "FailureRate",
+      "value": 0.0016666666666666668
+     },
+     "effect": {
+      "kind": "MeanTimeToRepair",
+      "value": 120.0
+     }
+    }
+   ]
+  }
+ },
+ "interlock_architectures": {
+  "interlock": {
+   "architecture_id": "a_47b0cdc45fd0",
+   "decisions": {
+    "comm_topology": "independent",
+    "methane_interlock": "local",
+    "water_sensor": "basic",
+    "methane_sensor": "basic",
+    "interlock_sensor": "basic",
+    "link": "fast",
+    "pump": "standard",
+    "methane_stale_policy": "fail_safe_on_timeout",
+    "water_stale_policy": "hold_last",
+    "command_stale_policy": "fail_safe_on_timeout",
+    "interlock_stale_policy": "fail_safe_on_timeout",
+    "water_high_m": 2.0,
+    "water_low_m": 1.0,
+    "methane_inhibit_pct": 0.8,
+    "methane_release_pct": 0.6,
+    "interlock_inhibit_pct": 0.9
+   },
+   "summary": {
+    "z_m": 1.808449074074074e-07,
+    "z_f": 0.040067003038194444,
+    "z_e": 0.16639438205295767,
+    "J": 0.056708249692564286,
+    "executions": 1536,
+    "mean_hazardous_energization_s": 0.0013020833333333333,
+    "mean_flooding_s": 288.482421875,
+    "mean_energy_kwh": 2.6623101128473228,
+    "executions_with_hazardous_energization": 1,
+    "executions_with_flooding": 345,
+    "p1_satisfied": 1535,
+    "p1_verdicts_disagree": 0,
+    "p2_satisfied": 1191,
+    "p2_verdicts_disagree": 0,
+    "p3_satisfied": 1536,
+    "p3_verdicts_disagree": 0,
+    "p4_satisfied": 1076,
+    "p4_verdicts_disagree": 0
+   }
+  },
+  "command_keep_last+interlock": {
+   "architecture_id": "a_5c1355241aca",
+   "decisions": {
+    "comm_topology": "independent",
+    "methane_interlock": "local",
+    "water_sensor": "basic",
+    "methane_sensor": "basic",
+    "interlock_sensor": "basic",
+    "link": "fast",
+    "pump": "standard",
+    "methane_stale_policy": "fail_safe_on_timeout",
+    "water_stale_policy": "hold_last",
+    "command_stale_policy": "hold_last",
+    "interlock_stale_policy": "fail_safe_on_timeout",
+    "water_high_m": 2.0,
+    "water_low_m": 1.0,
+    "methane_inhibit_pct": 0.8,
+    "methane_release_pct": 0.6,
+    "interlock_inhibit_pct": 0.9
+   },
+   "summary": {
+    "z_m": 0.001783130787037037,
+    "z_f": 0.03402515552662037,
+    "z_e": 0.17145159686053946,
+    "J": 0.06900162308304468,
+    "executions": 1536,
+    "mean_hazardous_energization_s": 12.838541666666666,
+    "mean_flooding_s": 244.98111979166666,
+    "mean_energy_kwh": 2.7432255497686313,
+    "executions_with_hazardous_energization": 79,
+    "executions_with_flooding": 297,
+    "p1_satisfied": 1457,
+    "p1_verdicts_disagree": 0,
+    "p2_satisfied": 1239,
+    "p2_verdicts_disagree": 0,
+    "p3_satisfied": 1461,
+    "p3_verdicts_disagree": 0,
+    "p4_satisfied": 1145,
+    "p4_verdicts_disagree": 0
+   }
+  },
+  "A2": {
+   "architecture_id": "a_5c18f16c5403",
+   "decisions": {
+    "comm_topology": "shared",
+    "methane_interlock": "local",
+    "water_sensor": "basic",
+    "methane_sensor": "basic",
+    "interlock_sensor": "precise",
+    "link": "slow",
+    "pump": "large",
+    "methane_stale_policy": "hold_last",
+    "water_stale_policy": "hold_last",
+    "command_stale_policy": "hold_last",
+    "interlock_stale_policy": "fail_safe_on_timeout",
+    "water_high_m": 1.5988926437701134,
+    "water_low_m": 0.5118687917188478,
+    "methane_inhibit_pct": 0.9269190412546284,
+    "methane_release_pct": 0.7091431271383934,
+    "interlock_inhibit_pct": 0.9237383178834472
+   },
+   "summary": {
+    "z_m": 0.001028736255787037,
+    "z_f": 0.004221281828703703,
+    "z_e": 0.2171262839988378,
+    "J": 0.036221272786457856,
+    "executions": 1536,
+    "mean_hazardous_energization_s": 7.406901041666667,
+    "mean_flooding_s": 30.393229166666668,
+    "mean_energy_kwh": 3.4740205439814047,
+    "executions_with_hazardous_energization": 44,
+    "executions_with_flooding": 66,
+    "p1_satisfied": 1492,
+    "p1_verdicts_disagree": 0,
+    "p2_satisfied": 1470,
+    "p2_verdicts_disagree": 0,
+    "p3_satisfied": 1494,
+    "p3_verdicts_disagree": 0,
+    "p4_satisfied": 1437,
+    "p4_verdicts_disagree": 0
+   }
+  },
+  "A3": {
+   "architecture_id": "a_e9883badaf9e",
+   "decisions": {
+    "comm_topology": "independent",
+    "methane_interlock": "local",
+    "water_sensor": "precise",
+    "methane_sensor": "basic",
+    "interlock_sensor": "basic",
+    "link": "slow",
+    "pump": "standard",
+    "methane_stale_policy": "fail_safe_on_timeout",
+    "water_stale_policy": "hold_last",
+    "command_stale_policy": "hold_last",
+    "interlock_stale_policy": "hold_last",
+    "water_high_m": 2.234267772734165,
+    "water_low_m": 0.5243906676769257,
+    "methane_inhibit_pct": 0.9260291472077369,
+    "methane_release_pct": 0.75,
+    "interlock_inhibit_pct": 0.8880047768354415
+   },
+   "summary": {
+    "z_m": 0.005214482060185185,
+    "z_f": 0.02621609157986111,
+    "z_e": 0.19276049578632393,
+    "J": 0.09763696176034536,
+    "executions": 1536,
+    "mean_hazardous_energization_s": 37.544270833333336,
+    "mean_flooding_s": 188.755859375,
+    "mean_energy_kwh": 3.084167932581183,
+    "executions_with_hazardous_energization": 233,
+    "executions_with_flooding": 289,
+    "p1_satisfied": 1303,
+    "p1_verdicts_disagree": 0,
+    "p2_satisfied": 1247,
+    "p2_verdicts_disagree": 0,
+    "p3_satisfied": 1325,
+    "p3_verdicts_disagree": 0,
+    "p4_satisfied": 1201,
+    "p4_verdicts_disagree": 0
+   }
+  }
+ },
+ "intermittent": {
+  "base": {
+   "architecture_id": "a_6a79f803df85",
+   "decisions": {
+    "comm_topology": "independent",
+    "methane_interlock": "none",
+    "water_sensor": "basic",
+    "methane_sensor": "basic",
+    "interlock_sensor": "basic",
+    "link": "fast",
+    "pump": "standard",
+    "methane_stale_policy": "fail_safe_on_timeout",
+    "water_stale_policy": "hold_last",
+    "command_stale_policy": "fail_safe_on_timeout",
+    "interlock_stale_policy": "fail_safe_on_timeout",
+    "water_high_m": 2.0,
+    "water_low_m": 1.0,
+    "methane_inhibit_pct": 0.8,
+    "methane_release_pct": 0.6,
+    "interlock_inhibit_pct": 0.9
+   },
+   "summary": {
+    "z_m": 1.8446180555555556e-05,
+    "z_f": 0.00943305121527778,
+    "z_e": 0.16748182508681195,
+    "J": 0.02636569552951453,
+    "executions": 512,
+    "mean_hazardous_energization_s": 0.1328125,
+    "mean_flooding_s": 67.91796875,
+    "mean_energy_kwh": 2.679709201388991,
+    "executions_with_hazardous_energization": 17,
+    "executions_with_flooding": 48,
+    "p1_satisfied": 495,
+    "p1_verdicts_disagree": 0,
+    "p2_satisfied": 464,
+    "p2_verdicts_disagree": 0,
+    "p3_satisfied": 507,
+    "p3_verdicts_disagree": 0,
+    "p4_satisfied": 496,
+    "p4_verdicts_disagree": 0
+   }
+  },
+  "shared_links": {
+   "architecture_id": "a_ac81340f4451",
+   "decisions": {
+    "comm_topology": "shared",
+    "methane_interlock": "none",
+    "water_sensor": "basic",
+    "methane_sensor": "basic",
+    "interlock_sensor": "basic",
+    "link": "fast",
+    "pump": "standard",
+    "methane_stale_policy": "fail_safe_on_timeout",
+    "water_stale_policy": "hold_last",
+    "command_stale_policy": "fail_safe_on_timeout",
+    "interlock_stale_policy": "fail_safe_on_timeout",
+    "water_high_m": 2.0,
+    "water_low_m": 1.0,
+    "methane_inhibit_pct": 0.8,
+    "methane_release_pct": 0.6,
+    "interlock_inhibit_pct": 0.9
+   },
+   "summary": {
+    "z_m": 1.8446180555555556e-05,
+    "z_f": 0.00943305121527778,
+    "z_e": 0.16748775906033625,
+    "J": 0.02636628892686696,
+    "executions": 512,
+    "mean_hazardous_energization_s": 0.1328125,
+    "mean_flooding_s": 67.91796875,
+    "mean_energy_kwh": 2.67980414496538,
+    "executions_with_hazardous_energization": 17,
+    "executions_with_flooding": 48,
+    "p1_satisfied": 495,
+    "p1_verdicts_disagree": 0,
+    "p2_satisfied": 464,
+    "p2_verdicts_disagree": 0,
+    "p3_satisfied": 507,
+    "p3_verdicts_disagree": 0,
+    "p4_satisfied": 496,
+    "p4_verdicts_disagree": 0
+   }
+  },
+  "A1": {
+   "architecture_id": "a_6a79f803df85",
+   "decisions": {
+    "comm_topology": "independent",
+    "methane_interlock": "none",
+    "water_sensor": "basic",
+    "methane_sensor": "basic",
+    "interlock_sensor": "basic",
+    "link": "fast",
+    "pump": "standard",
+    "methane_stale_policy": "fail_safe_on_timeout",
+    "water_stale_policy": "hold_last",
+    "command_stale_policy": "fail_safe_on_timeout",
+    "interlock_stale_policy": "fail_safe_on_timeout",
+    "water_high_m": 2.0,
+    "water_low_m": 1.0,
+    "methane_inhibit_pct": 0.8,
+    "methane_release_pct": 0.6,
+    "interlock_inhibit_pct": 0.9
+   },
+   "summary": {
+    "z_m": 1.8446180555555556e-05,
+    "z_f": 0.00943305121527778,
+    "z_e": 0.16748182508681195,
+    "J": 0.02636569552951453,
+    "executions": 512,
+    "mean_hazardous_energization_s": 0.1328125,
+    "mean_flooding_s": 67.91796875,
+    "mean_energy_kwh": 2.679709201388991,
+    "executions_with_hazardous_energization": 17,
+    "executions_with_flooding": 48,
+    "p1_satisfied": 495,
+    "p1_verdicts_disagree": 0,
+    "p2_satisfied": 464,
+    "p2_verdicts_disagree": 0,
+    "p3_satisfied": 507,
+    "p3_verdicts_disagree": 0,
+    "p4_satisfied": 496,
+    "p4_verdicts_disagree": 0
+   }
+  },
+  "A2": {
+   "architecture_id": "a_5c18f16c5403",
+   "decisions": {
+    "comm_topology": "shared",
+    "methane_interlock": "local",
+    "water_sensor": "basic",
+    "methane_sensor": "basic",
+    "interlock_sensor": "precise",
+    "link": "slow",
+    "pump": "large",
+    "methane_stale_policy": "hold_last",
+    "water_stale_policy": "hold_last",
+    "command_stale_policy": "hold_last",
+    "interlock_stale_policy": "fail_safe_on_timeout",
+    "water_high_m": 1.5988926437701134,
+    "water_low_m": 0.5118687917188478,
+    "methane_inhibit_pct": 0.9269190412546284,
+    "methane_release_pct": 0.7091431271383934,
+    "interlock_inhibit_pct": 0.9237383178834472
+   },
+   "summary": {
+    "z_m": 1.0850694444444444e-06,
+    "z_f": 0.0,
+    "z_e": 0.21063123914929982,
+    "J": 0.021073974609374428,
+    "executions": 512,
+    "mean_hazardous_energization_s": 0.0078125,
+    "mean_flooding_s": 0.0,
+    "mean_energy_kwh": 3.370099826388797,
+    "executions_with_hazardous_energization": 4,
+    "executions_with_flooding": 0,
+    "p1_satisfied": 508,
+    "p1_verdicts_disagree": 0,
+    "p2_satisfied": 512,
+    "p2_verdicts_disagree": 0,
+    "p3_satisfied": 512,
+    "p3_verdicts_disagree": 0,
+    "p4_satisfied": 512,
+    "p4_verdicts_disagree": 0
+   }
+  },
+  "A3": {
+   "architecture_id": "a_e9883badaf9e",
+   "decisions": {
+    "comm_topology": "independent",
+    "methane_interlock": "local",
+    "water_sensor": "precise",
+    "methane_sensor": "basic",
+    "interlock_sensor": "basic",
+    "link": "slow",
+    "pump": "standard",
+    "methane_stale_policy": "fail_safe_on_timeout",
+    "water_stale_policy": "hold_last",
+    "command_stale_policy": "hold_last",
+    "interlock_stale_policy": "hold_last",
+    "water_high_m": 2.234267772734165,
+    "water_low_m": 0.5243906676769257,
+    "methane_inhibit_pct": 0.9260291472077369,
+    "methane_release_pct": 0.75,
+    "interlock_inhibit_pct": 0.8880047768354415
+   },
+   "summary": {
+    "z_m": 1.1393229166666667e-05,
+    "z_f": 0.007313639322916667,
+    "z_e": 0.16878339979384346,
+    "J": 0.02430591159396768,
+    "executions": 512,
+    "mean_hazardous_energization_s": 0.08203125,
+    "mean_flooding_s": 52.658203125,
+    "mean_energy_kwh": 2.7005343967014954,
+    "executions_with_hazardous_energization": 15,
+    "executions_with_flooding": 43,
+    "p1_satisfied": 497,
+    "p1_verdicts_disagree": 0,
+    "p2_satisfied": 469,
+    "p2_verdicts_disagree": 0,
+    "p3_satisfied": 510,
+    "p3_verdicts_disagree": 0,
+    "p4_satisfied": 493,
+    "p4_verdicts_disagree": 0
+   }
+  },
+  "A4": {
+   "architecture_id": "a_e542dc4ceeca",
+   "decisions": {
+    "comm_topology": "shared",
+    "methane_interlock": "none",
+    "water_sensor": "precise",
+    "methane_sensor": "basic",
+    "interlock_sensor": "basic",
+    "link": "fast",
+    "pump": "standard",
+    "methane_stale_policy": "hold_last",
+    "water_stale_policy": "hold_last",
+    "command_stale_policy": "fail_safe_on_timeout",
+    "interlock_stale_policy": "fail_safe_on_timeout",
+    "water_high_m": 2.6,
+    "water_low_m": 0.5930135905742645,
+    "methane_inhibit_pct": 0.6014922633767128,
+    "methane_release_pct": 0.3,
+    "interlock_inhibit_pct": 0.9
+   },
+   "summary": {
+    "z_m": 0.0,
+    "z_f": 0.5523404947916667,
+    "z_e": 0.011077880859374969,
+    "J": 0.5534482828776042,
+    "executions": 512,
+    "mean_hazardous_energization_s": 0.0,
+    "mean_flooding_s": 3976.8515625,
+    "mean_energy_kwh": 0.1772460937499995,
+    "executions_with_hazardous_energization": 0,
+    "executions_with_flooding": 507,
+    "p1_satisfied": 512,
+    "p1_verdicts_disagree": 0,
+    "p2_satisfied": 5,
+    "p2_verdicts_disagree": 0,
+    "p3_satisfied": 512,
+    "p3_verdicts_disagree": 0,
+    "p4_satisfied": 0,
+    "p4_verdicts_disagree": 0
+   }
+  },
+  "A5": {
+   "architecture_id": "a_89c98d298c37",
+   "decisions": {
+    "comm_topology": "shared",
+    "methane_interlock": "none",
+    "water_sensor": "basic",
+    "methane_sensor": "basic",
+    "interlock_sensor": "basic",
+    "link": "slow",
+    "pump": "large",
+    "methane_stale_policy": "fail_safe_on_timeout",
+    "water_stale_policy": "hold_last",
+    "command_stale_policy": "fail_safe_on_timeout",
+    "interlock_stale_policy": "fail_safe_on_timeout",
+    "water_high_m": 1.5634875098817493,
+    "water_low_m": 0.5863742075193803,
+    "methane_inhibit_pct": 0.9084092396599232,
+    "methane_release_pct": 0.5995123643953262,
+    "interlock_inhibit_pct": 0.9
+   },
+   "summary": {
+    "z_m": 0.00014241536458333334,
+    "z_f": 0.0007378472222222222,
+    "z_e": 0.20782307942707767,
+    "J": 0.022944308810763325,
+    "executions": 512,
+    "mean_hazardous_energization_s": 1.025390625,
+    "mean_flooding_s": 5.3125,
+    "mean_energy_kwh": 3.3251692708332428,
+    "executions_with_hazardous_energization": 86,
+    "executions_with_flooding": 6,
+    "p1_satisfied": 426,
+    "p1_verdicts_disagree": 0,
+    "p2_satisfied": 506,
+    "p2_verdicts_disagree": 0,
+    "p3_satisfied": 476,
+    "p3_verdicts_disagree": 0,
+    "p4_satisfied": 510,
+    "p4_verdicts_disagree": 0
+   }
+  }
+ }
+}

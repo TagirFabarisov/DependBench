@@ -125,16 +125,20 @@ with other extras. On Python 3.13 and 3.14 use `python -m pip install ".[rl,optu
 FIBlock toolbox of `github.com/TagirFabarisov/FIBlock` (see `../simulink/README.md`). Nothing is claimed for other
 MATLAB releases or operating systems.
 
-**Configured, not yet executed.** `.github/workflows/tests.yml` runs the same procedure on Linux, Windows and macOS for
-Python 3.10 to 3.14 on GitHub's machines. It has not been run in its present form; until it has, Linux and Windows are
-not verified.
+**Executed on GitHub's machines** (`.github/workflows/tests.yml`, run of 1 December 2026 for commit `cab877c`): the
+same procedure — both packages built, installed into a clean interpreter, tests run from a folder outside the source,
+the check script, then the tests with the optional packages — passed on **Linux with Python 3.10 to 3.14** and on
+**Windows with Python 3.10 to 3.14**, and the tests of the library examples passed on Linux with Python 3.12. The
+check script compares the execution of seed 1 with its documented value to six decimals, so that value was reproduced
+on both systems. On GitHub's macOS machines Python 3.14 passed; the Python 3.10 job never obtained a machine (they
+are few), which GitHub reports as a failed run although no test failed. macOS is covered by the table above.
 
 **Not tested.** Python implementations other than CPython; 32-bit systems; NumPy 1.x.
 
 What is guaranteed about repeatability: the same arguments give the same result in any process and for any number of
 worker processes on one installation (verified). Across the Python and NumPy versions of the table the execution of seed 1 gave the same values to the last digit;
-across operating systems this is expected but not yet verified, which is why stored reference values are compared
-within a tolerance.
+on Linux and Windows the documented value of seed 1 was reproduced to six decimals (digit-for-digit equality across
+operating systems was not examined, which is why stored reference values are compared within a tolerance).
 
 ## Common problems
 
@@ -152,5 +156,5 @@ within a tolerance.
 
 - The package version is `riskcps.__version__`; the physical model has its own version (`minepump_v2_illustrative` 2.0),
   recorded in every result.
-- For a campaign whose results are to be repeated, record the exact environment as `experiments/requirements.txt` does,
+- For a campaign whose results are to be repeated, record the exact environment as `paper/requirements-complete.txt` does,
   not only the ranges of `pyproject.toml`.

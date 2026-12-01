@@ -1,0 +1,215 @@
+{
+ "method": "ppo",
+ "proposals": 256,
+ "valid_proposals": 225,
+ "invalid_proposals": 31,
+ "unique_architectures": 225,
+ "repeated_proposals": 0,
+ "read_from_store_in_this_run": 0,
+ "simulation_executions_attributed_to_this_method": 72000,
+ "executions_per_architecture": 320,
+ "elapsed_seconds_of_this_run": 4960.453026917,
+ "workers": 5,
+ "best": {
+  "proposal": 249,
+  "architecture_id": "a_e9883badaf9e",
+  "decisions": {
+   "comm_topology": "independent",
+   "methane_interlock": "local",
+   "water_sensor": "precise",
+   "methane_sensor": "basic",
+   "interlock_sensor": "basic",
+   "link": "slow",
+   "pump": "standard",
+   "methane_stale_policy": "fail_safe_on_timeout",
+   "water_stale_policy": "hold_last",
+   "command_stale_policy": "hold_last",
+   "interlock_stale_policy": "hold_last",
+   "water_high_m": 2.234267772734165,
+   "water_low_m": 0.5243906676769257,
+   "methane_inhibit_pct": 0.9260291472077369,
+   "methane_release_pct": 0.75,
+   "interlock_inhibit_pct": 0.8880047768354415
+  },
+  "J": 0.03818378363715423,
+  "z_m": 4.340277777777778e-06,
+  "z_f": 0.016536892361111114,
+  "z_e": 0.21603488498265339
+ },
+ "provenance": {
+  "python": "3.9.6",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "machine": "arm64",
+  "cpu_count": 10,
+  "versions": {
+   "riskcps": "0.5.0",
+   "fiblock": "0.3.1",
+   "numpy": "2.0.2",
+   "rtamt": "0.4.10",
+   "optuna": "5.0.0",
+   "gymnasium": "1.1.1",
+   "stable_baselines3": "2.7.1",
+   "torch": "2.8.0"
+  },
+  "source_commit": "d885457ca2415ff3431d72db4aa25d924b69da51",
+  "package_source_unchanged_since_commit": true,
+  "paper_code_sha256": "740abf8ef7a88f29b0933bcceaac4f12f8baab856ab011f860c6a2758a0f6692"
+ },
+ "config": {
+  "schema": "riskcps-paper-campaign-1",
+  "description": "Experiments of Section 4 of the SEAMS 2027 paper. The requirements, the objective and its weights are the researcher's illustrative choices for this demonstration; they are not part of RiskCPS and not mining-industry requirements.",
+  "model_profile": "minepump_v2_illustrative",
+  "horizon_s": 7200.0,
+  "conditions": [
+   "nominal",
+   "low_demand",
+   "high_demand",
+   "high_methane"
+  ],
+  "fault_window": {
+   "start_s": 2400.0,
+   "duration_s": 1800.0
+  },
+  "fault_scenarios": {
+   "F0": {
+    "description": "fault-free reference",
+    "faults": []
+   },
+   "F1": {
+    "description": "loss of sensing communication",
+    "faults": [
+     {
+      "point": {
+       "independent": "methane_link.message",
+       "shared": "sensor_link.message"
+      },
+      "type": "PacketLoss",
+      "value": 1.0
+     }
+    ]
+   },
+   "F2": {
+    "description": "loss of pump commands",
+    "faults": [
+     {
+      "point": "command_link.message",
+      "type": "PacketLoss",
+      "value": 1.0
+     }
+    ]
+   },
+   "F3": {
+    "description": "ventilation delivers 40 % of its flow",
+    "faults": [
+     {
+      "point": "ventilation.actual_m3_s",
+      "type": "Gain",
+      "value": 0.4
+     }
+    ]
+   },
+   "F4": {
+    "description": "controller's methane measurement reads 0.3 % low",
+    "faults": [
+     {
+      "point": "controller.methane_input_pct",
+      "type": "Bias",
+      "value": -0.3
+     }
+    ]
+   }
+  },
+  "design_space": {
+   "explored": "the 16 decisions of riskcps.adapters.dse.DesignEncoding() with their default options and ranges",
+   "numerical_ranges": {
+    "water_high_m": [
+     1.5,
+     2.6
+    ],
+    "water_low_m": [
+     0.5,
+     1.4
+    ],
+    "methane_inhibit_pct": [
+     0.6,
+     0.95
+    ],
+    "methane_release_pct": [
+     0.3,
+     0.75
+    ],
+    "interlock_inhibit_pct": [
+     0.7,
+     0.95
+    ]
+   },
+   "fixed": {
+    "ventilation": "baseline",
+    "interlock_hysteresis_pct": 0.2,
+    "methane_timeout_s": 25.0,
+    "water_timeout_s": 30.0,
+    "command_timeout_s": 25.0,
+    "interlock_timeout_s": 25.0
+   }
+  },
+  "requirements": {
+   "signals": {
+    "h": "sump.level_m",
+    "c": "methane.concentration_pct",
+    "u": "pump.energized"
+   },
+   "P1": "G(c < 1.0 or u = 0)",
+   "P2": "G(h <= 3.0)",
+   "P3": "G(c >= 1.0 -> F[0,5](u = 0))",
+   "P4": "G((h >= 2.6 and c < 0.6) -> F[0,30](u = 1))"
+  },
+  "objective": {
+   "formula": "J = 10 mean(z_m) + mean(z_f) + 0.1 mean(z_e)",
+   "weights": {
+    "z_m": 10.0,
+    "z_f": 1.0,
+    "z_e": 0.1
+   },
+   "p_max_kw": 8.0,
+   "invalid_proposal_value": 11.1,
+   "invalid_note": "a proposal that violates a compatibility constraint is not simulated and receives the largest value J can take"
+  },
+  "exploration": {
+   "seeds": {
+    "first": 1,
+    "count": 16
+   },
+   "budget_per_method": 256,
+   "optuna": {
+    "sampler": "TPE",
+    "seed": 42
+   },
+   "ppo": {
+    "seed": 42,
+    "n_steps": 64,
+    "batch_size": 32
+   }
+  },
+  "reevaluation": {
+   "seeds": {
+    "first": 1001,
+    "count": 256
+   },
+   "max_architectures": 8
+  },
+  "smoke": {
+   "conditions": [
+    "nominal",
+    "high_methane"
+   ],
+   "exploration_seeds": 2,
+   "budget_per_method": 4,
+   "ppo_n_steps": 2,
+   "ppo_batch_size": 2,
+   "reevaluation_seeds": 3,
+   "horizon_s": 7200.0
+  },
+  "smoke_run": false
+ },
+ "method_specific": "PPO with a Gaussian policy over [-1, 1]^16 (actions clipped to the box), one-step episodes, a constant observation; a decision that does not apply is ignored when the action is decoded; an invalid proposal receives the reward -J with the largest value of J"
+}

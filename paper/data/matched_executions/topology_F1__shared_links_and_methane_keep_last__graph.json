@@ -1,0 +1,529 @@
+{
+ "schema": "riskcps-graph-2",
+ "architecture_id": "a_5622f7b36095",
+ "structure_id": "comm_topology=shared|methane_interlock=none",
+ "nodes": [
+  {
+   "id": "water_environment",
+   "kind": "environment",
+   "variant": null,
+   "architecture_presence_condition": null,
+   "component": "water_environment",
+   "parameters": {
+    "inflow_mean_m3_s": 0.005,
+    "inflow_std_m3_s": 0.002,
+    "sump.inflow_correlation_time_s": 99.49916247342207,
+    "sump.surge_rate_per_s": 0.00018518518518518518,
+    "sump.surge_volume_mean_m3": 3.0
+   },
+   "decisions": {},
+   "signals": [
+    "sump.inflow_background_m3_s",
+    "sump.inflow_total_m3_s",
+    "sump.surge_m3"
+   ],
+   "injection_points": []
+  },
+  {
+   "id": "methane_source",
+   "kind": "environment",
+   "variant": null,
+   "architecture_presence_condition": null,
+   "component": "methane_source",
+   "parameters": {
+    "methane.background_m3_s": 0.0045,
+    "methane.release_duration_s": 120.0,
+    "methane.release_volume_cap_m3": 4.5,
+    "methane.release_volume_scale_m3": 1.5,
+    "methane_release_rate_per_s": 0.0
+   },
+   "decisions": {},
+   "signals": [
+    "methane.emission_m3_s"
+   ],
+   "injection_points": []
+  },
+  {
+   "id": "ventilation",
+   "kind": "ventilation",
+   "variant": "baseline",
+   "architecture_presence_condition": null,
+   "component": "ventilation",
+   "parameters": {
+    "ventilation.nominal_flow_m3_s": 0.9,
+    "ventilation.passive_flow_m3_s": 0.0,
+    "ventilation.response_time_s": 0.0
+   },
+   "decisions": {
+    "ventilation": "baseline"
+   },
+   "signals": [
+    "ventilation.actual_m3_s",
+    "ventilation.available",
+    "ventilation.raw_actual_m3_s",
+    "ventilation.request_m3_s"
+   ],
+   "injection_points": [
+    "ventilation.actual_m3_s",
+    "ventilation.available",
+    "ventilation.request_m3_s"
+   ]
+  },
+  {
+   "id": "methane_zone",
+   "kind": "physical",
+   "variant": null,
+   "architecture_presence_condition": null,
+   "component": "methane",
+   "parameters": {
+    "methane.initial_mean_pct": 0.5,
+    "methane.initial_std_pct": 0.1,
+    "station.volume_m3": 300.0
+   },
+   "decisions": {},
+   "signals": [
+    "methane.concentration_pct"
+   ],
+   "injection_points": [
+    "methane_sensor.input_pct",
+    "ventilation.actual_m3_s"
+   ]
+  },
+  {
+   "id": "sump",
+   "kind": "physical",
+   "variant": null,
+   "architecture_presence_condition": null,
+   "component": "sump",
+   "parameters": {
+    "sump.area_m2": 10.0,
+    "sump.flood_level_m": 3.0,
+    "sump.initial_level_mean_m": 1.5,
+    "sump.initial_level_std_m": 0.3
+   },
+   "decisions": {},
+   "signals": [
+    "sump.level_m"
+   ],
+   "injection_points": [
+    "pump.capacity_m3_s",
+    "water_sensor.input_m"
+   ]
+  },
+  {
+   "id": "water_sensor",
+   "kind": "sensor",
+   "variant": "basic",
+   "architecture_presence_condition": null,
+   "component": "water_sensor",
+   "parameters": {
+    "water_sensor.noise_std_m": 0.05,
+    "water_sensor.period_s": 10.0
+   },
+   "decisions": {
+    "water_sensor": "basic"
+   },
+   "signals": [
+    "water_sensor.reading_m"
+   ],
+   "injection_points": [
+    "water_sensor.input_m",
+    "water_sensor.reading_m"
+   ]
+  },
+  {
+   "id": "methane_sensor",
+   "kind": "sensor",
+   "variant": "basic",
+   "architecture_presence_condition": null,
+   "component": "methane_sensor",
+   "parameters": {
+    "methane_sensor.noise_std_pct": 0.05,
+    "methane_sensor.period_s": 10.0
+   },
+   "decisions": {
+    "methane_sensor": "basic"
+   },
+   "signals": [
+    "methane_sensor.reading_pct"
+   ],
+   "injection_points": [
+    "methane_sensor.input_pct",
+    "methane_sensor.reading_pct"
+   ]
+  },
+  {
+   "id": "sensor_link",
+   "kind": "link",
+   "variant": "fast",
+   "architecture_presence_condition": {
+    "comm_topology": "shared"
+   },
+   "component": "sensor_link",
+   "parameters": {
+    "link.latency_s": 0.5
+   },
+   "decisions": {
+    "link": "fast",
+    "comm_topology": "shared"
+   },
+   "signals": [],
+   "injection_points": [
+    "controller.methane_input_pct",
+    "controller.water_input_m",
+    "methane_sensor.reading_pct",
+    "sensor_link.message",
+    "sensor_link.methane_payload_pct",
+    "sensor_link.water_payload_m",
+    "water_sensor.reading_m"
+   ]
+  },
+  {
+   "id": "command_link",
+   "kind": "link",
+   "variant": "fast",
+   "architecture_presence_condition": null,
+   "component": "command_link",
+   "parameters": {
+    "link.latency_s": 0.5
+   },
+   "decisions": {
+    "link": "fast",
+    "comm_topology": "shared"
+   },
+   "signals": [],
+   "injection_points": [
+    "command_link.message",
+    "command_link.payload",
+    "controller.command",
+    "pump.command_received"
+   ]
+  },
+  {
+   "id": "supervisory_controller",
+   "kind": "control",
+   "variant": null,
+   "architecture_presence_condition": null,
+   "component": "controller",
+   "parameters": {
+    "controller.period_s": 5.0,
+    "controller.stuck_after_s": 3600.0
+   },
+   "decisions": {
+    "water_high_m": 2.0,
+    "water_low_m": 1.0,
+    "methane_inhibit_pct": 0.8,
+    "methane_release_pct": 0.6,
+    "methane_stale_policy": "hold_last",
+    "water_stale_policy": "hold_last",
+    "methane_timeout_s": 25.0,
+    "water_timeout_s": 30.0
+   },
+   "signals": [
+    "controller.command",
+    "controller.methane_age_s",
+    "controller.methane_input_pct",
+    "controller.methane_stale",
+    "controller.state",
+    "controller.stuck",
+    "controller.water_age_s",
+    "controller.water_input_m",
+    "controller.water_stale"
+   ],
+   "injection_points": [
+    "controller.command",
+    "controller.methane_input_pct",
+    "controller.water_input_m",
+    "sensor_link.message",
+    "sensor_link.methane_payload_pct",
+    "sensor_link.water_payload_m"
+   ]
+  },
+  {
+   "id": "pump_motor",
+   "kind": "actuator",
+   "variant": "standard",
+   "architecture_presence_condition": null,
+   "component": "pump",
+   "parameters": {
+    "pump.rated_power_kw": 5.0,
+    "pump.tau_down_s": 5.0,
+    "pump.tau_up_s": 5.0
+   },
+   "decisions": {
+    "pump": "standard",
+    "command_stale_policy": "fail_safe_on_timeout",
+    "command_timeout_s": 25.0
+   },
+   "signals": [
+    "pump.command",
+    "pump.command_age_s",
+    "pump.energized",
+    "pump.power_kw",
+    "pump.speed_fraction"
+   ],
+   "injection_points": [
+    "command_link.message",
+    "command_link.payload",
+    "pump.command_received",
+    "pump.power_available"
+   ]
+  },
+  {
+   "id": "pump_hydraulics",
+   "kind": "actuator",
+   "variant": "standard",
+   "architecture_presence_condition": null,
+   "component": "pump_hydraulics",
+   "parameters": {
+    "pump.rated_flow_m3_s": 0.02,
+    "pump.shutoff_head_m": 12.0,
+    "pump.static_head_m": 4.0
+   },
+   "decisions": {
+    "pump": "standard"
+   },
+   "signals": [
+    "pump.discharge_m3_s",
+    "pump.hydraulic_active"
+   ],
+   "injection_points": [
+    "pump.capacity_m3_s"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "source_id": "water_environment",
+   "target_id": "sump",
+   "signal": "water inflow",
+   "units": "m3/s",
+   "data_type": "float",
+   "latency_semantics": "per physics step, exogenous",
+   "fault_point_id": null,
+   "fault_point_ids": [],
+   "signals": [
+    "sump.inflow_total_m3_s",
+    "sump.inflow_background_m3_s",
+    "sump.surge_m3"
+   ],
+   "architecture_presence_condition": null
+  },
+  {
+   "source_id": "ventilation",
+   "target_id": "methane_zone",
+   "signal": "fresh-air flow",
+   "units": "m3/s",
+   "data_type": "float",
+   "latency_semantics": "held constant over a physics step",
+   "fault_point_id": "ventilation.request_m3_s",
+   "fault_point_ids": [
+    "ventilation.request_m3_s",
+    "ventilation.available",
+    "ventilation.actual_m3_s"
+   ],
+   "signals": [
+    "ventilation.actual_m3_s"
+   ],
+   "architecture_presence_condition": null
+  },
+  {
+   "source_id": "methane_source",
+   "target_id": "methane_zone",
+   "signal": "methane emission",
+   "units": "m3/s",
+   "data_type": "float",
+   "latency_semantics": "piecewise constant, exogenous",
+   "fault_point_id": null,
+   "fault_point_ids": [],
+   "signals": [
+    "methane.emission_m3_s"
+   ],
+   "architecture_presence_condition": null
+  },
+  {
+   "source_id": "pump_motor",
+   "target_id": "pump_hydraulics",
+   "signal": "rotor speed",
+   "units": "1",
+   "data_type": "float",
+   "latency_semantics": "first-order response",
+   "fault_point_id": "pump.power_available",
+   "fault_point_ids": [
+    "pump.power_available"
+   ],
+   "signals": [
+    "pump.speed_fraction"
+   ],
+   "architecture_presence_condition": null
+  },
+  {
+   "source_id": "pump_hydraulics",
+   "target_id": "sump",
+   "signal": "discharge",
+   "units": "m3/s",
+   "data_type": "float",
+   "latency_semantics": "per physics step",
+   "fault_point_id": "pump.capacity_m3_s",
+   "fault_point_ids": [
+    "pump.capacity_m3_s"
+   ],
+   "signals": [
+    "pump.discharge_m3_s"
+   ],
+   "architecture_presence_condition": null
+  },
+  {
+   "source_id": "supervisory_controller",
+   "target_id": "command_link",
+   "signal": "pump command",
+   "units": null,
+   "data_type": "boolean",
+   "latency_semantics": "issued every 5 s",
+   "fault_point_id": "controller.command",
+   "fault_point_ids": [
+    "controller.command"
+   ],
+   "signals": [
+    "controller.command"
+   ],
+   "architecture_presence_condition": null
+  },
+  {
+   "source_id": "command_link",
+   "target_id": "pump_motor",
+   "signal": "delivered messages",
+   "units": null,
+   "data_type": "message",
+   "latency_semantics": "delivered 0.5 s after sending",
+   "fault_point_id": "command_link.payload",
+   "fault_point_ids": [
+    "command_link.payload",
+    "command_link.message",
+    "pump.command_received"
+   ],
+   "signals": [
+    "pump.command"
+   ],
+   "architecture_presence_condition": null
+  },
+  {
+   "source_id": "sensor_link",
+   "target_id": "supervisory_controller",
+   "signal": "delivered messages",
+   "units": null,
+   "data_type": "message",
+   "latency_semantics": "delivered 0.5 s after sending",
+   "fault_point_id": "sensor_link.water_payload_m",
+   "fault_point_ids": [
+    "sensor_link.water_payload_m",
+    "sensor_link.methane_payload_pct",
+    "sensor_link.message",
+    "controller.water_input_m",
+    "controller.methane_input_pct"
+   ],
+   "signals": [
+    "controller.water_input_m",
+    "controller.methane_input_pct"
+   ],
+   "architecture_presence_condition": {
+    "comm_topology": "shared"
+   }
+  },
+  {
+   "source_id": "sump",
+   "target_id": "water_sensor",
+   "signal": "true water_level",
+   "units": "m",
+   "data_type": "float",
+   "latency_semantics": "sampled every 10 s",
+   "fault_point_id": "water_sensor.input_m",
+   "fault_point_ids": [
+    "water_sensor.input_m"
+   ],
+   "signals": [
+    "sump.level_m"
+   ],
+   "architecture_presence_condition": null
+  },
+  {
+   "source_id": "water_sensor",
+   "target_id": "sensor_link",
+   "signal": "water_level reading",
+   "units": "m",
+   "data_type": "float",
+   "latency_semantics": "sent at the sampling instant",
+   "fault_point_id": "water_sensor.reading_m",
+   "fault_point_ids": [
+    "water_sensor.reading_m"
+   ],
+   "signals": [
+    "water_sensor.reading_m"
+   ],
+   "architecture_presence_condition": {
+    "comm_topology": "shared"
+   }
+  },
+  {
+   "source_id": "methane_zone",
+   "target_id": "methane_sensor",
+   "signal": "true methane",
+   "units": "%",
+   "data_type": "float",
+   "latency_semantics": "sampled every 10 s",
+   "fault_point_id": "methane_sensor.input_pct",
+   "fault_point_ids": [
+    "methane_sensor.input_pct"
+   ],
+   "signals": [
+    "methane.concentration_pct"
+   ],
+   "architecture_presence_condition": null
+  },
+  {
+   "source_id": "methane_sensor",
+   "target_id": "sensor_link",
+   "signal": "methane reading",
+   "units": "%",
+   "data_type": "float",
+   "latency_semantics": "sent at the sampling instant",
+   "fault_point_id": "methane_sensor.reading_pct",
+   "fault_point_ids": [
+    "methane_sensor.reading_pct"
+   ],
+   "signals": [
+    "methane_sensor.reading_pct"
+   ],
+   "architecture_presence_condition": {
+    "comm_topology": "shared"
+   }
+  }
+ ],
+ "injection_points": [
+  "command_link.message",
+  "command_link.payload",
+  "controller.command",
+  "controller.methane_input_pct",
+  "controller.water_input_m",
+  "methane_sensor.input_pct",
+  "methane_sensor.reading_pct",
+  "pump.capacity_m3_s",
+  "pump.command_received",
+  "pump.power_available",
+  "sensor_link.message",
+  "sensor_link.methane_payload_pct",
+  "sensor_link.water_payload_m",
+  "ventilation.actual_m3_s",
+  "ventilation.available",
+  "ventilation.request_m3_s",
+  "water_sensor.input_m",
+  "water_sensor.reading_m"
+ ],
+ "component_nodes": {
+  "controller": "supervisory_controller",
+  "interlock": "methane_interlock_gate",
+  "interlock_sensor": "methane_interlock_sensor",
+  "pump": "pump_motor",
+  "methane": "methane_zone"
+ }
+}
