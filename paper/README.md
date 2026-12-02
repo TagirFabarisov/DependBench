@@ -63,6 +63,9 @@ the moment of the interruption is lost.
 | 7 Figures | `figures/scripts/make_figures.py` | `figures/generated/` |
 | Transfer to Simulink (needs MATLAB R2024b and the MATLAB FIBlock toolbox; not part of `run_all.py`) | `experiments/export_for_simulink.py`, then in MATLAB `experiments/run_simulink_transfer.m` | `data/simulink/` |
 
+The two figures of Section 4.3 are made by `python paper/figures/scripts/make_final_figures.py` from stored data and
+the exported Simulink diagrams (`figures/generated/fig_results_final.pdf`, `fig_python_simulink_final.pdf`).
+
 Stages 6 and 7 read stored data only: `python paper/analysis/build_tables.py && python paper/figures/scripts/make_figures.py`
 regenerates every table and figure without any simulation.
 
