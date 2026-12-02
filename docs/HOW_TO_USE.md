@@ -1,7 +1,7 @@
-# How to use RiskCPS from your own method
+# How to use DependBench from your own method
 
 A guide for a developer who connects an independent research method (architecture optimisation, design-space
-exploration, reinforcement learning, dependability analysis, testing) to RiskCPS **without changing RiskCPS**.
+exploration, reinforcement learning, dependability analysis, testing) to DependBench **without changing DependBench**.
 
 It describes package version 0.5.0 with the physical model `minepump_v2_illustrative` 2.0. Every code block in this
 file is executed by `tests/test_how_to_use.py`, in the order in which it appears, so what you read here runs.
@@ -17,7 +17,7 @@ files, the structure graph in detail and a controller of your own are described 
 
 ## Contents
 
-0. [What RiskCPS gives you, and what it leaves to you](#0-what-riskcps-gives-you-and-what-it-leaves-to-you)
+0. [What DependBench gives you, and what it leaves to you](#0-what-dependbench-gives-you-and-what-it-leaves-to-you)
 1. [Installation and a first check](#1-installation-and-a-first-check)
 2. [Architecture](#2-architecture)
 3. [Operating conditions](#3-operating-conditions)
@@ -33,26 +33,26 @@ files, the structure graph in detail and a controller of your own are described 
 
 ---
 
-## 0. What RiskCPS gives you, and what it leaves to you
+## 0. What DependBench gives you, and what it leaves to you
 
-RiskCPS is an executable model of one mine dewatering station: a water sump with stochastic inflow, a ventilated
+DependBench is an executable model of one mine dewatering station: a water sump with stochastic inflow, a ventilated
 atmosphere into which methane is released, sensors, communication links, a supervisory controller, an optional
 independent methane interlock, a pump, and a ventilation component. You give it three things and get one back:
 
 | You give | Class | What it is |
 |---|---|---|
-| an **architecture** | `riskcps.Architecture` | which components and connections exist, which component variants, thresholds, timeouts and policies. This is the thing a design method varies. |
-| **operating conditions** and a **seed** | `riskcps.Conditions`, an integer | the environment: scenario, duration, time step, and the random realisation of water inflow, surges and methane releases |
+| an **architecture** | `dependbench.Architecture` | which components and connections exist, which component variants, thresholds, timeouts and policies. This is the thing a design method varies. |
+| **operating conditions** and a **seed** | `dependbench.Conditions`, an integer | the environment: scenario, duration, time step, and the random realisation of water inflow, surges and methane releases |
 | optionally **faults** | FIBlock-Python objects | what goes wrong, where and when |
 
 | You get | Class | What it contains |
 |---|---|---|
-| a **result** | `riskcps.Result` | signals (true physical state, sensor readings, controller and motor state), events, fault evidence, physical metrics with units, provenance |
+| a **result** | `dependbench.Result` | signals (true physical state, sensor readings, controller and motor state), events, fault evidence, physical metrics with units, provenance |
 
-**RiskCPS evaluates nothing.** A result contains no requirement outcome, no robustness value, no reward and no verdict.
+**DependBench evaluates nothing.** A result contains no requirement outcome, no robustness value, no reward and no verdict.
 Requirements, objectives, statistics and decisions are written by you on the returned data (section 7).
 
-Keep three kinds of cause apart; RiskCPS does, and records which is which:
+Keep three kinds of cause apart; DependBench does, and records which is which:
 
 - **Environmental inputs (exogenous).** Initial water level and methane concentration, the water inflow of every
   step, surges, and the methane release events. They depend only on `Conditions` and the seed: never on the
@@ -72,7 +72,7 @@ regulatory claim is made (section 10).
 
 Requirements: Python 3.9 or later, NumPy, FIBlock-Python ≥ 0.3 (the versions that were tested are listed in
 [INSTALLATION.md](INSTALLATION.md)). FIBlock-Python is not on the Python Package Index, so it is installed first from
-its repository, then RiskCPS from the folder of this repository:
+its repository, then DependBench from the folder of this repository:
 
 ```bash
 python -m venv .venv
@@ -87,10 +87,10 @@ Check the installation:
 
 ```python
 import fiblock
-import riskcps as rc
+import dependbench as dbench
 
-print(rc.__version__, fiblock.__version__)                  # 0.5.0 and the FIBlock-Python version (0.3 or later)
-result = rc.simulate(seed=1)                                # default architecture, nominal conditions, 7,200 s
+print(dbench.__version__, fiblock.__version__)                  # 0.5.0 and the FIBlock-Python version (0.3 or later)
+result = dbench.simulate(seed=1)                                # default architecture, nominal conditions, 7,200 s
 print(result)                                               # Result(run_..., minepump_v2_illustrative, seed=1, ...)
 print(result.metrics["water_removed_m3"], result.metric_units["water_removed_m3"])      # 48.57465536330982 m3
 assert abs(result.metrics["water_removed_m3"] - 48.57465536330982) < 1e-6
@@ -101,11 +101,12 @@ Python version tested ([INSTALLATION.md](INSTALLATION.md) lists them). To run th
 project's own tests against your installation: `python -m pytest` in a checkout of the repository.
 
 The code blocks of this guide build on one another: a later block uses the names (`arch`, `cond`, `faults`, ...)
-defined in earlier ones, so run them in order from the top. Everything below assumes these imports:
+defined in earlier ones, so run them in order from the top. Everything below assumes these imports; `dbench` is the
+short name under which the package is imported in all documents and examples (a convention only):
 
 ```python
 import numpy as np
-import riskcps as rc
+import dependbench as dbench
 from fiblock import (Bias, Gain, Noise, Drift, StuckAt, Freeze, Delay, PacketLoss,           # fault types
                      Deterministic, FailureRate, FailureProbability, Never,                  # fault events (when)
                      ConstantTime, InfiniteTime, MeanTimeToRepair, Once,                     # fault effects (how long)
@@ -116,11 +117,11 @@ from fiblock import (Bias, Gain, Noise, Drift, StuckAt, Freeze, Delay, PacketLos
 
 ### 2.1 What can be chosen
 
-`rc.design_space()` returns the decisions as plain JSON-compatible data: a `dict` with the keys `schema`,
+`dbench.design_space()` returns the decisions as plain JSON-compatible data: a `dict` with the keys `schema`,
 `model_profile`, `decisions`, `constraints`, `overrides`, `note`.
 
 ```python
-space = rc.design_space()
+space = dbench.design_space()
 for d in space["decisions"]:
     if d["kind"] == "categorical":
         print(f'{d["name"]:26s} options {d["options"]}  default {d["default"]!r}  structural={d["structural"]}  applies when {d["applicable_when"]}')
@@ -160,14 +161,14 @@ units is in [`REFERENCE_TABLES.md`](REFERENCE_TABLES.md).
 
 ### 2.2 Creating an architecture
 
-`rc.Architecture` is an immutable dataclass; every field has a default, so `rc.Architecture()` is valid. It is
+`dbench.Architecture` is an immutable dataclass; every field has a default, so `dbench.Architecture()` is valid. It is
 validated when it is created.
 
 ```python
-default = rc.Architecture()
-arch = rc.Architecture(methane_interlock="local", comm_topology="shared", pump="large", water_high_m=2.2,
+default = dbench.Architecture()
+arch = dbench.Architecture(methane_interlock="local", comm_topology="shared", pump="large", water_high_m=2.2,
                        overrides={"ventilation.nominal_flow_m3_s": 1.2, "pump.tau_down_s": 3.0})
-same = rc.Architecture.from_dict({"methane_interlock": "local", "comm_topology": "shared", "pump": "large", "water_high_m": 2.2,
+same = dbench.Architecture.from_dict({"methane_interlock": "local", "comm_topology": "shared", "pump": "large", "water_high_m": 2.2,
                                   "overrides": {"pump.tau_down_s": 3.0, "ventilation.nominal_flow_m3_s": 1.2}})
 assert arch == same and arch.architecture_id == same.architecture_id       # identity does not depend on the order of keys
 variant = arch.replace(pump="standard")                                    # a changed copy; arch itself never changes
@@ -183,38 +184,38 @@ A random valid architecture, deterministic in its seed (categorical options unif
 their range, decisions without a range at their default, constraint violations redrawn):
 
 ```python
-candidates = [rc.random_architecture(seed=i) for i in range(5)]
-pinned = rc.random_architecture(seed=7, fixed={"methane_interlock": "local", "pump": "large"})
-with_my_ranges = rc.random_architecture(seed=7, ranges={"methane_timeout_s": (10.0, 60.0)})      # supply a range of your own
-assert rc.random_architecture(seed=3) == rc.random_architecture(seed=3)
+candidates = [dbench.random_architecture(seed=i) for i in range(5)]
+pinned = dbench.random_architecture(seed=7, fixed={"methane_interlock": "local", "pump": "large"})
+with_my_ranges = dbench.random_architecture(seed=7, ranges={"methane_timeout_s": (10.0, 60.0)})      # supply a range of your own
+assert dbench.random_architecture(seed=3) == dbench.random_architecture(seed=3)
 ```
 
 ### 2.3 Validation
 
-Invalid choices raise `rc.InvalidArchitecture` (a subclass of `ValueError`) when the architecture is created;
+Invalid choices raise `dbench.InvalidArchitecture` (a subclass of `ValueError`) when the architecture is created;
 out-of-range override values raise it when the architecture is first used with the model.
 
 ```python
 for bad in (dict(pump="huge"), dict(water_low_m=2.5), dict(methane_release_pct=0.9), dict(overrides={"pump.colour": 1.0})):
     try:
-        rc.Architecture(**bad)
-    except rc.InvalidArchitecture as e:
+        dbench.Architecture(**bad)
+    except dbench.InvalidArchitecture as e:
         print("InvalidArchitecture:", e)
 try:
-    rc.simulate(rc.Architecture(overrides={"pump.tau_up_s": -1.0}), seed=1)
-except rc.InvalidArchitecture as e:
+    dbench.simulate(dbench.Architecture(overrides={"pump.tau_up_s": -1.0}), seed=1)
+except dbench.InvalidArchitecture as e:
     print("InvalidArchitecture:", e)
 ```
 
-To test a candidate without running it, build the graph: `rc.graph(candidate)` performs the same validation.
+To test a candidate without running it, build the graph: `dbench.graph(candidate)` performs the same validation.
 
 ### 2.4 The structural graph
 
-`rc.graph(architecture)` returns the components and their typed connections as plain data, read off a system that was
+`dbench.graph(architecture)` returns the components and their typed connections as plain data, read off a system that was
 actually built (so it never names a connection that does not exist).
 
 ```python
-g = rc.graph(rc.Architecture(methane_interlock="local"))
+g = dbench.graph(dbench.Architecture(methane_interlock="local"))
 print(g.keys())                              # schema, architecture_id, structure_id, nodes, edges, injection_points
 print(sorted(g["nodes"][0]))                 # id, kind, variant, component, parameters, decisions, signals, injection_points, ...
 for e in g["edges"]:
@@ -234,7 +235,7 @@ values, the architecture `decisions` that concern it, the `signals` it owns, its
 
 ## 3. Operating conditions
 
-`rc.Conditions` is an immutable, validated dataclass. `rc.Conditions()` is the nominal scenario for 7,200 s on a 1 s
+`dbench.Conditions` is an immutable, validated dataclass. `dbench.Conditions()` is the nominal scenario for 7,200 s on a 1 s
 grid.
 
 | Field | Default | Meaning |
@@ -252,18 +253,18 @@ grid.
 | `overrides` | `()` | environmental parameters, for example `{"station.volume_m3": 400.0, "sump.surge_rate_per_s": 0.0}` |
 
 ```python
-nominal = rc.Conditions()
-short = rc.Conditions(scenario="high_methane", horizon_s=1800.0)
-deterministic = rc.Conditions(horizon_s=900.0, stochastic_releases=False, inflow_std_m3_s=0.0, initial_level_m=2.5, initial_methane_pct=0.3,
+nominal = dbench.Conditions()
+short = dbench.Conditions(scenario="high_methane", horizon_s=1800.0)
+deterministic = dbench.Conditions(horizon_s=900.0, stochastic_releases=False, inflow_std_m3_s=0.0, initial_level_m=2.5, initial_methane_pct=0.3,
                               release_events=[(100.0, 300.0, 6.0)], ventilation_schedule=[(600.0, 0.45)],
                               methane_thresholds_pct=(1.0, 1.5), overrides={"sump.surge_rate_per_s": 0.0})
 changed = short.replace(physics_dt_s=0.5)
-print(rc.SCENARIOS["high_methane"])
+print(dbench.SCENARIOS["high_methane"])
 print(short.environment_values())             # every environmental parameter as it will be used
 print(short.conditions_digest, short.n_steps)
 try:
-    rc.Conditions(scenario="storm")
-except rc.InvalidConditions as e:
+    dbench.Conditions(scenario="storm")
+except dbench.InvalidConditions as e:
     print("InvalidConditions:", e)
 ```
 
@@ -271,10 +272,10 @@ except rc.InvalidConditions as e:
 it fixes the whole environmental realisation. You can look at that realisation without simulating:
 
 ```python
-exo = rc.generate_exogenous(short, seed=4)            # rc.Exogenous
+exo = dbench.generate_exogenous(short, seed=4)            # dbench.Exogenous
 print(exo.initial_level_m, exo.initial_methane_pct)   # m, %
 print(exo.inflow_m3_s.shape, exo.surge_m3.shape)      # background inflow and surge volume of every step
-print([(round(e.onset_s, 1), e.duration_s, round(e.total_volume_m3, 3), e.event_id) for e in exo.releases])     # rc.ReleaseEvent
+print([(round(e.onset_s, 1), e.duration_s, round(e.total_volume_m3, 3), e.event_id) for e in exo.releases])     # dbench.ReleaseEvent
 print(exo.exogenous_scenario_id, exo.source_event_digest)
 ```
 
@@ -286,7 +287,7 @@ source cannot be set through `Architecture`.
 ### 4.1 One execution
 
 ```text
-rc.simulate(architecture=None, conditions=None, faults=None, seed=0, record="minimal", fault_seed=None) -> rc.Result
+dbench.simulate(architecture=None, conditions=None, faults=None, seed=0, record="minimal", fault_seed=None) -> dbench.Result
 ```
 
 - `architecture`: an `Architecture`, or a mapping of its choices, or `None` for the default.
@@ -298,19 +299,19 @@ rc.simulate(architecture=None, conditions=None, faults=None, seed=0, record="min
 - `fault_seed`: root seed of the fault injector's random streams; derived from `seed` when omitted.
 
 ```python
-arch = rc.Architecture(methane_interlock="local")
-cond = rc.Conditions(scenario="high_methane", horizon_s=1800.0)
-r = rc.simulate(arch, cond, seed=4, record=["sump.level_m", "methane.concentration_pct", "pump.energized"])
+arch = dbench.Architecture(methane_interlock="local")
+cond = dbench.Conditions(scenario="high_methane", horizon_s=1800.0)
+r = dbench.simulate(arch, cond, seed=4, record=["sump.level_m", "methane.concentration_pct", "pump.energized"])
 t, level = r.signal("sump.level_m")
 print(len(t), t[0], t[-1], level.min(), level.max())
 print(r.metrics["peak_methane_pct"], r.metrics["motor_energized_s"])
-quick = rc.simulate({"pump": "large"}, {"horizon_s": 600.0}, seed=4)           # plain mappings are accepted
+quick = dbench.simulate({"pump": "large"}, {"horizon_s": 600.0}, seed=4)           # plain mappings are accepted
 ```
 
 ### 4.2 A matched pair: nominal and faulty
 
 ```text
-rc.simulate_pair(architecture=None, faults=None, conditions=None, seed=0, record="minimal", fault_seed=None) -> (rc.Result, rc.Result)
+dbench.simulate_pair(architecture=None, faults=None, conditions=None, seed=0, record="minimal", fault_seed=None) -> (dbench.Result, dbench.Result)
 ```
 
 Runs the execution without faults and the execution with `faults` on the *same environmental realisation object*.
@@ -318,7 +319,7 @@ The only difference between the two is the fault configuration.
 
 ```python
 faults = {"methane_sensor.reading_pct": FaultInjector(Bias(-0.3), Deterministic(600.0), ConstantTime(600.0), name="methane_reads_low")}
-nominal, faulty = rc.simulate_pair(arch, faults, cond, seed=4, record=["methane.concentration_pct", "methane_sensor.reading_pct", "pump.energized"])
+nominal, faulty = dbench.simulate_pair(arch, faults, cond, seed=4, record=["methane.concentration_pct", "methane_sensor.reading_pct", "pump.energized"])
 assert nominal.provenance["exogenous_scenario_id"] == faulty.provenance["exogenous_scenario_id"]
 assert np.array_equal(nominal.signal("methane.concentration_pct")[1], faulty.signal("methane.concentration_pct")[1])   # this fault does not touch the air
 print(faulty.provenance["pair"])              # role, partner_run_id, what was matched, what was varied
@@ -328,26 +329,26 @@ print(nominal.metrics["motor_energized_above_1pct_s"], faulty.metrics["motor_ene
 ### 4.3 Many seeds
 
 ```text
-rc.simulate_many(architecture=None, seeds=(), conditions=None, faults=None, workers=1, record="minimal") -> list[rc.Result]
+dbench.simulate_many(architecture=None, seeds=(), conditions=None, faults=None, workers=1, record="minimal") -> list[dbench.Result]
 ```
 
 One execution per seed, returned in the order of `seeds`. With `workers > 1` the executions run in separate
 processes and give the same results as with `workers=1`.
 
 ```python
-results = rc.simulate_many(arch, seeds=[1, 2, 3, 4], conditions=cond)
+results = dbench.simulate_many(arch, seeds=[1, 2, 3, 4], conditions=cond)
 print([round(x.metrics["water_removed_m3"], 2) for x in results])
-parallel = rc.simulate_many(arch, seeds=[1, 2, 3, 4], conditions=cond, workers=2)
+parallel = dbench.simulate_many(arch, seeds=[1, 2, 3, 4], conditions=cond, workers=2)
 assert [x.digest() for x in results] == [x.digest() for x in parallel]
 ```
 
 In a script, call `simulate_many(..., workers > 1)` from under `if __name__ == "__main__":` on macOS and Windows
 (worker processes import your script), and run the script from a file: a program piped into the interpreter through
 standard input cannot start worker processes there, and fails with Python's `BrokenProcessPool`. The fault
-configuration must be picklable for `workers > 1`. A failure inside an execution raises `rc.SimulationError` with the
+configuration must be picklable for `workers > 1`. A failure inside an execution raises `dbench.SimulationError` with the
 attribute `.seed`.
 
-`rc.Experiment(architecture, conditions, faults, seeds, record)` holds the same arguments as one immutable object;
+`dbench.Experiment(architecture, conditions, faults, seeds, record)` holds the same arguments as one immutable object;
 `Experiment.run(workers=1)` is `simulate_many` on it.
 
 ### 4.4 Cost
@@ -358,21 +359,21 @@ On an Apple M4 with Python 3.9 a 7,200 s execution takes about 45 ms with `recor
 
 ## 5. Fault injection
 
-FIBlock-Python is the only implementation of faults. RiskCPS provides **injection points**: named places where a
+FIBlock-Python is the only implementation of faults. DependBench provides **injection points**: named places where a
 value passes from one component to another. A fault is a FIBlock `FaultInjector(fault_type, event, effect, name=...)`
 placed at a point: the *type* says what the error looks like, the *event* when it starts, the *effect* how long it lasts.
 
 ### 5.1 Finding the points
 
 ```text
-rc.injection_points(architecture=None, profile="minepump_v2_illustrative") -> tuple[rc.PointInfo, ...]
+dbench.injection_points(architecture=None, profile="minepump_v2_illustrative") -> tuple[dbench.PointInfo, ...]
 ```
 
 Always returns all 27 points of the model in a stable order; `active_in_architecture` says which exist in the given
 architecture (19 in the default one).
 
 ```python
-points = rc.injection_points(arch)
+points = dbench.injection_points(arch)
 for p in points:
     if p.active_in_architecture:
         print(f"{p.id:30s} {p.value_kind:8s} {str(p.unit):5s} may be absent: {p.allows_missing!s:5s} {p.source} -> {p.destination}")
@@ -381,7 +382,7 @@ print(by_id["methane_link.message"].allowed_fault_families)       # ('PacketLoss
 print(by_id["methane_sensor.reading_pct"].to_dict())
 ```
 
-`rc.PointInfo` fields: `id`, `source`, `destination` (graph node ids), `signal`, `value_kind` (`"float"`,
+`dbench.PointInfo` fields: `id`, `source`, `destination` (graph node ids), `signal`, `value_kind` (`"float"`,
 `"boolean"`, `"message"`), `unit`, `allowed_fault_families` (names of FIBlock fault types), `writable`,
 `active_in_architecture`, `allows_missing`, `description`.
 
@@ -429,15 +430,15 @@ faults = {
     # several injectors at one point: give a list
     "interlock.gate": [FaultInjector(StuckAt(True), Deterministic(1200.0), ConstantTime(200.0), name="gate_stuck_letting_power_through")],
 }
-r = rc.simulate(arch, cond, faults, seed=4, record="all")
+r = dbench.simulate(arch, cond, faults, seed=4, record="all")
 
 campaign = Campaign({"ventilation.actual_m3_s": FaultInjector(Gain(0.4), Deterministic(300.0), ConstantTime(600.0), name="weak_air")}, seed=123)
-r2 = rc.simulate(arch, cond, campaign, seed=4)
-r3 = rc.simulate(arch, cond, campaign, seed=5)        # the same campaign object can be reused; it is never modified
+r2 = dbench.simulate(arch, cond, campaign, seed=4)
+r3 = dbench.simulate(arch, cond, campaign, seed=5)        # the same campaign object can be reused; it is never modified
 assert campaign.t == 0.0 and len(campaign.log) == 0
 ```
 
-RiskCPS copies your objects for every execution, wires the copies to the points, and seeds their random streams from
+DependBench copies your objects for every execution, wires the copies to the points, and seeds their random streams from
 the execution's `seed` (the seed of a `Campaign` you pass is recorded but not used). Give injectors names: evidence is
 retrieved by name. Names must be unique within one execution.
 
@@ -459,11 +460,11 @@ A `Bias(0.0)` is activated and never effective. A packet loss during which nothi
 effective. A lost message is an effect, although no value appears downstream.
 
 ```python
-fr = r.faults                                         # rc.FaultResults
+fr = r.faults                                         # dbench.FaultResults
 print(fr.names())
 for row in fr.summary():                              # list of dicts, one per injector
     print(row)
-a = fr.activation("methane_reads_low")                # rc.FaultActivation
+a = fr.activation("methane_reads_low")                # dbench.FaultActivation
 print(a.point, a.fault_type, a.scheduled_s, a.activated_s, a.deactivated_s)
 print(a.first_modified_s, a.last_modified_s, a.modified_count, a.observed_effect, a.active_at_end)
 print(a.intervals)                                    # ((start_s, end_s or None), ...): every active interval
@@ -478,7 +479,7 @@ print(len(fr.log), fr.campaign_spec["points"].keys())  # FIBlock's activation / 
 print(r.metrics["faults_configured"], r.metrics["faults_activated"], r.metrics["faults_effective"])
 ```
 
-`rc.FaultActivation` fields: `name`, `point`, `fault_type`, `configured_event`, `configured_effect`, `scheduled_s`,
+`dbench.FaultActivation` fields: `name`, `point`, `fault_type`, `configured_event`, `configured_effect`, `scheduled_s`,
 `activated_s` (first activation), `deactivated_s` (last deactivation; `None` if never active or still active at the
 end), `first_modified_s`, `last_modified_s`, `modified_count`, `active_at_end`, `observed_effect`, `intervals`,
 `provenance`; property `activated`.
@@ -493,17 +494,17 @@ quantities they drive; it is evidence of a possible path of influence, not a pro
 | Member | Type | Content |
 |---|---|---|
 | `run_id` | `str` | identity of the execution: digest over package version, model profile, architecture, conditions, seed, fault seed, fault specification |
-| `schema_version` | `str` | `"riskcps-result-1"` |
+| `schema_version` | `str` | `"dependbench-result-1"` |
 | `architecture` | mapping | `schema`, `architecture_id`, `structure_id`, `choices`, `components` (every component value as used) |
 | `conditions` | mapping | `schema`, `conditions_digest`, `settings`, `parameters` (every environmental value as used), `model_profile`, `exogenous_scenario_id`, `source_event_digest` |
 | `times` | mapping | `physics_dt_s`, `horizon_s`, `n_steps`, `timing`, `grid`, `injection_clock_period_s`, `injection_clock_first_tick_s` |
 | `signal(name)` | `(ndarray, ndarray)` | times in seconds and values, read-only |
 | `signals(names=None)` | `dict` | recorded signals as `{name: (times, values)}` |
 | `recorded()` | `list[str]` | names of the recorded signals |
-| `registry` | mapping `name -> rc.SignalInfo` | every signal of this architecture, recorded or not |
+| `registry` | mapping `name -> dbench.SignalInfo` | every signal of this architecture, recorded or not |
 | `unit(name)` | `str` or `None` | unit of a signal or a metric |
-| `events(kind=None, component=None, fault=None)` | `tuple[rc.Event, ...]` | time-ordered events |
-| `faults` | `rc.FaultResults` | section 5.4 |
+| `events(kind=None, component=None, fault=None)` | `tuple[dbench.Event, ...]` | time-ordered events |
+| `faults` | `dbench.FaultResults` | section 5.4 |
 | `metrics`, `metric_units` | mappings | physical quantities and counts, with units |
 | `details` | mapping | `initial` (initial water level and methane), `links`, `sensors`, `controller`, `ventilation`, `interlock`, `releases`, `surges` |
 | `provenance` | mapping | section 9 |
@@ -515,15 +516,15 @@ All mappings and arrays are read-only.
 
 ### 6.2 Signals, time stamps, units
 
-`rc.signal_registry(architecture)` lists the signals of an architecture; `result.registry` is the same for a result.
+`dbench.signal_registry(architecture)` lists the signals of an architecture; `result.registry` is the same for a result.
 
 ```python
-registry = rc.signal_registry(arch)                   # dict name -> rc.SignalInfo
+registry = dbench.signal_registry(arch)                   # dict name -> dbench.SignalInfo
 for name, info in registry.items():
     print(f"{name:34s} {str(info.unit):5s} {info.dtype:5s} {info.sampling:13s} {info.nature:10s} owner {info.source}")
 ```
 
-`rc.SignalInfo` fields: `name`, `unit`, `dtype` (`"float"`, `"bool"`, `"str"`), `source` (graph node id), `sampling`,
+`dbench.SignalInfo` fields: `name`, `unit`, `dtype` (`"float"`, `"bool"`, `"str"`), `source` (graph node id), `sampling`,
 `nature` (`"physical"` = true plant state, `"measured"` = a reading, `"control"`, `"electrical"`, `"external"`),
 `description`.
 
@@ -568,7 +569,7 @@ confused: `pump.command` (what it was told), `pump.energized` (whether the motor
 (whether it turns), `pump.discharge_m3_s` (whether water leaves).
 
 ```python
-full = rc.simulate(arch, cond, faults, seed=4, record="all")
+full = dbench.simulate(arch, cond, faults, seed=4, record="all")
 t, methane = full.signal("methane.concentration_pct")            # float64 arrays, length n_steps
 _, energized = full.signal("pump.energized")                     # bool array on the same time grid
 ts, reading = full.signal("methane_sensor.reading_pct")          # its own time stamps (every 10 s)
@@ -584,7 +585,7 @@ state_on_grid = state[np.clip(np.searchsorted(td, t, side="right") - 1, 0, None)
 
 ### 6.3 Events and state transitions
 
-`rc.Event` fields: `time_s`, `component`, `kind`, `before`, `after`, `caused_by` (tuple of fault names), `order`
+`dbench.Event` fields: `time_s`, `component`, `kind`, `before`, `after`, `caused_by` (tuple of fault names), `order`
 (total order within the execution).
 
 ```python
@@ -623,7 +624,7 @@ Water: `water_incoming_m3`, `water_removed_m3`, `water_balance_residual_m3`, `pe
 
 ## 7. Your own evaluation
 
-A requirement, a robustness value, a reward or any other measure is a function **you** write over results. RiskCPS
+A requirement, a robustness value, a reward or any other measure is a function **you** write over results. DependBench
 neither provides nor expects one. The inputs available to such a function are the signals (arrays), the events, the
 metrics, the fault evidence and the provenance of one or several results.
 
@@ -655,7 +656,7 @@ def my_score(result, energy_price):
 
 
 needed = ["methane.concentration_pct", "pump.energized", "sump.level_m"]
-nominal, faulty = rc.simulate_pair(arch, faults, cond, seed=4, record=needed)
+nominal, faulty = dbench.simulate_pair(arch, faults, cond, seed=4, record=needed)
 print(my_margin(nominal, 1.0), my_margin(faulty, 1.0))
 print(my_longest_time_above(nominal, 2.5), my_score(nominal, energy_price=2.0))
 effect_of_fault = my_score(nominal, 2.0) - my_score(faulty, 2.0)          # a relational measure over a matched pair
@@ -664,7 +665,7 @@ effect_of_fault = my_score(nominal, 2.0) - my_score(faulty, 2.0)          # a re
 Practical points:
 
 - Record the signals your functions read (`record=[...]`) or use `record="all"`. Reading a signal that was not recorded
-  raises `rc.SignalNotRecorded`; nothing is ever filled in. Functions that use only `result.metrics` work with
+  raises `dbench.SignalNotRecorded`; nothing is ever filled in. Functions that use only `result.metrics` work with
   `record="minimal"`.
 - Use the **true** signals (`nature == "physical"`, for example `methane.concentration_pct`) for what really happened
   and the **measured** ones for what the system believed.
@@ -681,17 +682,17 @@ There are three ways; all use the same execution path.
 
 ### 8.1 Call the simulation functions directly
 
-The most flexible way. Your method proposes architectures (its own encoding, `rc.random_architecture`, or the
-`design_space()` manifest), RiskCPS executes, your code evaluates.
+The most flexible way. Your method proposes architectures (its own encoding, `dbench.random_architecture`, or the
+`design_space()` manifest), DependBench executes, your code evaluates.
 
 ```python
 def evaluate_candidate(choices, seeds=(1, 2), horizon_s=1800.0):
     """What an external optimiser would call: choices in, the optimiser's own numbers out."""
     try:
-        candidate = rc.Architecture.from_dict(choices)
-    except rc.InvalidArchitecture as error:
+        candidate = dbench.Architecture.from_dict(choices)
+    except dbench.InvalidArchitecture as error:
         return {"feasible": False, "reason": str(error)}
-    results = rc.simulate_many(candidate, seeds, rc.Conditions(horizon_s=horizon_s))
+    results = dbench.simulate_many(candidate, seeds, dbench.Conditions(horizon_s=horizon_s))
     return {"feasible": True, "architecture_id": candidate.architecture_id,
             "score": float(np.mean([my_score(x, energy_price=2.0) for x in results])),
             "executions": len(results)}
@@ -706,15 +707,15 @@ and the same methane releases (`provenance["exogenous_scenario_id"]` is equal), 
 the architecture.
 
 ```python
-a = rc.simulate(rc.Architecture(), cond, seed=4)
-b = rc.simulate(rc.Architecture(overrides={"ventilation.nominal_flow_m3_s": 1.8}), cond, seed=4)
+a = dbench.simulate(dbench.Architecture(), cond, seed=4)
+b = dbench.simulate(dbench.Architecture(overrides={"ventilation.nominal_flow_m3_s": 1.8}), cond, seed=4)
 assert a.provenance["exogenous_scenario_id"] == b.provenance["exogenous_scenario_id"]
 print(a.metrics["peak_methane_pct"], b.metrics["peak_methane_pct"])           # same releases, different concentration
 ```
 
 ### 8.2 The plain-data adapter
 
-For methods that prefer JSON-compatible data in and out. `riskcps.adapters.dse` validates the decisions, runs the
+For methods that prefer JSON-compatible data in and out. `dependbench.adapters.dse` validates the decisions, runs the
 executions and returns what was observed.
 
 ```text
@@ -723,7 +724,7 @@ dse.evaluate(decisions=None, conditions=None, seeds=(0,), faults=None, record="m
 ```
 
 ```python
-from riskcps.adapters import dse
+from dependbench.adapters import dse
 
 obs = dse.evaluate(decisions={"methane_interlock": "local", "pump": "large"}, conditions={"scenario": "nominal", "horizon_s": 1800.0},
                    seeds=[1, 2], faults=None)
@@ -741,15 +742,15 @@ executions, wall time), not an objective. The adapter evaluates nothing.
 
 ### 8.3 The Gymnasium adapter (optional)
 
-`riskcps.adapters.gym.DesignEnv` is a Gymnasium environment for *design selection*: one action chooses an
+`dependbench.adapters.gym.DesignEnv` is a Gymnasium environment for *design selection*: one action chooses an
 architecture, one step runs its executions. It is not runtime control of the pump. It needs
-`pip install "riskcps[gym]"`. **You supply the objective**; RiskCPS has none.
+`pip install "dependbench[gym]"`. **You supply the objective**; DependBench has none.
 
 ```python
-from riskcps.adapters.gym import DesignEnv
+from dependbench.adapters.gym import DesignEnv
 
 
-def my_objective(results, info):                       # (list[rc.Result], dict) -> float; defined by you
+def my_objective(results, info):                       # (list[dbench.Result], dict) -> float; defined by you
     return float(np.mean([my_score(x, energy_price=2.0) for x in results]))
 
 
@@ -758,8 +759,8 @@ env = DesignEnv(objective=my_objective, conditions={"horizon_s": 900.0}, executi
 print(env.action_space)                                # Dict: Discrete per categorical decision, Box(shape=(1,)) per numerical decision with a range
 print(env.observation_schema())                        # name of every entry of the observation vector
 obs_vector, info = env.reset(seed=0)
-action = env.encode_architecture(rc.Architecture(methane_interlock="local"))
-assert env.decode_action(action) == rc.Architecture(methane_interlock="local")
+action = env.encode_architecture(dbench.Architecture(methane_interlock="local"))
+assert env.decode_action(action) == dbench.Architecture(methane_interlock="local")
 obs_vector, reward, terminated, truncated, info = env.step(action)
 print(reward, terminated, truncated, info["run_ids"], info["total_executions"], info["architecture"]["architecture_id"])
 ```
@@ -773,7 +774,7 @@ observed_metrics=(…), record="minimal", action_form="dict", metric_bounds=None
   spaces. Decisions in `fixed` are pinned and absent from the action.
 - Invalid action (a constraint is violated): with `invalid_action="penalty"` (default) nothing is simulated, the reward
   is `invalid_reward` and `info["invalid_action"]` gives the reason, so that randomly sampled actions never stop the
-  environment (Gymnasium's own checker passes). With `"raise"` `step` raises `rc.InvalidArchitecture`. An action is
+  environment (Gymnasium's own checker passes). With `"raise"` `step` raises `dbench.InvalidArchitecture`. An action is
   never repaired.
 - Observation: `Box`, float32, fixed length: `has_design`, the encoding of the last valid architecture, the mean over
   the step's executions of each metric in `observed_metrics`, a 0/1 mask per metric, `budget_remaining`. Metric entries
@@ -793,8 +794,8 @@ gives the same result in any process and for any number of workers. No global ra
 `numpy.random.seed` has no effect.
 
 ```python
-one = rc.simulate(arch, cond, faults, seed=4, record="all")
-two = rc.simulate(arch, cond, faults, seed=4, record="all")
+one = dbench.simulate(arch, cond, faults, seed=4, record="all")
+two = dbench.simulate(arch, cond, faults, seed=4, record="all")
 assert one.digest() == two.digest() and one.run_id == two.run_id
 ```
 
@@ -812,7 +813,7 @@ including the recorded signals.
 
 ```python
 wear = {"pump.capacity_m3_s": FaultInjector(Gain(0.5), FailureRate(1.0 / 300.0), MeanTimeToRepair(60.0), name="pump_wear")}
-same_faults = [rc.simulate(arch, cond, wear, seed=s, fault_seed=7).faults.activation("pump_wear").intervals for s in (1, 2)]
+same_faults = [dbench.simulate(arch, cond, wear, seed=s, fault_seed=7).faults.activation("pump_wear").intervals for s in (1, 2)]
 assert same_faults[0] == same_faults[1]
 ```
 
@@ -834,7 +835,7 @@ Changing `scenario`, `horizon_s`, `physics_dt_s` or an environmental override ch
 
 ```python
 p = one.provenance
-print({k: p[k] for k in ("riskcps_version", "fiblock_version", "python_version", "numpy_version", "source_sha", "dirty_state")})
+print({k: p[k] for k in ("dependbench_version", "fiblock_version", "python_version", "numpy_version", "source_sha", "dirty_state")})
 print(p["model_profile"])                              # id, version, equations_version, provenance_status
 print(p["architecture_id"], p["conditions_digest"], p["exogenous_scenario_id"], p["source_event_digest"])
 print(p["seed"], p["fault_seed"], p["campaign_spec_digest"], p["record"], p["pair"])
@@ -845,16 +846,16 @@ from pathlib import Path
 with tempfile.TemporaryDirectory() as folder:
     path = one.save(Path(folder) / "my_run")           # a directory: manifest.json (readable) + arrays.npz (compressed), no pickle
     print(sorted(x.name for x in path.iterdir()))
-    again = rc.Result.load(path)                       # schema version and integrity digests are checked
+    again = dbench.Result.load(path)                       # schema version and integrity digests are checked
     assert again.digest() == one.digest() and again == one
 ```
 
-`source_sha` and `dirty_state` are `None` when RiskCPS was installed from a wheel instead of a Git checkout.
+`source_sha` and `dirty_state` are `None` when DependBench was installed from a wheel instead of a Git checkout.
 
 ### 9.5 Parallel campaigns
 
 `simulate_many(..., workers=N)` preserves the order of the seeds and gives the same digests as `workers=1`. To run
-*different architectures* in parallel, use your own process pool around `rc.simulate` (the arguments and the returned
+*different architectures* in parallel, use your own process pool around `dbench.simulate` (the arguments and the returned
 `Result` are picklable), or call `simulate_many` per architecture. Keep fault configurations picklable (no lambdas
 inside FIBlock objects) when using processes.
 
@@ -862,7 +863,7 @@ inside FIBlock objects) when using processes.
 
 ### 10.1 Errors
 
-All derive from `rc.RiskCPSError`.
+All derive from `dbench.DependBenchError`.
 
 | Error | Also a | Raised when |
 |---|---|---|
@@ -876,7 +877,7 @@ All derive from `rc.RiskCPSError`.
 | `SignalNotRecorded` | `KeyError` | the signal exists but was not recorded in this execution |
 | `IncompatibleResultSchema` | `ValueError` | a saved result cannot be read or fails its integrity check |
 | `CampaignReuseError` | `RuntimeError` | a fault configuration could not be copied |
-| `MissingOptionalDependency` | `ImportError` | `riskcps.adapters.gym` without Gymnasium |
+| `MissingOptionalDependency` | `ImportError` | `dependbench.adapters.gym` without Gymnasium |
 | `SimulationError` | `RuntimeError` | an execution failed (for example inside a custom fault type); has `.seed` |
 
 Every configuration error is raised before the execution starts:
@@ -886,19 +887,19 @@ window = lambda fault: FaultInjector(fault, Deterministic(10.0), ConstantTime(10
 attempts = {
     "a number added to a message":          (arch, {"methane_link.message": window(Bias(0.5))}),
     "a misspelled point":                   (arch, {"methane_sensor.readin_pct": window(Bias(0.5))}),
-    "a point of another architecture":      (rc.Architecture(), {"interlock.gate": window(StuckAt(True))}),
+    "a point of another architecture":      (dbench.Architecture(), {"interlock.gate": window(StuckAt(True))}),
     "a physical quantity made absent":      (arch, {"pump.capacity_m3_s": window(PacketLoss(1.0))}),
     "arithmetic on a Boolean":              (arch, {"controller.command": window(Gain(2.0))}),
 }
 for what, (architecture, bad_faults) in attempts.items():
     try:
-        rc.simulate(architecture, cond, bad_faults, seed=1)
-    except rc.RiskCPSError as error:
+        dbench.simulate(architecture, cond, bad_faults, seed=1)
+    except dbench.DependBenchError as error:
         print(f"{what}: {type(error).__name__}: {error.args[0][:150]}")
 for name in ("pump.energized", "pump.temperature"):
     try:
-        rc.simulate(arch, cond, seed=1).signal(name)
-    except (rc.SignalNotRecorded, rc.UnknownSignal) as error:
+        dbench.simulate(arch, cond, seed=1).signal(name)
+    except (dbench.SignalNotRecorded, dbench.UnknownSignal) as error:
         print(type(error).__name__, error.args[0][:120])
 ```
 
@@ -933,7 +934,7 @@ transmitted value; give `PacketLoss(1.0, substitute=0.0)` or use `Gain(0.0)`; us
   unless you pass `ranges={...}`.
 - **Fault types are FIBlock's**; a type of your own must derive from one of them.
 - **No evaluation.** Results are arrays and plain data. Plotting and a notebook panel are optional
-  (`riskcps.viz`, [`VISUALISATION.md`](VISUALISATION.md)) and never imported by the simulator.
+  (`dependbench.viz`, [`VISUALISATION.md`](VISUALISATION.md)) and never imported by the simulator.
 
 ### 10.4 Common mistakes
 
@@ -963,36 +964,36 @@ transmitted value; give `PacketLoss(1.0, substitute=0.0)` or use `Gain(0.0)`; us
 A self-contained program of the kind an external method would be: it generates architectures, runs each under
 nominal conditions and under a fault on matched environments, extracts signals, metrics and fault evidence, passes
 them to an evaluation function defined in the program, and ranks the candidates by that function. Save it as a file
-and run it. Everything named `my_…` is the user's and is not part of RiskCPS.
+and run it. Everything named `my_…` is the user's and is not part of DependBench.
 
 ```python
 # end_to_end_example.py
-"""An external method using RiskCPS: generate architectures, simulate nominal and faulty, evaluate with own functions."""
+"""An external method using DependBench: generate architectures, simulate nominal and faulty, evaluate with own functions."""
 import json
 
 import numpy as np
 from fiblock import ConstantTime, Deterministic, FaultInjector, PacketLoss
 
-import riskcps as rc
+import dependbench as dbench
 
 SIGNALS = ["sump.level_m", "methane.concentration_pct", "pump.energized", "pump.discharge_m3_s"]
-CONDITIONS = rc.Conditions(scenario="high_methane", horizon_s=3600.0)
+CONDITIONS = dbench.Conditions(scenario="high_methane", horizon_s=3600.0)
 SEEDS = [1, 2, 3]
 
 
 def my_candidates(n_random=4):
     """The method's own way of proposing designs: here two hand-picked structures and some random draws."""
-    yield rc.Architecture()
-    yield rc.Architecture(methane_interlock="local", methane_sensor="precise")
+    yield dbench.Architecture()
+    yield dbench.Architecture(methane_interlock="local", methane_sensor="precise")
     for i in range(n_random):
-        yield rc.random_architecture(seed=100 + i)
+        yield dbench.random_architecture(seed=100 + i)
 
 
 def my_fault(architecture):
     """The fault this study is interested in: the controller loses its methane readings for ten minutes.
     The injection point depends on the architecture's topology."""
     point = "sensor_link.message" if architecture.comm_topology == "shared" else "methane_link.message"
-    assert any(p.id == point and p.active_in_architecture for p in rc.injection_points(architecture))
+    assert any(p.id == point and p.active_in_architecture for p in dbench.injection_points(architecture))
     return {point: FaultInjector(PacketLoss(1.0), Deterministic(1200.0), ConstantTime(600.0), name="methane_readings_lost")}
 
 
@@ -1031,7 +1032,7 @@ def main():
     for architecture in my_candidates():
         evaluations = []
         for seed in SEEDS:
-            nominal, faulty = rc.simulate_pair(architecture, my_fault(architecture), CONDITIONS, seed=seed, record=SIGNALS)
+            nominal, faulty = dbench.simulate_pair(architecture, my_fault(architecture), CONDITIONS, seed=seed, record=SIGNALS)
             evaluations.append(my_evaluation(nominal, faulty))
         table.append({"architecture_id": architecture.architecture_id, "structure": architecture.structure_id,
                       "choices": architecture.choices(), "merit": my_figure_of_merit(evaluations), "evaluations": evaluations,
@@ -1047,7 +1048,7 @@ def main():
     print(json.dumps({k: v for k, v in best["choices"].items() if k != "overrides"}, indent=1)[:400])
     print("fault evidence of its first pair:", best["evaluations"][0]["fault"])
     print(f"{len(table)} architectures x {len(SEEDS)} seeds x 2 executions = {len(table) * len(SEEDS) * 2} executions;"
-          f" model {best['model']['id']} {best['model']['version']}, riskcps {rc.__version__}")
+          f" model {best['model']['id']} {best['model']['version']}, dependbench {dbench.__version__}")
     return table
 
 
@@ -1062,36 +1063,36 @@ signals, metrics and fault evidence and is entirely the program's; the ranking c
 ## 12. Quick reference
 
 ```text
-import riskcps as rc
+import dependbench as dbench
 
-rc.Architecture(**choices)                                   immutable; .replace(**changes) .choices() .to_dict() .from_dict(mapping)
+dbench.Architecture(**choices)                                   immutable; .replace(**changes) .choices() .to_dict() .from_dict(mapping)
                                                              .architecture_id .structure_id .interlock_release_pct .canonical_json()
-rc.Conditions(**settings)                                    immutable; .replace(**changes) .settings() .to_dict() .from_dict(mapping)
+dbench.Conditions(**settings)                                    immutable; .replace(**changes) .settings() .to_dict() .from_dict(mapping)
                                                              .environment_values() .conditions_digest .n_steps
-rc.design_space(profile=..., ranges=None)             -> dict       decisions, constraints, overrides
-rc.random_architecture(seed, fixed=None, profile=..., ranges=None, max_tries=200) -> Architecture
-rc.graph(architecture=None, profile=..., conditions=None) -> dict   nodes (parameters, decisions, signals, points), edges (points, signals)
-rc.injection_points(architecture=None, profile=...)   -> tuple[PointInfo, ...]
-rc.signal_registry(architecture=None, profile=...)    -> dict[str, SignalInfo]
-rc.generate_exogenous(conditions, seed)               -> Exogenous
-rc.parameter_table(profile=...)                       -> list[dict]  every model parameter with unit and status
-rc.get_profile(name) / rc.PROFILES / rc.SCENARIOS / rc.DEFAULT_PROFILE
+dbench.design_space(profile=..., ranges=None)             -> dict       decisions, constraints, overrides
+dbench.random_architecture(seed, fixed=None, profile=..., ranges=None, max_tries=200) -> Architecture
+dbench.graph(architecture=None, profile=..., conditions=None) -> dict   nodes (parameters, decisions, signals, points), edges (points, signals)
+dbench.injection_points(architecture=None, profile=...)   -> tuple[PointInfo, ...]
+dbench.signal_registry(architecture=None, profile=...)    -> dict[str, SignalInfo]
+dbench.generate_exogenous(conditions, seed)               -> Exogenous
+dbench.parameter_table(profile=...)                       -> list[dict]  every model parameter with unit and status
+dbench.get_profile(name) / dbench.PROFILES / dbench.SCENARIOS / dbench.DEFAULT_PROFILE
 
-rc.simulate(architecture=None, conditions=None, faults=None, seed=0, record="minimal", fault_seed=None, controller=None)       -> Result
-rc.simulate_pair(architecture=None, faults=None, conditions=None, seed=0, record="minimal", fault_seed=None, controller=None)  -> (Result, Result)
-rc.simulate_many(architecture=None, seeds=(), conditions=None, faults=None, workers=1, record="minimal", controller=None)      -> list[Result]
-rc.Experiment(architecture, conditions, faults, seeds, record, controller).run(workers=1)                                      -> list[Result]
-rc.run_sweep(architectures=None, conditions=None, faults=None, seeds=(0,), record="minimal", workers=1, pairs=False, out=None,
+dbench.simulate(architecture=None, conditions=None, faults=None, seed=0, record="minimal", fault_seed=None, controller=None)       -> Result
+dbench.simulate_pair(architecture=None, faults=None, conditions=None, seed=0, record="minimal", fault_seed=None, controller=None)  -> (Result, Result)
+dbench.simulate_many(architecture=None, seeds=(), conditions=None, faults=None, workers=1, record="minimal", controller=None)      -> list[Result]
+dbench.Experiment(architecture, conditions, faults, seeds, record, controller).run(workers=1)                                      -> list[Result]
+dbench.run_sweep(architectures=None, conditions=None, faults=None, seeds=(0,), record="minimal", workers=1, pairs=False, out=None,
              keep="results", controller=None, on_error="raise", progress=None)                                 -> Sweep
-rc.architecture_grid(base=None, skip_invalid=True, **decision_values)                                          -> {label: Architecture}
-rc.compare(a, b, signals=None, abs_tol=0.0, rel_tol=0.0, tolerances=None, time_tol_s=1e-9)                     -> Comparison
-rc.aligned(result, names=None, grid=None, status=False, numeric=True, states=None)                             -> {column: array}
-rc.metrics_table(results, labels=None)  rc.fault_table(results)  rc.events_table(result, ...)                  -> list of rows
-rc.write_csv(rows_or_columns, path)  rc.to_frame(rows_or_columns, index=None)  rc.to_networkx(graph)           (pandas / NetworkX optional)
-rc.node_of(short_name) -> graph node    rc.COMPONENT_NODES
+dbench.architecture_grid(base=None, skip_invalid=True, **decision_values)                                          -> {label: Architecture}
+dbench.compare(a, b, signals=None, abs_tol=0.0, rel_tol=0.0, tolerances=None, time_tol_s=1e-9)                     -> Comparison
+dbench.aligned(result, names=None, grid=None, status=False, numeric=True, states=None)                             -> {column: array}
+dbench.metrics_table(results, labels=None)  dbench.fault_table(results)  dbench.events_table(result, ...)                  -> list of rows
+dbench.write_csv(rows_or_columns, path)  dbench.to_frame(rows_or_columns, index=None)  dbench.to_networkx(graph)           (pandas / NetworkX optional)
+dbench.node_of(short_name) -> graph node    dbench.COMPONENT_NODES
 
 faults: None | {point: FaultInjector or list} | fiblock.Campaign | FIBlock's plain-data specification (Campaign.spec(), result.faults.campaign_spec)
-controller: None (built-in) | an object with decide(observation) -> True / False / None | a class or factory of one   (riskcps.control)
+controller: None (built-in) | an object with decide(observation) -> True / False / None | a class or factory of one   (dependbench.control)
 
 Result:        .run_id .schema_version .architecture .conditions .times .registry .metrics .metric_units .details .provenance
                .signal(name) -> (times, values)   .signals(names=None)   .recorded()   .unit(name)
@@ -1104,13 +1105,13 @@ FaultResults:  .names() .summary() .activation(name) -> FaultActivation .activat
 Sweep:         .cases .table() .results .result(i) .pairs() .select(**labels) .failed() .settings
 Comparison:    .matched .faults .signals .diverging() .identical() .by_node() .structure(fault) .timeline() .metrics .to_dict()
 
-from riskcps.adapters import dse
+from dependbench.adapters import dse
 dse.design_space(profile=..., ranges=None) -> dict
 dse.evaluate(decisions=None, conditions=None, seeds=(0,), faults=None, record="minimal", workers=1) -> Observation
 Observation:   .design .conditions .seeds .runs .metric_units .graph .fault_provenance .versions .cost .results   .to_dict()
 dse.DesignEncoding(fixed=None, ranges=None)  .variables .names .decode(x) .encode(decisions) .violations(decisions) .is_valid(d) .sample(rng)
 
-from riskcps.adapters.gym import DesignEnv                   # needs gymnasium
+from dependbench.adapters.gym import DesignEnv                   # needs gymnasium
 DesignEnv(objective, conditions=None, faults=None, executions_per_step=1, budget=20, fixed=None, ranges=None, profile=None,
           run_seeds=None, invalid_action="penalty", invalid_reward=0.0, terminate_when=None, observed_metrics=(...), record="minimal",
           action_form="dict" | "flat", metric_bounds=None)

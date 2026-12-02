@@ -1,22 +1,22 @@
 # Connecting external libraries
 
-RiskCPS runs the mine-pump CPS and reports what happened. Methods that search, learn, monitor or analyse come from
-elsewhere. This document shows, for four kinds of established library, what RiskCPS provides, what the library
+DependBench runs the mine-pump CPS and reports what happened. Methods that search, learn, monitor or analyse come from
+elsewhere. This document shows, for four kinds of established library, what DependBench provides, what the library
 provides, the few lines that connect the two, and the limits of the connection. Each connection has a runnable
 example (`examples/13` … `16`) and tests (`tests/test_integrations.py`).
 
-One principle holds throughout. RiskCPS contains no requirement, no objective, no reward, no risk measure and no
+One principle holds throughout. DependBench contains no requirement, no objective, no reward, no dependability measure and no
 verdict. Every objective, reward and requirement below is written by the user, in the user's file; the ones in the
 examples are illustrative choices of those examples and are labelled as such. The examples demonstrate that a
 connection works. They are not experiments: their budgets are tiny, their numbers are illustrative, and nothing in
 them says which design or policy is better.
 
-| Purpose | Library | RiskCPS side | Example |
+| Purpose | Library | DependBench side | Example |
 |---|---|---|---|
-| learning to select a design | Stable-Baselines3 (on Gymnasium) | `riskcps.adapters.gym.DesignEnv` | `examples/13_reinforcement_learning_library.py` |
-| optimisation, design-space exploration | Optuna | `riskcps.adapters.dse.DesignEncoding`, `evaluate` | `examples/14_optimisation_library.py` |
-| monitoring a requirement in signal temporal logic | RTAMT | `rc.aligned` | `examples/15_temporal_logic_monitor.py` |
-| tables and graphs | pandas, NetworkX | `rc.run_sweep`, `rc.to_frame`, `rc.to_networkx`, `rc.compare` | `examples/16_pandas_and_networkx.py` |
+| learning to select a design | Stable-Baselines3 (on Gymnasium) | `dependbench.adapters.gym.DesignEnv` | `examples/13_reinforcement_learning_library.py` |
+| optimisation, design-space exploration | Optuna | `dependbench.adapters.dse.DesignEncoding`, `evaluate` | `examples/14_optimisation_library.py` |
+| monitoring a requirement in signal temporal logic | RTAMT | `dbench.aligned` | `examples/15_temporal_logic_monitor.py` |
+| tables and graphs | pandas, NetworkX | `dbench.run_sweep`, `dbench.to_frame`, `dbench.to_networkx`, `dbench.compare` | `examples/16_pandas_and_networkx.py` |
 
 Every example takes `--quick`, uses public imports only, and, when its library is not installed, prints one line
 naming the package to install and ends normally.
@@ -29,7 +29,7 @@ Apple silicon), and with no others; other versions may work but were not tried.
 | | Development environment | A new environment with the newest versions |
 |---|---|---|
 | Python | 3.9.6 | 3.12.16 |
-| RiskCPS / FIBlock-Python / NumPy | 0.5.0 / 0.3.1 / 2.0.2 | 0.5.0 / 0.3.0 / 2.5.5 |
+| DependBench / FIBlock-Python / NumPy | 0.5.0 / 0.3.1 / 2.0.2 | 0.5.0 / 0.3.0 / 2.5.5 |
 | Gymnasium | 1.1.1 | 1.4.0 |
 | Stable-Baselines3 (with PyTorch) | 2.7.1 (torch 2.8.0) | 2.9.2 (torch 2.15.0) |
 | Optuna | 5.0.0 | 5.1.0 |
@@ -51,7 +51,7 @@ under the name `stable_baselines3` (with underscores).
 
 ## 1. A reinforcement-learning library: Stable-Baselines3
 
-**What RiskCPS provides.** `DesignEnv`, a Gymnasium environment for *design selection*: one action chooses an
+**What DependBench provides.** `DesignEnv`, a Gymnasium environment for *design selection*: one action chooses an
 architecture, one step runs its executions, the reward is the value of the function you pass as `objective`.
 `action_form="flat"` gives the action as a box over the unit cube (one coordinate per free decision), the form
 accepted by libraries that support only flat action spaces; `metric_bounds` confines the observed quantities to
@@ -67,10 +67,10 @@ episodes.
 import numpy as np
 from gymnasium.wrappers import RescaleAction
 from stable_baselines3 import PPO
-from riskcps.adapters.gym import DesignEnv
+from dependbench.adapters.gym import DesignEnv
 
 
-def my_reward(results, info):                    # defined by you; RiskCPS defines none
+def my_reward(results, info):                    # defined by you; DependBench defines none
     return sum(r.metrics["water_removed_m3"] for r in results) / len(results)
 
 
@@ -117,7 +117,7 @@ outcome).
 
 ## 2. An optimisation library: Optuna
 
-**What RiskCPS provides.** `DesignEncoding` lists the free decisions (`variables`: name, kind, options or range,
+**What DependBench provides.** `DesignEncoding` lists the free decisions (`variables`: name, kind, options or range,
 unit, and `applicable_when` for a decision that exists only under a condition), checks a candidate against the
 constraints of the design space before anything is executed (`violations`), and converts between decisions and a
 point of the unit cube (`decode`, `encode`). `evaluate` runs one candidate on the given seeds and returns plain data
@@ -130,7 +130,7 @@ objectives.
 
 ```python
 import optuna
-from riskcps.adapters.dse import DesignEncoding, evaluate
+from dependbench.adapters.dse import DesignEncoding, evaluate
 
 encoding = DesignEncoding(fixed={"methane_interlock": "none"})
 conditions = {"scenario": "high_methane", "horizon_s": 600.0}
@@ -179,7 +179,7 @@ For several objectives the function returns several values and the study is crea
 
 ## 3. A temporal-logic monitoring library: RTAMT
 
-**What RiskCPS provides.** The recorded signals of an execution on one time grid: `rc.aligned(result, names)` returns
+**What DependBench provides.** The recorded signals of an execution on one time grid: `dbench.aligned(result, names)` returns
 columns of equal length on the per-step grid `dt, 2 dt, …, horizon`, with Booleans as 0 / 1.
 
 **What the library provides.** The language (signal temporal logic), its parser, and the computation of robustness:
@@ -189,11 +189,11 @@ a signed margin that is positive when the requirement holds on a trace and negat
 
 ```python
 import rtamt
-import riskcps as rc
+import dependbench as dbench
 
-result = rc.simulate(conditions={"scenario": "high_methane", "horizon_s": 1200.0}, seed=1,
+result = dbench.simulate(conditions={"scenario": "high_methane", "horizon_s": 1200.0}, seed=1,
                      record=["methane.concentration_pct", "pump.energized"])
-columns = rc.aligned(result, ["methane.concentration_pct", "pump.energized"])
+columns = dbench.aligned(result, ["methane.concentration_pct", "pump.energized"])
 
 spec = rtamt.StlDiscreteTimeSpecification()
 for name in ("methane", "energized", "out"):
@@ -226,7 +226,7 @@ print(robustness)
 - A text-valued signal (`controller.state`) needs a numeric coding. By default `aligned` numbers the built-in
   controller's states 0 to 4 in the fixed order Stopped, Ready, Running, WaterLowStopped, MethaneHighStopped, the same
   in every execution (other text values, such as the states of a controller of your own, follow in alphabetical
-  order). To choose the coding yourself: `rc.aligned(result, ["controller.state"], states={"controller.state":
+  order). To choose the coding yourself: `dbench.aligned(result, ["controller.state"], states={"controller.state":
   {"Ready": 0.0, "Running": 1.0, ...}})`; a text value absent from your mapping is refused with an error.
 - A bounded future operator near the end of the trace is evaluated on what remains of the trace. On the executions
   of the test, RTAMT's value equals the formula written out directly with NumPy.
@@ -234,9 +234,9 @@ print(robustness)
 
 ## 4. pandas and NetworkX
 
-**What RiskCPS provides.** Tables as plain rows (`Sweep.table()`, `rc.metrics_table`, `rc.fault_table`,
-`rc.events_table`), signals as columns (`rc.aligned`), the structure graph as plain data (`rc.graph`), and the two
-conversions `rc.to_frame` and `rc.to_networkx`. `rc.write_csv` writes rows or columns without pandas.
+**What DependBench provides.** Tables as plain rows (`Sweep.table()`, `dbench.metrics_table`, `dbench.fault_table`,
+`dbench.events_table`), signals as columns (`dbench.aligned`), the structure graph as plain data (`dbench.graph`), and the two
+conversions `dbench.to_frame` and `dbench.to_networkx`. `dbench.write_csv` writes rows or columns without pandas.
 
 **What the libraries provide.** Grouping, statistics, time indexing and file formats (pandas); graph algorithms such
 as reachability and shortest paths (NetworkX).
@@ -245,25 +245,25 @@ as reachability and shortest paths (NetworkX).
 
 ```python
 import networkx as nx
-import riskcps as rc
+import dependbench as dbench
 from fiblock import ConstantTime, Deterministic, FaultInjector, PacketLoss
 
-architecture = rc.Architecture(methane_stale_policy="hold_last")
+architecture = dbench.Architecture(methane_stale_policy="hold_last")
 conditions = {"scenario": "high_methane", "horizon_s": 900.0}
 lost = {"methane_link.message": FaultInjector(PacketLoss(1.0), Deterministic(300.0), ConstantTime(600.0), name="readings lost")}
 
-sweep = rc.run_sweep({"hold last": architecture}, {"gassy": conditions}, {"readings lost": lost}, seeds=[1, 2], pairs=True)
-frame = rc.to_frame(sweep.table())                                   # one row per execution
+sweep = dbench.run_sweep({"hold last": architecture}, {"gassy": conditions}, {"readings lost": lost}, seeds=[1, 2], pairs=True)
+frame = dbench.to_frame(sweep.table())                                   # one row per execution
 print(frame.groupby("pair_role")["water_removed_m3"].describe())     # a description, not a verdict
 
-nominal, faulty = rc.simulate_pair(architecture, lost, conditions, seed=1, record="all")
-signals = rc.to_frame(rc.aligned(faulty, ["sump.level_m", "pump.energized"]), index="time_s")
+nominal, faulty = dbench.simulate_pair(architecture, lost, conditions, seed=1, record="all")
+signals = dbench.to_frame(dbench.aligned(faulty, ["sump.level_m", "pump.energized"]), index="time_s")
 print(signals.shape)                                                 # signals.to_csv(...) or any other pandas output
 
-graph = rc.to_networkx(rc.graph(architecture))                       # a networkx.MultiDiGraph
-point = next(p for p in rc.injection_points(architecture) if p.id == "methane_link.message")
+graph = dbench.to_networkx(dbench.graph(architecture))                       # a networkx.MultiDiGraph
+point = next(p for p in dbench.injection_points(architecture) if p.id == "methane_link.message")
 reachable = {point.source} | nx.descendants(graph, point.source)     # what the wiring makes possible
-observed = set(rc.compare(nominal, faulty).by_node())                # components with a recorded signal that differs
+observed = set(dbench.compare(nominal, faulty).by_node())                # components with a recorded signal that differs
 print(sorted(reachable & observed), sorted(reachable - observed))
 ```
 
@@ -275,7 +275,7 @@ print(sorted(reachable & observed), sorted(reachable - observed))
 - A sweep run with `record="minimal"` keeps no signals. Running one of its cases again with the same arguments and
   `record="all"` gives the same execution, with the same run identifier, and its signals.
 - The graph is a `MultiDiGraph` because two components can be connected by more than one signal; node and edge
-  attributes are those of `rc.graph`.
+  attributes are those of `dbench.graph`.
 - The grid of `aligned` starts at `dt`, not at 0: the sample at `(k + 1) dt` describes the step that ends then. Keep
   this in mind when resampling in pandas.
 
@@ -285,7 +285,7 @@ A study that uses several libraries on one problem needs every candidate archite
 way, whichever method proposed it. That procedure is one call:
 
 ```python
-import riskcps as rc
+import dependbench as dbench
 from fiblock import ConstantTime, Deterministic, FaultInjector, PacketLoss
 
 CONDITIONS = {"nominal": {"horizon_s": 900.0}, "gassy": {"scenario": "high_methane", "horizon_s": 900.0}}
@@ -294,14 +294,14 @@ SCENARIOS = {"none": None,
 SEEDS = [1, 2]
 
 
-def my_quantities(result):                       # defined by the study, not by RiskCPS; e.g. a temporal-logic robustness
+def my_quantities(result):                       # defined by the study, not by DependBench; e.g. a temporal-logic robustness
     t, level = result.signal("sump.level_m")
     return {"my_peak_level_m": float(level.max())}
 
 
 def evaluate(decisions):
     """Every condition x fault scenario x seed for one candidate; one row per execution."""
-    return rc.run_sweep({"candidate": decisions}, CONDITIONS, SCENARIOS, seeds=SEEDS, record=["sump.level_m"],
+    return dbench.run_sweep({"candidate": decisions}, CONDITIONS, SCENARIOS, seeds=SEEDS, record=["sump.level_m"],
                         compute=my_quantities).table()
 
 
@@ -326,7 +326,7 @@ print(len(rows), sorted({(r["conditions_label"], r["faults_label"]) for r in row
 
 ## 6. Run-time control
 
-RiskCPS has no step-by-step interface, by design: an execution runs from the start to the horizon on one deterministic
+DependBench has no step-by-step interface, by design: an execution runs from the start to the horizon on one deterministic
 clock, and nothing outside it can pause it between steps. Run-time decision logic is connected from the inside
 instead. A controller of your own is any object with a method `decide(observation)` that returns `True` (command ON),
 `False` (command OFF) or `None` (no command); it is called at every decision instant of the supervisory controller
@@ -334,7 +334,7 @@ and sees what that controller sees: the readings last delivered to it and their 
 plant.
 
 ```python
-import riskcps as rc
+import dependbench as dbench
 
 
 class MyController:
@@ -344,16 +344,16 @@ class MyController:
         return observation.water_level_m > 2.0 and observation.methane_pct < 0.8      # your logic
 
 
-result = rc.simulate(controller=MyController(), conditions={"horizon_s": 600.0}, seed=1)
+result = dbench.simulate(controller=MyController(), conditions={"horizon_s": 600.0}, seed=1)
 print(result.provenance["controller"])
 ```
 
-The interface is described in `src/riskcps/control.py` and in section 6 of
+The interface is described in `src/dependbench/control.py` and in section 6 of
 [RESEARCH_WORKFLOWS.md](RESEARCH_WORKFLOWS.md); `examples/09_custom_controller.py` is a complete example.
 
-Learning a run-time policy is therefore done by the researcher's own loop around `rc.simulate`: the policy is the
+Learning a run-time policy is therefore done by the researcher's own loop around `dbench.simulate`: the policy is the
 controller object, one execution is one episode, and the learning signal is computed by the researcher from the
-returned `Result` (signals, events, metrics) with a reward of the researcher's own definition. RiskCPS contains no
+returned `Result` (signals, events, metrics) with a reward of the researcher's own definition. DependBench contains no
 such loop, no reward and no adaptation algorithm. `DesignEnv` (section 1) is not a substitute: it selects
 architectures and does not control the pump.
 

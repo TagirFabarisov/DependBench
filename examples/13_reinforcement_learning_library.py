@@ -3,13 +3,13 @@
     python examples/13_reinforcement_learning_library.py [--quick]
 
 What this example shows: the standard training loop of an established library runs end to end on
-``riskcps.adapters.gym.DesignEnv``. (a) Gymnasium's own checker accepts the environment; (b) a standard algorithm
+``dependbench.adapters.gym.DesignEnv``. (a) Gymnasium's own checker accepts the environment; (b) a standard algorithm
 (PPO) is trained for a very small number of steps; (c) the trained policy can be asked for an action, and the
 environment's ``info`` gives the run identifiers of the executions behind every step.
 
 What it does not show: this is design-time selection (one action = one architecture, one step = its executions),
 not run-time control of the pump. No claim is made about the quality of what is learned: the budget is tiny and the
-numbers are illustrative. The reward is defined in this file; RiskCPS defines none. Replace it with your own.
+numbers are illustrative. The reward is defined in this file; DependBench defines none. Replace it with your own.
 
 Needs the optional packages Gymnasium and Stable-Baselines3 (which brings PyTorch):
     pip install gymnasium stable-baselines3
@@ -35,11 +35,11 @@ except ImportError:
 
 from fiblock import ConstantTime, Deterministic, FaultInjector, PacketLoss
 
-from riskcps.adapters.gym import DesignEnv
+from dependbench.adapters.gym import DesignEnv
 
 HORIZON_S = 1200.0
 
-# ----------------------------------------------- defined in this file; replace it with your own (not part of RiskCPS)
+# ----------------------------------------------- defined in this file; replace it with your own (not part of DependBench)
 PRICE_PER_SECOND = 0.1          # this example's choice: what one second of an energized motor at >= 1 % methane "costs", in m3
 
 
@@ -130,7 +130,7 @@ def main(quick: bool = False):
 
     print("\nThis is design-time selection of an architecture, not run-time control of the pump. With this budget nothing can be")
     print("said about the quality of the learned policy; the example shows only that the library's training loop works end to end.")
-    print("The reward (my_reward) and the observation bounds are defined in this file; replace them with your own. RiskCPS defines none.")
+    print("The reward (my_reward) and the observation bounds are defined in this file; replace them with your own. DependBench defines none.")
     return log
 
 

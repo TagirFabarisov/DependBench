@@ -4,19 +4,19 @@
 """
 import argparse
 
-import riskcps as rc
+import dependbench as dbench
 
 
 def main(quick: bool = False):
-    architecture = rc.Architecture(methane_interlock="local", pump="standard")
-    conditions = rc.Conditions(scenario="nominal", horizon_s=1800.0 if quick else 7200.0)
+    architecture = dbench.Architecture(methane_interlock="local", pump="standard")
+    conditions = dbench.Conditions(scenario="nominal", horizon_s=1800.0 if quick else 7200.0)
     signals = ["sump.level_m", "methane.concentration_pct", "pump.energized", "pump.discharge_m3_s"]
-    result = rc.simulate(architecture, conditions, seed=1, record=signals)
+    result = dbench.simulate(architecture, conditions, seed=1, record=signals)
 
     profile = result.provenance["model_profile"]
     print(f"model profile : {profile['id']} version {profile['version']} ({profile['provenance_status']})")
     print(f"run           : {result.run_id}, seed {result.provenance['seed']}, architecture {result.architecture['architecture_id']}")
-    print(f"software      : riskcps {result.provenance['riskcps_version']}, fiblock {result.provenance['fiblock_version']}")
+    print(f"software      : dependbench {result.provenance['dependbench_version']}, fiblock {result.provenance['fiblock_version']}")
     print()
     print("signals (first samples; a per-step sample k carries the time (k + 1) * dt):")
     for name in signals:
@@ -29,7 +29,7 @@ def main(quick: bool = False):
     print("\nmetrics:")
     for name, value in result.metrics.items():
         print(f"  {name:38s} {value:12.4f} {result.metric_units[name]}" if isinstance(value, float) else f"  {name:38s} {value:12d} {result.metric_units[name]}")
-    print("\nA result states what happened. RiskCPS evaluates nothing: no requirement, no objective, no verdict.")
+    print("\nA result states what happened. DependBench evaluates nothing: no requirement, no objective, no verdict.")
     return result
 
 

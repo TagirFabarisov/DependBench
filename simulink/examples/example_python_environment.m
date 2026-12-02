@@ -7,7 +7,7 @@
 %   can be run in one identical environment. The sensors' noise is drawn inside each implementation.
 
 addpath(fileparts(fileparts(mfilename('fullpath'))));
-settings = riskcps_setup();
+settings = dependbench_setup();
 
 file = fullfile(settings.work_folder, 'example_environment.json');
 command = sprintf('PYTHONDONTWRITEBYTECODE=1 "%s" "%s" --out "%s" --seed 3 --conditions ''{"scenario": "high_demand", "horizon_s": 3600}''', ...
@@ -15,9 +15,9 @@ command = sprintf('PYTHONDONTWRITEBYTECODE=1 "%s" "%s" --out "%s" --seed 3 --con
 [status, text] = system(command);
 if status ~= 0, error('The environment could not be exported from Python: %s', text); end
 
-exo = riskcps_load_exogenous(file);
-cond = riskcps_conditions('scenario', 'high_demand', 'horizon_s', 3600);     % the same conditions as given to Python
-result = run_riskcps([], cond, [], 3, 'exogenous', exo);
+exo = dependbench_load_exogenous(file);
+cond = dependbench_conditions('scenario', 'high_demand', 'horizon_s', 3600);     % the same conditions as given to Python
+result = run_dependbench([], cond, [], 3, 'exogenous', exo);
 
 fprintf('Environment %s from Python: initial level %.3f m, %d surges, %d methane release events\n', exo.python_exogenous_scenario_id, ...
     exo.initial_level_m, size(exo.surges, 1), height(exo.releases));

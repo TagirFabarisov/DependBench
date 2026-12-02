@@ -1,22 +1,22 @@
 # Research workflows
 
-How to do, with a few calls, the things most studies with RiskCPS need: read the structure of an architecture, keep
+How to do, with a few calls, the things most studies with DependBench need: read the structure of an architecture, keep
 fault scenarios as plain data, run sweeps, compare a faulty execution with its fault-free twin, get tables and files,
 and connect a controller of your own. It continues [`HOW_TO_USE.md`](HOW_TO_USE.md) and describes package version
 0.5.0. Every code block in this file is executed by `tests/test_guides.py`, in order.
 
 None of these functions evaluates anything: they run executions and describe what happened. Requirements, objectives,
-risk measures and judgements remain yours.
+dependability measures and judgements remain yours.
 
 The code blocks of this document build on one another; run them in order from the top.
 
 ```python
 import numpy as np
-import riskcps as rc
+import dependbench as dbench
 from fiblock import Bias, Campaign, ConstantTime, Deterministic, FaultInjector, Gain, PacketLoss
 
-arch = rc.Architecture(methane_interlock="local", methane_stale_policy="hold_last")
-gassy = rc.Conditions(scenario="high_methane", horizon_s=3600.0)
+arch = dbench.Architecture(methane_interlock="local", methane_stale_policy="hold_last")
+gassy = dbench.Conditions(scenario="high_methane", horizon_s=3600.0)
 lost = {"methane_link.message": FaultInjector(PacketLoss(1.0), Deterministic(1200.0), ConstantTime(600.0), name="readings lost")}
 ```
 
@@ -35,8 +35,8 @@ use shorter prefixes for some of them; the mapping is fixed and published.
 | all others (`sump`, `ventilation`, `water_sensor`, `methane_sensor`, the links, `water_environment`, `methane_source`) | the same |
 
 ```python
-print(rc.COMPONENT_NODES, rc.node_of("controller"))            # 'supervisory_controller'
-g = rc.graph(arch)
+print(dbench.COMPONENT_NODES, dbench.node_of("controller"))            # 'supervisory_controller'
+g = dbench.graph(arch)
 nodes = {n["id"]: n for n in g["nodes"]}
 ctrl = nodes["supervisory_controller"]
 print(ctrl["kind"], ctrl["component"])                         # control controller
@@ -57,11 +57,11 @@ Where each kind of record carries the graph identifier:
 | an event | `event.node`; filter with `result.events(node="supervisory_controller")` |
 | components reached by a fault's tag | `result.faults.affected_nodes(name)` |
 
-`rc.graph(architecture, conditions=...)` lists the environment values of those conditions under the nodes they belong
-to. With NetworkX installed, `rc.to_networkx(g)` gives a `MultiDiGraph` with the same node and edge attributes:
+`dbench.graph(architecture, conditions=...)` lists the environment values of those conditions under the nodes they belong
+to. With NetworkX installed, `dbench.to_networkx(g)` gives a `MultiDiGraph` with the same node and edge attributes:
 
 ```python
-G = rc.to_networkx(g)                                          # needs the optional package networkx
+G = dbench.to_networkx(g)                                          # needs the optional package networkx
 import networkx as nx
 print(sorted(nx.descendants(G, "methane_link")))               # what the wiring makes reachable from the methane link
 ```
@@ -72,27 +72,27 @@ Every execution function accepts, as `faults`, FIBlock objects or FIBlock's own 
 A result stores that description, so a scenario can be kept in a file and run again.
 
 ```python
-first = rc.simulate(arch, gassy, lost, seed=5)
+first = dbench.simulate(arch, gassy, lost, seed=5)
 spec = first.faults.campaign_spec                              # plain data: json.dumps(spec) works
-again = rc.simulate(arch, gassy, spec, seed=5)
+again = dbench.simulate(arch, gassy, spec, seed=5)
 assert again.digest == first.digest and again.run_id == first.run_id
 written_by_hand = Campaign(lost, seed=1).spec()                # or write the same structure yourself
-assert rc.simulate(arch, gassy, written_by_hand, seed=5).faults.names() == ["readings lost"]
+assert dbench.simulate(arch, gassy, written_by_hand, seed=5).faults.names() == ["readings lost"]
 ```
 
 `result.digest` can be read as an attribute or called (`result.digest()`); both give the same text.
 
 ## 3. Sweeps
 
-`rc.run_sweep` runs every combination of the architectures, conditions, fault scenarios and seeds it is given, through
+`dbench.run_sweep` runs every combination of the architectures, conditions, fault scenarios and seeds it is given, through
 the ordinary `simulate` path, serially or in worker processes.
 
 ```python
-architectures = rc.architecture_grid(pump=["standard", "large"], methane_stale_policy=["fail_safe_on_timeout", "hold_last"])
+architectures = dbench.architecture_grid(pump=["standard", "large"], methane_stale_policy=["fail_safe_on_timeout", "hold_last"])
 print(list(architectures))                                     # labels such as 'pump=large, methane_stale_policy=hold_last'
 conditions = {"nominal": {"horizon_s": 1800.0}, "gassy": {"scenario": "high_methane", "horizon_s": 1800.0}}
 scenarios = {"no fault": None, "readings lost": {"methane_link.message": FaultInjector(PacketLoss(1.0), Deterministic(600.0), ConstantTime(300.0), name="readings lost")}}
-sweep = rc.run_sweep(architectures, conditions, scenarios, seeds=[1, 2], pairs=True)
+sweep = dbench.run_sweep(architectures, conditions, scenarios, seeds=[1, 2], pairs=True)
 print(sweep)                                                   # Sweep(48 executions, 0 failed)
 rows = sweep.table()                                           # one row per execution: labels, identity, architecture, metrics
 print(rows[0]["architecture_label"], rows[0]["conditions_label"], rows[0]["faults_label"], rows[0]["seed"], rows[0]["pair_role"])
@@ -103,7 +103,7 @@ print(sweep.result(i[0]).metrics["motor_energized_above_1pct_s"])
 ```
 
 - `architectures`, `conditions`: a list (labelled `a0, a1, …`, `c0, c1, …`) or a mapping `{label: value}`; a single value
-  is allowed. `rc.architecture_grid(base=None, **decision_values)` makes every valid combination of the given values.
+  is allowed. `dbench.architecture_grid(base=None, **decision_values)` makes every valid combination of the given values.
 - `faults`: `{label: scenario}` or a list, where a scenario is anything `simulate` accepts (`None` = no fault).
 - `seeds`: each seed fixes the environment, so the same seed gives the same environment to every architecture and
   fault scenario under the same conditions.
@@ -131,11 +131,11 @@ def my_quantities(result):                                     # defined by you;
 
 
 def my_pair_quantity(nominal, faulty):
-    d = rc.compare(nominal, faulty, signals=["sump.level_m"]).signals["sump.level_m"]
+    d = dbench.compare(nominal, faulty, signals=["sump.level_m"]).signals["sump.level_m"]
     return {"my_first_level_difference_s": d.first_time_s}
 
 
-sweep = rc.run_sweep(architectures, conditions, scenarios, seeds=[1, 2], pairs=True, record=["sump.level_m"],
+sweep = dbench.run_sweep(architectures, conditions, scenarios, seeds=[1, 2], pairs=True, record=["sump.level_m"],
                      compute=my_quantities, compute_pair=my_pair_quantity)
 row = next(r for r in sweep.table() if r["pair_role"] == "faulty")
 print(row["my_mean_level_m"], row["my_time_above_2p5_m_s"], row["my_first_level_difference_s"])
@@ -149,7 +149,7 @@ effect=ConstantTime(300.0))` used for both): each injector is given objects of i
 
 ## 4. Comparing two executions
 
-`rc.compare(nominal, faulty)` describes how two executions differ. It reports four kinds of information and keeps them
+`dbench.compare(nominal, faulty)` describes how two executions differ. It reports four kinds of information and keeps them
 apart, because they answer different questions.
 
 | | Question | Where |
@@ -162,11 +162,11 @@ apart, because they answer different questions.
 An observed difference is an observation about two traces. In a matched pair the environment and all noise are the
 same, so the fault is the only thing that was changed; even so, a difference at a component says that its behaviour
 differs, not by which path the difference arrived. Reachability is a property of the wiring and says nothing about
-what happened. Neither is a causal attribution, and RiskCPS offers none.
+what happened. Neither is a causal attribution, and DependBench offers none.
 
 ```python
-nominal, faulty = rc.simulate_pair(arch, lost, gassy, seed=23, record="all")
-c = rc.compare(nominal, faulty)
+nominal, faulty = dbench.simulate_pair(arch, lost, gassy, seed=23, record="all")
+c = dbench.compare(nominal, faulty)
 print(c.matched)                                               # same architecture, conditions, seed, environment, controller
 f = c.faults["readings lost"]
 print(f["intervals"], f["first_modified_s"], f["modified_count"], f["tag_reached_nodes"])      # 1 and 2
@@ -196,7 +196,7 @@ reproducible to the last digit. `tolerances={name: (abs_tol, rel_tol)}` sets the
 ```python
 d = c.signals["controller.methane_input_pct"]
 print(len(d.missing_in_b), len(d.additional_in_b), len(d.changed_samples))     # 60 samples absent in the faulty execution
-loose = rc.compare(nominal, faulty, tolerances={"sump.level_m": (0.5, 0.0)})
+loose = dbench.compare(nominal, faulty, tolerances={"sump.level_m": (0.5, 0.0)})
 print(loose.signals["sump.level_m"].differs)
 ```
 
@@ -208,13 +208,13 @@ what the comparison reflects.
 ## 5. Signals on one time grid, tables and files
 
 ```python
-cols = rc.aligned(faulty, ["sump.level_m", "pump.energized", "controller.methane_input_pct", "controller.state"], status=True)
+cols = dbench.aligned(faulty, ["sump.level_m", "pump.energized", "controller.methane_input_pct", "controller.state"], status=True)
 print(list(cols))                                              # time_s, the signals, and .has_value / .new / .age_s for event-sampled ones
 k = int(np.searchsorted(cols["time_s"], 1500.0))
 print(cols["controller.methane_input_pct"][k], cols["controller.methane_input_pct.age_s"][k], cols["controller.methane_input_pct.new"][k])
 ```
 
-`rc.aligned(result, names=None, grid=None, status=False, numeric=True, states=None)` returns columns on one grid (by
+`dbench.aligned(result, names=None, grid=None, status=False, numeric=True, states=None)` returns columns on one grid (by
 default the per-step grid `dt, 2 dt, …, horizon`):
 
 | Kind of signal (`registry[name].sampling`) | Value on the grid |
@@ -231,15 +231,15 @@ text values numbers (`states={name: {text: number}}` to choose them), which is t
 monitoring tools expect.
 
 ```python
-rows = rc.metrics_table([nominal, faulty], labels=[{"what": "nominal"}, {"what": "faulty"}])   # one row per execution
+rows = dbench.metrics_table([nominal, faulty], labels=[{"what": "nominal"}, {"what": "faulty"}])   # one row per execution
 print(rows[1]["what"], rows[1]["faults"], rows[1]["water_removed_m3"])
-print(rc.fault_table([faulty])[0])                             # one row per configured fault: activation and effect
-print(rc.events_table(faulty, fault="readings lost")[0])       # events as rows, each with its graph node
+print(dbench.fault_table([faulty])[0])                             # one row per configured fault: activation and effect
+print(dbench.events_table(faulty, fault="readings lost")[0])       # events as rows, each with its graph node
 import tempfile, pathlib
 folder = pathlib.Path(tempfile.mkdtemp())
-rc.write_csv(rows, folder / "executions.csv")                  # rows or columns to CSV
-rc.write_csv(cols, folder / "signals.csv")
-frame = rc.to_frame(cols, index="time_s")                      # a pandas.DataFrame (needs the optional package pandas)
+dbench.write_csv(rows, folder / "executions.csv")                  # rows or columns to CSV
+dbench.write_csv(cols, folder / "signals.csv")
+frame = dbench.to_frame(cols, index="time_s")                      # a pandas.DataFrame (needs the optional package pandas)
 print(frame.shape)
 ```
 
@@ -265,18 +265,18 @@ class MyController:
         return on                                # True = ON, False = OFF
 
 
-mine = rc.simulate(arch, gassy, seed=23, record="all", controller=MyController())
+mine = dbench.simulate(arch, gassy, seed=23, record="all", controller=MyController())
 print(mine.provenance["controller"], sorted(set(mine.signal("controller.state")[1].tolist())))
-n, f = rc.simulate_pair(arch, lost, gassy, seed=23, record="all", controller=MyController)     # faults act on it as on the built-in one
-print(rc.compare(n, f).by_node())
+n, f = dbench.simulate_pair(arch, lost, gassy, seed=23, record="all", controller=MyController)     # faults act on it as on the built-in one
+print(dbench.compare(n, f).by_node())
 ```
 
-What your logic receives (`riskcps.ControllerObservation`): `time_s`; `water_level_m`, `water_sampled_s`,
+What your logic receives (`dependbench.ControllerObservation`): `time_s`; `water_level_m`, `water_sampled_s`,
 `water_received_s`, `water_age_s`, `water_expired`; the same five for `methane_pct`; `last_command`; `decision`. These
 are the readings last *delivered to the controller*, after noise, transport and any fault on the way, with the time
 they were sampled: never the true state of the plant. Values are `None` until the first reading has arrived.
 
-What it is told once (`riskcps.ControllerContext`, in `reset`): `parameters` (the controller-side settings of the
+What it is told once (`dependbench.ControllerContext`, in `reset`): `parameters` (the controller-side settings of the
 architecture: period, thresholds, time-outs, the two expiry policies), `architecture` (all choices), `horizon_s`,
 `physics_dt_s`, and `rng`, a random generator of its own derived from the execution's seed.
 
@@ -293,4 +293,4 @@ whatever any controller decides. The architecture's controller-side choices (thr
 zero-argument function that makes one (called for each execution). For worker processes it must be picklable: define
 the class at the top level of a module. Executions with the built-in controller keep the identifiers they would have
 without this argument; an execution with your controller has its own `run_id`, and its name and description are in the
-provenance. RiskCPS contains no adaptation algorithm; `examples/09_custom_controller.py` is a complete example.
+provenance. DependBench contains no adaptation algorithm; `examples/09_custom_controller.py` is a complete example.

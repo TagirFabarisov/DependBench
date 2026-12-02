@@ -3,14 +3,14 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "riskcps"
+name = "dependbench"
 dynamic = ["version"]
-description = "RiskCPS: a configurable, executable mine-pump cyber-physical system benchmark with native FIBlock-Python fault injection"
+description = "DependBench: a configurable, fault-injectable cyber-physical system exemplar (mine dewatering) for the design and analysis of dependable systems"
 readme = "README.md"
 authors = [{name = "Tagir Fabarisov"}]
 requires-python = ">=3.9"
 dependencies = ["numpy>=1.22", "fiblock>=0.3"]
-keywords = ["cyber-physical systems", "dependability", "fault injection", "simulation", "benchmark"]
+keywords = ["cyber-physical systems", "dependability", "dependable systems", "exemplar", "fault injection", "fault tolerance", "simulation", "benchmark"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
@@ -27,7 +27,7 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/TagirFabarisov/RiskCPS"
+Repository = "https://github.com/TagirFabarisov/DependBench"
 "FIBlock-Python" = "https://github.com/TagirFabarisov/FIBlock-Py"
 
 [project.optional-dependencies]
@@ -41,7 +41,7 @@ optuna = ["optuna>=3"]
 stl = ["rtamt>=0.4"]
 
 [tool.setuptools.dynamic]
-version = {attr = "riskcps.version.__version__"}
+version = {attr = "dependbench.version.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["src"]

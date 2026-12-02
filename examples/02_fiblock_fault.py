@@ -7,14 +7,14 @@ import argparse
 
 from fiblock import Bias, ConstantTime, Deterministic, FaultInjector
 
-import riskcps as rc
+import dependbench as dbench
 
 
 def main(quick: bool = False):
-    architecture = rc.Architecture()
+    architecture = dbench.Architecture()
     print("injection points of the default architecture (id, kind of value, unit, fault families);\n"
           "these are 19 of the 27 points: the others belong to variants this architecture does not have (interlock, shared link):")
-    for p in rc.injection_points(architecture):
+    for p in dbench.injection_points(architecture):
         if p.active_in_architecture:
             print(f"  {p.id:30s} {p.value_kind:8s} {p.unit or '-':5s} {', '.join(p.allowed_fault_families)}")
 
@@ -22,8 +22,8 @@ def main(quick: bool = False):
     # a genuine FIBlock injector: fault type + fault event + fault effect
     faults = {"methane_sensor.reading_pct": FaultInjector(Bias(-0.3), Deterministic(onset), ConstantTime(duration), name="methane_bias"),
               "water_sensor.reading_m": FaultInjector(Bias(0.0), Deterministic(onset + 0.3), ConstantTime(60.0), name="zero_bias")}
-    conditions = rc.Conditions(horizon_s=900.0 if quick else 3600.0)
-    result = rc.simulate(architecture, conditions, faults, seed=3, record=["methane_sensor.reading_pct", "methane.concentration_pct"])
+    conditions = dbench.Conditions(horizon_s=900.0 if quick else 3600.0)
+    result = dbench.simulate(architecture, conditions, faults, seed=3, record=["methane_sensor.reading_pct", "methane.concentration_pct"])
 
     print("\nfault evidence:")
     for row in result.faults.summary():
@@ -42,12 +42,12 @@ def main(quick: bool = False):
 
     print("\na fault that cannot act on the value at a point is refused before anything runs:")
     try:
-        rc.simulate(architecture, conditions, {"methane_link.message": FaultInjector(Bias(0.3), Deterministic(10.0), ConstantTime(10.0))}, seed=3)
-    except rc.UnsupportedFaultAtPoint as e:
+        dbench.simulate(architecture, conditions, {"methane_link.message": FaultInjector(Bias(0.3), Deterministic(10.0), ConstantTime(10.0))}, seed=3)
+    except dbench.UnsupportedFaultAtPoint as e:
         print(f"  UnsupportedFaultAtPoint: {e}")
     try:
-        rc.simulate(architecture, conditions, {"methane_sensor.readin": FaultInjector(Bias(0.3), Deterministic(10.0), ConstantTime(10.0))}, seed=3)
-    except rc.UnknownInjectionPoint as e:
+        dbench.simulate(architecture, conditions, {"methane_sensor.readin": FaultInjector(Bias(0.3), Deterministic(10.0), ConstantTime(10.0))}, seed=3)
+    except dbench.UnknownInjectionPoint as e:
         print(f"  UnknownInjectionPoint: {e.args[0]}")
     return result
 

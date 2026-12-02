@@ -7,8 +7,8 @@ decisions, injection points, signals and metrics. Run after changing any of them
 import sys
 from pathlib import Path
 
-import riskcps as rc
-from riskcps.faults import FAMILIES
+import dependbench as dbench
+from dependbench.faults import FAMILIES
 
 OUT = Path(__file__).resolve().parents[1] / "docs" / "REFERENCE_TABLES.md"
 
@@ -28,22 +28,22 @@ def table(header, rows):
 def build() -> str:
     parts = ["# Reference tables", "",
              "Generated from the code by `scripts/make_reference_tables.py`; do not edit by hand. "
-             f"Package version {rc.__version__}.", "",
+             f"Package version {dbench.__version__}.", "",
              "**Every numerical value below is an illustrative benchmark parameter. None is measured mine data; none has been "
              "validated against an experiment.**", ""]
-    for name in sorted(rc.PROFILES):
-        p = rc.get_profile(name)
+    for name in sorted(dbench.PROFILES):
+        p = dbench.get_profile(name)
         parts += [f"## Model profile `{p.id}`, version {p.version}", "",
                   f"Status: `{p.provenance_status}`. Equations version {p.equations_version}. Model: {p.description}. "
                   "The equations are in [PHYSICAL_MODEL.md](PHYSICAL_MODEL.md).", ""]
-        rows = [(f"`{r['parameter']}`", fmt(r["value"]), r["unit"], r["variant"] or "-", r["status"], r["description"]) for r in rc.parameter_table(name)]
+        rows = [(f"`{r['parameter']}`", fmt(r["value"]), r["unit"], r["variant"] or "-", r["status"], r["description"]) for r in dbench.parameter_table(name)]
         parts += [table(["parameter", "value", "unit", "variant", "status", "meaning"], rows), ""]
     parts += ["## Operating scenarios", "",
               table(["scenario", "inflow mean [m3/s]", "inflow spread [m3/s]", "methane release rate [1/s]", "description"],
                     [(f"`{k}`", fmt(v["inflow_mean_m3_s"]), fmt(v["inflow_std_m3_s"]), fmt(v["methane_release_rate_per_s"]), v["description"])
-                     for k, v in rc.SCENARIOS.items()]), ""]
-    space = rc.design_space()
-    parts += ["## Architecture decisions (`riskcps.design_space()`)", "",
+                     for k, v in dbench.SCENARIOS.items()]), ""]
+    space = dbench.design_space()
+    parts += ["## Architecture decisions (`dependbench.design_space()`)", "",
               table(["decision", "kind", "options / search range", "default", "unit", "applies when", "meaning"],
                     [(f"`{d['name']}`", d["kind"] + (", structural" if d["structural"] else ""),
                       ", ".join(d["options"]) if d["kind"] == "categorical" else ("no range agreed (settable)" if d["range"] is None else f"{d['range'][0]:g} .. {d['range'][1]:g}"),
@@ -51,8 +51,8 @@ def build() -> str:
               "Constraints: " + "; ".join(f"`{c}`" for c in space["constraints"]) + ".", "",
               "Component parameters that can be overridden through `Architecture(overrides={...})`: "
               + ", ".join(f"`{o['name']}`" for o in space["overrides"]) + ".", ""]
-    full = rc.Architecture(methane_interlock="local", comm_topology="shared")
-    parts += ["## Injection points (`riskcps.injection_points()`)", "",
+    full = dbench.Architecture(methane_interlock="local", comm_topology="shared")
+    parts += ["## Injection points (`dependbench.injection_points()`)", "",
               "Fault families by kind of value: " + "; ".join(f"**{k}**: {', '.join(v)}" for k, v in FAMILIES.items()) + ". "
               "Where the value cannot be absent, `PacketLoss` needs a `substitute` and `Delay` needs `gap=\"hold\"`. `BitFlip` is not "
               "supported anywhere (no point carries an integer-encoded value).", "",
@@ -60,16 +60,16 @@ def build() -> str:
                     [(f"`{p.id}`", p.source, p.destination or "-", p.value_kind, p.unit or "-", "yes" if p.allows_missing else "no",
                       "interlock = local" if p.id.startswith("interlock") else ("topology = shared" if p.id.startswith("sensor_link") else
                                                                                ("topology = independent" if p.id.startswith(("water_link", "methane_link")) else "always")),
-                      p.description) for p in rc.injection_points(full)]), ""]
-    reg = rc.signal_registry(rc.Architecture(methane_interlock="local"))
-    parts += ["## Signals (`riskcps.signal_registry()`)", "",
+                      p.description) for p in dbench.injection_points(full)]), ""]
+    reg = dbench.signal_registry(dbench.Architecture(methane_interlock="local"))
+    parts += ["## Signals (`dependbench.signal_registry()`)", "",
               "Sampling: `step_end` = state at the sample's time; `step_interval` = value that held during the step ending at the "
               "sample's time; `event` = one value per occurrence, with its own time stamps. Nature: `physical` = true plant "
               "state, `measured` = a reading, `control` / `electrical` / `external` as named. Signals of the interlock exist only "
               "with `methane_interlock=\"local\"`.", "",
               table(["signal", "unit", "type", "owner", "sampling", "nature", "meaning"],
                     [(f"`{s.name}`", s.unit or "-", s.dtype, s.source, s.sampling, s.nature, s.description) for s in reg.values()]), ""]
-    r = rc.simulate(conditions=rc.Conditions(horizon_s=60.0, methane_thresholds_pct=(1.0, 1.5)), seed=0)
+    r = dbench.simulate(conditions=dbench.Conditions(horizon_s=60.0, methane_thresholds_pct=(1.0, 1.5)), seed=0)
     meaning = {
         "water_incoming_m3": "all water that entered the sump (background inflow and surges)",
         "water_removed_m3": "water actually discharged by the pump",

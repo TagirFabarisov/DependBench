@@ -4,13 +4,13 @@ sensing, links, fault injection, the pump, the independent interlock, the physic
     python examples/09_custom_controller.py [--quick]
 
 The rule below ("stop early when methane is rising quickly") is this example's own illustration of adaptation
-logic. It is not part of RiskCPS and nothing is claimed about its merit.
+logic. It is not part of DependBench and nothing is claimed about its merit.
 """
 import argparse
 
 from fiblock import ConstantTime, Deterministic, FaultInjector, PacketLoss
 
-import riskcps as rc
+import dependbench as dbench
 
 
 class TrendAwareController:
@@ -53,10 +53,10 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--quick", action="store_true", help="a shorter execution")
     a = p.parse_args()
-    cond = rc.Conditions(scenario="high_methane", horizon_s=1800.0 if a.quick else 7200.0)
-    arch = rc.Architecture(methane_interlock="local")
-    built_in = rc.simulate(arch, cond, seed=7, record="all")
-    mine = rc.simulate(arch, cond, seed=7, record="all", controller=TrendAwareController())
+    cond = dbench.Conditions(scenario="high_methane", horizon_s=1800.0 if a.quick else 7200.0)
+    arch = dbench.Architecture(methane_interlock="local")
+    built_in = dbench.simulate(arch, cond, seed=7, record="all")
+    mine = dbench.simulate(arch, cond, seed=7, record="all", controller=TrendAwareController())
     print("controller of the first execution :", built_in.provenance["controller"])
     print("controller of the second execution:", mine.provenance["controller"])
     print("same environment in both          :", built_in.provenance["exogenous_scenario_id"] == mine.provenance["exogenous_scenario_id"])
@@ -69,13 +69,13 @@ def main() -> None:
 
     # faults reach a controller of one's own exactly as they reach the built-in one
     lost = {"methane_link.message": FaultInjector(PacketLoss(1.0), Deterministic(600.0), ConstantTime(300.0), name="methane readings lost")}
-    nominal, faulty = rc.simulate_pair(arch, lost, cond, seed=7, record="all", controller=TrendAwareController)
-    comparison = rc.compare(nominal, faulty)
+    nominal, faulty = dbench.simulate_pair(arch, lost, cond, seed=7, record="all", controller=TrendAwareController)
+    comparison = dbench.compare(nominal, faulty)
     print("\nwith the methane readings lost for 300 s (same controller, matched pair):")
     print("  fault evidence          :", faulty.faults.summary()[0])
     print("  first observed difference per component:", {k: v["first_time_s"] for k, v in comparison.by_node().items()})
     print("  interlock inhibited for :", faulty.details["interlock"]["inhibit_steps"], "steps (the interlock is independent of any controller)")
-    print("\nThe controller logic, its rate limit and its states are defined in this file. RiskCPS ran it and reports what happened.")
+    print("\nThe controller logic, its rate limit and its states are defined in this file. DependBench ran it and reports what happened.")
 
 
 if __name__ == "__main__":

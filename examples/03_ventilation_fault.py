@@ -8,15 +8,15 @@ import argparse
 import numpy as np
 from fiblock import ConstantTime, Deterministic, FaultInjector, Gain
 
-import riskcps as rc
+import dependbench as dbench
 
 
 def main(quick: bool = False):
     horizon, onset, duration = (1800.0, 300.0, 900.0) if quick else (7200.0, 1800.0, 1800.0)
-    conditions = rc.Conditions(scenario="high_methane", horizon_s=horizon)
+    conditions = dbench.Conditions(scenario="high_methane", horizon_s=horizon)
     faults = {"ventilation.actual_m3_s": FaultInjector(Gain(0.4), Deterministic(onset), ConstantTime(duration), name="air_flow_at_40_percent")}
     signals = ["ventilation.actual_m3_s", "methane.concentration_pct", "methane.emission_m3_s"]
-    nominal, faulty = rc.simulate_pair(rc.Architecture(), faults, conditions, seed=4, record=signals)
+    nominal, faulty = dbench.simulate_pair(dbench.Architecture(), faults, conditions, seed=4, record=signals)
 
     print("matching of the pair:")
     for key in ("exogenous_scenario_id", "source_event_digest"):

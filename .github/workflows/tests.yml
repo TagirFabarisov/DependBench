@@ -1,4 +1,4 @@
-# Installs RiskCPS and FIBlock-Python as built packages into a clean interpreter and runs the tests against the
+# Installs DependBench and FIBlock-Python as built packages into a clean interpreter and runs the tests against the
 # INSTALLED packages, from a folder outside the source tree, on Linux, Windows and macOS for each Python version.
 #
 # Python 3.9 is supported and is tested on the development machine (macOS), but is not in this matrix: the Python
@@ -46,8 +46,8 @@ jobs:
       - name: Install the wheels (required dependencies only) and check that nothing optional is imported
         run: |
           python -m pip install _wheels/fiblock-*.whl
-          python -m pip install _wheels/riskcps-*.whl pytest
-          python -c "import sys, riskcps; riskcps.simulate(seed=1); assert not {'gymnasium', 'matplotlib', 'pandas', 'networkx'} & {m.split('.')[0] for m in sys.modules}"
+          python -m pip install _wheels/dependbench-*.whl pytest
+          python -c "import sys, dependbench; dependbench.simulate(seed=1); assert not {'gymnasium', 'matplotlib', 'pandas', 'networkx'} & {m.split('.')[0] for m in sys.modules}"
       - name: Copy tests, examples and documents to a folder outside the source tree
         run: |
           mkdir -p _run/simulink/examples
@@ -62,7 +62,7 @@ jobs:
       - name: Tests with the optional packages for the environment, tables and plots
         working-directory: _run
         run: |
-          python -m pip install "$(ls ../_wheels/riskcps-*.whl)[gym,tables,viz]"
+          python -m pip install "$(ls ../_wheels/dependbench-*.whl)[gym,tables,viz]"
           python -m pytest -q -p no:cacheprovider tests
 
   integrations:

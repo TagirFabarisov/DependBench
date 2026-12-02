@@ -165,7 +165,7 @@ KIND_COLOUR = {"environment": "#e8e8e8", "physical": "#cfe3f3", "sensor": "#fde9
 
 
 def draw_graph(ax, graph, title, highlight=()):
-    """One structure graph as exported by riskcps.graph(architecture); ``highlight`` names nodes to outline."""
+    """One structure graph as exported by dependbench.graph(architecture); ``highlight`` names nodes to outline."""
     for e in graph["edges"]:
         (x0, y0), (x1, y1) = POSITION[e["source_id"]], POSITION[e["target_id"]]
         curved = e["source_id"] == "methane_interlock_gate"

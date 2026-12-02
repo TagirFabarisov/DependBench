@@ -1,13 +1,13 @@
 # Injecting faults with FIBlock-Python
 
-FIBlock is the only implementation of faults. RiskCPS provides the *injection points*: named places where a value
+FIBlock is the only implementation of faults. DependBench provides the *injection points*: named places where a value
 passes from one component to another. You build ordinary FIBlock injectors and say at which point each one sits.
 
 ```python
-import riskcps as rc
+import dependbench as dbench
 from fiblock import Bias, Gain, PacketLoss, StuckAt, Delay, Deterministic, FailureRate, ConstantTime, MeanTimeToRepair, FaultInjector, Trigger, Never, Campaign
 
-for p in rc.injection_points(rc.Architecture(methane_interlock="local")):
+for p in dbench.injection_points(dbench.Architecture(methane_interlock="local")):
     if p.active_in_architecture:
         print(p.id, p.value_kind, p.unit, p.allowed_fault_families)
 ```
@@ -23,17 +23,17 @@ faults = {
     # every message on the command link is lost for 2 minutes once the bias has started (chained through a trigger)
     "command_link.message": FaultInjector(PacketLoss(1.0), Never(), ConstantTime(120.0), trigger=Trigger(by="methane_bias", delay=60.0), name="command_lost"),
 }
-result = rc.simulate(rc.Architecture(), rc.Conditions(), faults, seed=1, record="all")
+result = dbench.simulate(dbench.Architecture(), dbench.Conditions(), faults, seed=1, record="all")
 ```
 
-A `fiblock.Campaign` works as well: `rc.simulate(..., faults=Campaign({...}, seed=...))`. Either way RiskCPS copies your
+A `fiblock.Campaign` works as well: `dbench.simulate(..., faults=Campaign({...}, seed=...))`. Either way DependBench copies your
 objects, wires the copies to the points, seeds them from the execution's `seed` (or from `fault_seed=` if you give one)
 and leaves yours untouched; the same campaign can be passed to any number of executions.
 
 ## The arguments of the fault types, events and effects
 
-FIBlock itself has no units: a time is in the unit of the simulation clock, which in RiskCPS is the second, and a
-value is in the unit of the injection point (listed by `rc.injection_points`).
+FIBlock itself has no units: a time is in the unit of the simulation clock, which in DependBench is the second, and a
+value is in the unit of the injection point (listed by `dbench.injection_points`).
 
 | | Meaning of the argument |
 |---|---|

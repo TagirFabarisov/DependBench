@@ -8,5 +8,5 @@ if ~isempty(i)
     if size(extra, 2) ~= 2, extra = reshape(extra, 2, [])'; end
 end
 quiet = {'water_sensor.noise_std_m', 0; 'methane_sensor.noise_std_pct', 0; 'interlock_sensor.noise_std_pct', 0};
-arch = riskcps_architecture(varargin{:}, 'overrides', [quiet; extra]);
+arch = dependbench_architecture(varargin{:}, 'overrides', [quiet; extra]);
 end

@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import evaluation as ev  # noqa: E402
-from riskcps.adapters.simulink import export_transfer  # noqa: E402
+from dependbench.adapters.simulink import export_transfer  # noqa: E402
 
 QUIET = {"water_sensor.noise_std_m": 0.0, "methane_sensor.noise_std_pct": 0.0, "interlock_sensor.noise_std_pct": 0.0}
 CHOSEN = {"A2": "lowest objective found in the exploration", "A5": "representative architecture without a local methane interlock",
@@ -32,7 +32,7 @@ if __name__ == "__main__":
     w = cfg["fault_window"]
 
     def common(point, name):
-        return {"schema": "riskcps-common-faults-1", "faults": [{"name": name, "point": point, "kind": "absent", "start_s": w["start_s"], "duration_s": w["duration_s"]}]}
+        return {"schema": "dependbench-common-faults-1", "faults": [{"name": name, "point": point, "kind": "absent", "start_s": w["start_s"], "duration_s": w["duration_s"]}]}
     files = {"F0": export_transfer(out / "transfer_F0.json", archs, conditions, seeds, None, reference=True),
              "F2": export_transfer(out / "transfer_F2.json", archs, conditions, seeds, common("command_link.message", "F2"), reference=True)}
     for label, arch in archs.items():

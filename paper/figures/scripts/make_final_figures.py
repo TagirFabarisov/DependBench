@@ -4,13 +4,13 @@
 
     fig_results_final.pdf            (a) the explored architectures; (b) the three ways of handling an expired pump
                                      command under loss of commands; (c) A2 and A3 under faults of the interlock
-    fig_python_simulink_final.pdf    (a) the structure graph of A2 as exported by RiskCPS; (b) the Simulink model as
+    fig_python_simulink_final.pdf    (a) the structure graph of A2 as exported by DependBench; (b) the Simulink model as
                                      instantiated for A2, drawn from the model file: the seven subsystems, the blocks
                                      in each, every connection, the variant subsystems with the choices active for
                                      A2, and the FIBlock fault injectors per block
 
 Both are 3.33 in wide (one column of the ACM two-column layout) and vector graphics throughout. The positions in the
-second panel are chosen here; its content is read from simulink/riskcps_minepump.slx (a zip archive of XML), and
+second panel are chosen here; its content is read from simulink/dependbench_minepump.slx (a zip archive of XML), and
 the script stops if what it draws differs from what the file contains. PNG previews are written if pdftocairo is
 available.
 """
@@ -165,7 +165,7 @@ KIND = {"environment": "environment", "ventilation": "actuator", "physical": "ph
 
 
 def structure_graph(fig, ax):
-    """The structure graph of A2 as riskcps.graph(architecture) exported it, drawn with readable labels."""
+    """The structure graph of A2 as dependbench.graph(architecture) exported it, drawn with readable labels."""
     graph = json.loads((PAPER / "data" / "matched_executions" / "selected_F4__A2__graph.json").read_text())
     ax.set_xlim(-0.85, 8.1)                                       # fixed before anything is measured
     ax.set_ylim(-2.25, 4.35)
@@ -343,7 +343,7 @@ def simulink_structure(ax):
     transfer = json.loads((PAPER / "data" / "simulink" / "transfer_F0.json").read_text())
     decisions = [a for a in transfer["architectures"] if a["label"] == "A2"][0]["decisions"]
     choices = {"sensor communication": decisions["comm_topology"], "methane interlock": decisions["methane_interlock"]}
-    subsystems, blocks, edges, alternatives = read_simulink_model(PAPER.parent / "simulink" / "riskcps_minepump.slx", choices)
+    subsystems, blocks, edges, alternatives = read_simulink_model(PAPER.parent / "simulink" / "dependbench_minepump.slx", choices)
     resolved = json.loads((PAPER / "data" / "simulink" / "parameters_A2.json").read_text())
     # the drawing must show exactly what the model file contains: every subsystem, every block, every connection
     assert set(subsystems) == set(FRAME), set(subsystems) ^ set(FRAME)
@@ -402,7 +402,7 @@ def python_simulink():
     structure_graph(fig, top)
     simulink_structure(bottom)
     fig.text(0.005, 0.983, "(a)", fontsize=7.5, fontweight="bold", va="center")
-    fig.text(0.075, 0.983, "Structure graph of architecture A2 exported by RiskCPS (Python)", fontsize=6.2, va="center")
+    fig.text(0.075, 0.983, "Structure graph of architecture A2 exported by DependBench (Python)", fontsize=6.2, va="center")
     fig.text(0.005, 0.585, "(b)", fontsize=7.5, fontweight="bold", va="center")
     fig.text(0.075, 0.585, "Simulink model instantiated for A2 (structure read from the model file)", fontsize=6.2, va="center")
     fig.savefig(OUT / "fig_python_simulink_final.pdf")

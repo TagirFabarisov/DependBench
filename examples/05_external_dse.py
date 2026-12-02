@@ -1,12 +1,12 @@
 """05 - An external design-space exploration method, here a plain random search, connected through the
-plain-data interface. The objective is defined in this file, by the user of the benchmark; RiskCPS has none.
+plain-data interface. The objective is defined in this file, by the user of the benchmark; DependBench has none.
 
     python examples/05_external_dse.py [--quick]
 """
 import argparse
 import random
 
-from riskcps.adapters import dse
+from dependbench.adapters import dse
 
 
 def my_objective(run_metrics) -> float:
@@ -38,7 +38,7 @@ def main(quick: bool = False):
         decisions = propose(space, rng)
         try:
             observation = dse.evaluate(decisions, conditions, seeds)
-        except ValueError as e:             # riskcps.InvalidArchitecture is a ValueError: the candidate violates a constraint
+        except ValueError as e:             # dependbench.InvalidArchitecture is a ValueError: the candidate violates a constraint
             print(f"  rejected before simulation: {e}")
             continue
         tried += 1

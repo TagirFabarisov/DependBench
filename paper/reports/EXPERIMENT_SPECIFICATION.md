@@ -1,6 +1,7 @@
-<!-- The specification of the experiments as given by the author on 1 December 2026; the scripts in paper/ implement it. -->
+<!-- The specification of the experiments as given by the author on 1 December 2026; the scripts in paper/ implement it.
+     The exemplar was then called RiskCPS; only the name has been replaced by DependBench in this copy. -->
 
-# RiskCPS — SEAMS 2027 paper experiments
+# DependBench — SEAMS 2027 paper experiments
 
 Now that the artifact preparation and repository cleanup are complete, proceed with the implementation and execution of the experiments for Section 4 of the SEAMS 2027 paper.
 
@@ -8,7 +9,7 @@ The experimental design below supersedes the earlier exploratory experiments. It
 
 ## 1. Purpose of the experiments
 
-RiskCPS is being presented as a configurable CPS exemplar for research into dependability, risk modeling, and architecture exploration. We are not presenting a new optimization or architecture synthesis methodology in this paper.
+DependBench is being presented as a configurable CPS exemplar for research into dependability, risk modeling, and architecture exploration. We are not presenting a new optimization or architecture synthesis methodology in this paper.
 
 The experiments must demonstrate:
 
@@ -24,7 +25,7 @@ The experiments should constitute one coherent engineering investigation rather 
 
 ## 2. Paper experiment directory
 
-Prepare and maintain a dedicated `paper/` directory within the RiskCPS repository.
+Prepare and maintain a dedicated `paper/` directory within the DependBench repository.
 
 Use approximately the following organization, adapting it to existing repository conventions where appropriate:
 
@@ -49,7 +50,7 @@ paper/
     reports/
 ```
 
-Preserve existing preliminary experiments and their data, clearly identifying their RiskCPS version and separating them from the new campaign.
+Preserve existing preliminary experiments and their data, clearly identifying their DependBench version and separating them from the new campaign.
 
 All figures and tables used in the paper must be reproducible from the supplied data without rerunning the computational experiments.
 
@@ -64,7 +65,7 @@ The paper directory should remain understandable and executable by an external a
 
 ## 3. Design space
 
-Explore the 16 design variables currently exposed by the RiskCPS design-space definition with nontrivial alternatives or numerical ranges.
+Explore the 16 design variables currently exposed by the DependBench design-space definition with nontrivial alternatives or numerical ranges.
 
 ### Structural decisions
 
@@ -79,7 +80,7 @@ Explore the 16 design variables currently exposed by the RiskCPS design-space de
 - Communication links: fast or slow.
 - Pump: standard or large.
 
-Use the actual component parameterizations from the current RiskCPS reference tables. In particular:
+Use the actual component parameterizations from the current DependBench reference tables. In particular:
 
 - Basic and precise sensors have sampling periods of 10 and 5 s and noise standard deviations of 0.05 and 0.01 in their respective units.
 - Fast and slow communication links have latencies of 0.5 and 2 s.
@@ -154,7 +155,7 @@ This is intentionally a communication-component fault. Under the shared topology
 
 F4, in contrast, is applied to the methane measurement channel at the controller input and must not directly modify the water-level measurement.
 
-Use native FIBlock-Python fault injectors and the current public RiskCPS API.
+Use native FIBlock-Python fault injectors and the current public DependBench API.
 
 Record the resolved injection points, fault parameters, activation intervals, and effective modifications for every architecture and scenario.
 
@@ -287,7 +288,7 @@ J(x)=
 
 The averages are taken over the complete operating-condition, fault-scenario, and seed panel.
 
-The weighting represents an illustrative engineering preference for avoiding hazardous motor energization, followed by flooding and energy consumption. It is not a generally applicable risk measure or a proposed RiskCPS methodology.
+The weighting represents an illustrative engineering preference for avoiding hazardous motor energization, followed by flooding and energy consumption. It is not a generally applicable risk measure or a proposed DependBench methodology.
 
 Retain the individual quantities, per-condition results, STL outcomes, and distributions independently of the scalar objective.
 
@@ -307,7 +308,7 @@ Implement two search procedures using the same architecture-evaluation function.
 
 ### Gymnasium and Stable-Baselines3
 
-- Use PPO with a Gymnasium environment built around the RiskCPS design encoding.
+- Use PPO with a Gymnasium environment built around the DependBench design encoding.
 - Use the same design variables and architecture-evaluation function.
 - Each valid action selects a complete candidate architecture.
 - Return the reward \(r=-J(x)\).
@@ -338,7 +339,7 @@ Report their search trajectories and the architectures they discover.
 
 Select up to eight distinct representative architectures from the exploration results:
 
-1. The default RiskCPS architecture.
+1. The default DependBench architecture.
 2. The architecture with the lowest scalar objective found by Optuna.
 3. The architecture with the lowest scalar objective found by PPO.
 4. The architecture with the lowest mean hazardous motor energization, breaking ties by flooding and then energy consumption.
@@ -476,7 +477,7 @@ Measure computational performance using the actual paper evaluation workflow, in
 Record:
 
 - Hardware and operating system.
-- Python, RiskCPS, FIBlock-Python, RTAMT, Optuna, Gymnasium, and Stable-Baselines3 versions.
+- Python, DependBench, FIBlock-Python, RTAMT, Optuna, Gymnasium, and Stable-Baselines3 versions.
 - Number of candidate proposals and unique evaluated architectures.
 - Actual number of simulation executions.
 - Simulation horizon and number of recorded samples.
@@ -620,7 +621,7 @@ Proceed in the following order:
 
 1. Inspect the existing implementation and the changes made during artifact cleanup.
 2. Implement the experiment configuration and shared evaluation procedure.
-3. Implement and test the STL properties against synthetic and actual RiskCPS traces.
+3. Implement and test the STL properties against synthetic and actual DependBench traces.
 4. Verify the fault scenarios for all relevant architecture configurations.
 5. Implement both search integrations.
 6. Run a small complete smoke test.

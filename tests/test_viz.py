@@ -1,4 +1,4 @@
-"""The optional visualisation layers (riskcps.viz): pictures of executions, the schematic of the architecture as
+"""The optional visualisation layers (dependbench.viz): pictures of executions, the schematic of the architecture as
 built, and the notebook panel. Checked here: the pictures contain the panels that the architecture has; the
 schematic draws exactly the nodes and injection points of the structure graph and marks statuses as the comparison
 reports them; the wording names no cause and no verdict; the panel builds ordinary objects and its executions equal
@@ -16,13 +16,13 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from fiblock import ConstantTime, Deterministic, FaultInjector, InfiniteTime, PacketLoss  # noqa: E402
 
-import riskcps as rc  # noqa: E402
-from riskcps import viz  # noqa: E402
-from riskcps.viz import plots, schematic  # noqa: E402
+import dependbench as dbench  # noqa: E402
+from dependbench import viz  # noqa: E402
+from dependbench.viz import plots, schematic  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 ONSET, DURATION, HORIZON, SEED = 2400.0, 600.0, 3600.0, 23
-# words that would turn an observation into an attribution of cause, a verdict or a measure of risk
+# words that would turn an observation into an attribution of cause, a verdict or a measure of dependability
 FORBIDDEN = re.compile(r"\b(caus\w*|because|due to|propagat\w*|leads? to|consequence\w*|verdict\w*|violat\w*|unsafe|hazard\w*|risk\w*|"
                        r"fail(ed|ure|ures|s)?|error\w*|root)\b", re.IGNORECASE)
 
@@ -32,28 +32,28 @@ def loss(point="methane_link.message", name="loss"):
 
 
 def run_pair(architecture, faults):
-    return rc.simulate_pair(architecture, faults, rc.Conditions(scenario="high_methane", horizon_s=HORIZON), seed=SEED, record="all")
+    return dbench.simulate_pair(architecture, faults, dbench.Conditions(scenario="high_methane", horizon_s=HORIZON), seed=SEED, record="all")
 
 
 @pytest.fixture(scope="module")
 def interlocked():
     """The reference case: independent links, local interlock, the controller's methane readings lost for 600 s."""
-    nominal, faulty = run_pair(rc.Architecture(methane_interlock="local", methane_stale_policy="hold_last"), loss())
-    return nominal, faulty, rc.compare(nominal, faulty)
+    nominal, faulty = run_pair(dbench.Architecture(methane_interlock="local", methane_stale_policy="hold_last"), loss())
+    return nominal, faulty, dbench.compare(nominal, faulty)
 
 
 @pytest.fixture(scope="module")
 def plain():
     """No interlock, independent links."""
-    nominal, faulty = run_pair(rc.Architecture(), loss())
-    return nominal, faulty, rc.compare(nominal, faulty)
+    nominal, faulty = run_pair(dbench.Architecture(), loss())
+    return nominal, faulty, dbench.compare(nominal, faulty)
 
 
 @pytest.fixture(scope="module")
 def shared():
     """Both sensors on one shared link, which loses every message for 600 s."""
-    nominal, faulty = run_pair(rc.Architecture(comm_topology="shared", methane_stale_policy="hold_last"), loss("sensor_link.message"))
-    return nominal, faulty, rc.compare(nominal, faulty)
+    nominal, faulty = run_pair(dbench.Architecture(comm_topology="shared", methane_stale_policy="hold_last"), loss("sensor_link.message"))
+    return nominal, faulty, dbench.compare(nominal, faulty)
 
 
 @pytest.fixture(autouse=True)
@@ -74,11 +74,11 @@ def legend_texts(figure):
 
 
 # ------------------------------------------------------------------------------------ optional, and light
-def test_VIZ01_importing_riskcps_imports_neither_matplotlib_nor_ipywidgets():
-    code = ("import sys, riskcps\n"
-            "assert 'riskcps.viz' not in sys.modules, 'the core imported the visualisation'\n"
-            "import riskcps.viz, riskcps.viz.plots, riskcps.viz.schematic, riskcps.viz.notebook\n"
-            "riskcps.simulate(seed=1, conditions={'horizon_s': 60.0})\n"
+def test_VIZ01_importing_dependbench_imports_neither_matplotlib_nor_ipywidgets():
+    code = ("import sys, dependbench\n"
+            "assert 'dependbench.viz' not in sys.modules, 'the core imported the visualisation'\n"
+            "import dependbench.viz, dependbench.viz.plots, dependbench.viz.schematic, dependbench.viz.notebook\n"
+            "dependbench.simulate(seed=1, conditions={'horizon_s': 60.0})\n"
             "loaded = [m for m in ('matplotlib', 'ipywidgets', 'IPython', 'pandas') if m in sys.modules]\n"
             "assert not loaded, loaded\n"
             "print('light')\n")
@@ -88,15 +88,15 @@ def test_VIZ01_importing_riskcps_imports_neither_matplotlib_nor_ipywidgets():
 
 def test_VIZ02_a_missing_optional_package_is_reported_with_what_to_install(monkeypatch, plain):
     monkeypatch.setitem(sys.modules, "matplotlib.pyplot", None)
-    for call in (lambda: viz.plot_execution(plain[1]), lambda: viz.plot_timeline(plain[2]), lambda: viz.draw_schematic(rc.Architecture()),
+    for call in (lambda: viz.plot_execution(plain[1]), lambda: viz.plot_timeline(plain[2]), lambda: viz.draw_schematic(dbench.Architecture()),
                  lambda: viz.plot_sweep([{"peak_water_level_m": 1.0, "architecture_label": "a0"}], "peak_water_level_m")):
-        with pytest.raises(rc.MissingOptionalDependency, match="pip install matplotlib"):
+        with pytest.raises(dbench.MissingOptionalDependency, match="pip install matplotlib"):
             call()
     monkeypatch.undo()
     monkeypatch.setitem(sys.modules, "ipywidgets", None)
-    with pytest.raises(rc.MissingOptionalDependency, match="pip install ipywidgets"):
+    with pytest.raises(dbench.MissingOptionalDependency, match="pip install ipywidgets"):
         viz.panel()
-    assert issubclass(rc.MissingOptionalDependency, ImportError)
+    assert issubclass(dbench.MissingOptionalDependency, ImportError)
 
 
 def test_VIZ03_the_package_lists_its_functions_without_loading_them():
@@ -110,61 +110,61 @@ def test_VIZ03_the_package_lists_its_functions_without_loading_them():
 # ------------------------------------------------------------------------------------ layer 1: pictures
 def test_VIZ10_one_execution_has_the_panels_of_its_architecture(interlocked, plain, shared):
     with_interlock = viz.plot_execution(interlocked[1])
-    assert with_interlock.riskcps_panels == list(plots.PANELS)
+    assert with_interlock.dependbench_panels == list(plots.PANELS)
     assert len(with_interlock.axes) == len(plots.PANELS)
     without = viz.plot_execution(plain[1])
-    assert without.riskcps_panels == [p for p in plots.PANELS if p not in ("interlock", "age_interlock")]
-    assert "interlock.gate_open" not in without.riskcps_signals["switching"] and "interlock.gate_open" in with_interlock.riskcps_signals["switching"]
+    assert without.dependbench_panels == [p for p in plots.PANELS if p not in ("interlock", "age_interlock")]
+    assert "interlock.gate_open" not in without.dependbench_signals["switching"] and "interlock.gate_open" in with_interlock.dependbench_signals["switching"]
     one_link = viz.plot_execution(shared[1], panels=["faults", "physical", "messages"])
-    assert one_link.riskcps_panels == ["faults", "water", "methane", "ventilation", "messages"]
+    assert one_link.dependbench_panels == ["faults", "water", "methane", "ventilation", "messages"]
     labels = [t.get_text() for t in one_link.axes[-1].get_yticklabels()]
     assert "messages lost on the shared sensor link" in labels and not any("water link" in x or "methane link" in x for x in labels)
     fault_free = viz.plot_execution(plain[0])
-    assert "faults" not in fault_free.riskcps_panels and not fault_free.legends          # nothing to shade, nothing to explain
+    assert "faults" not in fault_free.dependbench_panels and not fault_free.legends          # nothing to shade, nothing to explain
 
 
 def test_VIZ11_panels_and_time_window_can_be_selected_and_axes_supplied(interlocked):
     fig = viz.plot_execution(interlocked[1], panels=["water", "controller"], t_start=2000.0, t_end=3200.0, thresholds=False)
-    assert fig.riskcps_panels == ["water", "controller"] and fig.axes[0].get_xlim() == (2000.0, 3200.0)
+    assert fig.dependbench_panels == ["water", "controller"] and fig.axes[0].get_xlim() == (2000.0, 3200.0)
     assert fig.axes[0].get_ylabel() == "water level [m]" and fig.axes[-1].get_xlabel() == "time [s]"
     states = [t.get_text() for t in fig.axes[1].get_yticklabels()]
     assert states[:5] == ["Stopped", "Ready", "Running", "WaterLowStopped", "MethaneHighStopped"]
     own, axes = plt.subplots(2, 1)
     assert viz.plot_execution(interlocked[1], panels=["methane", "discharge"], axes=axes) is own
     assert axes[0].get_ylabel() == "methane [% vol.]" and axes[1].get_ylabel() == "discharge [m³/s]"
-    with pytest.raises(rc.InvalidConditions, match="needs as many axes"):
+    with pytest.raises(dbench.InvalidConditions, match="needs as many axes"):
         viz.plot_execution(interlocked[1], panels=["methane"], axes=axes)
-    with pytest.raises(rc.InvalidConditions, match="unknown panel"):
+    with pytest.raises(dbench.InvalidConditions, match="unknown panel"):
         viz.plot_execution(interlocked[1], panels=["pressure"])
-    with pytest.raises(rc.InvalidConditions, match="t_start < t_end"):
+    with pytest.raises(dbench.InvalidConditions, match="t_start < t_end"):
         viz.plot_execution(interlocked[1], t_start=100.0, t_end=50.0)
 
 
 def test_VIZ12_an_execution_without_recorded_signals_says_what_to_record():
-    minimal = rc.simulate(conditions={"horizon_s": 300.0}, seed=1)
-    with pytest.raises(rc.SignalNotRecorded, match="record='all'"):
+    minimal = dbench.simulate(conditions={"horizon_s": 300.0}, seed=1)
+    with pytest.raises(dbench.SignalNotRecorded, match="record='all'"):
         viz.plot_execution(minimal)
-    some = rc.simulate(conditions={"horizon_s": 300.0}, seed=1, record=["sump.level_m"])
-    assert viz.plot_execution(some).riskcps_panels == ["water"]                           # by default: what was recorded
-    with pytest.raises(rc.SignalNotRecorded, match="methane.concentration_pct"):
+    some = dbench.simulate(conditions={"horizon_s": 300.0}, seed=1, record=["sump.level_m"])
+    assert viz.plot_execution(some).dependbench_panels == ["water"]                           # by default: what was recorded
+    with pytest.raises(dbench.SignalNotRecorded, match="methane.concentration_pct"):
         viz.plot_execution(some, panels=["water", "methane"])
 
 
 def test_VIZ13_a_matched_pair_shows_both_executions_and_where_they_differ(interlocked, plain, shared):
     nominal, faulty, comparison = interlocked
     fig = viz.plot_pair(nominal, faulty)
-    assert fig.riskcps_panels == list(plots.PANELS) and fig.riskcps_comparison.diverging()
+    assert fig.dependbench_panels == list(plots.PANELS) and fig.dependbench_comparison.diverging()
     assert legend_texts(fig)[:4] == ["fault-free execution", "execution with the fault", "fault active",
                                      "interval in which the two executions differ"]
     spans = plots.difference_spans(comparison, ["sump.level_m"])
     assert spans and spans[0][0] >= ONSET, "the water level does not differ before the fault is active"
     assert plots.difference_spans(comparison, ["methane.concentration_pct", "interlock.gate_open"]) == []
-    assert viz.plot_pair(plain[0], plain[1], plain[2], panels="components").riskcps_panels == ["controller", "switching", "speed", "discharge"]
-    assert "water" in viz.plot_pair(shared[0], shared[1], panels=["faults", "water", "methane"], t_start=2000.0, t_end=3400.0).riskcps_panels
+    assert viz.plot_pair(plain[0], plain[1], plain[2], panels="components").dependbench_panels == ["controller", "switching", "speed", "discharge"]
+    assert "water" in viz.plot_pair(shared[0], shared[1], panels=["faults", "water", "methane"], t_start=2000.0, t_end=3400.0).dependbench_panels
 
 
 def test_VIZ14_two_architectures_in_one_environment_can_be_drawn_as_two_executions(plain):
-    other = rc.simulate(rc.Architecture(pump="large"), rc.Conditions(scenario="high_methane", horizon_s=HORIZON), seed=SEED, record="all")
+    other = dbench.simulate(dbench.Architecture(pump="large"), dbench.Conditions(scenario="high_methane", horizon_s=HORIZON), seed=SEED, record="all")
     fig = viz.plot_pair(plain[0], other, panels=["water", "discharge"])
     assert any("not a matched pair (they differ in: architecture)" in t for t in texts(fig))
     assert legend_texts(fig)[:2] == ["reference execution", "second execution"], "neither of them is called fault-free"
@@ -172,49 +172,49 @@ def test_VIZ14_two_architectures_in_one_environment_can_be_drawn_as_two_executio
 
 
 def test_VIZ15_a_signal_across_seeds(plain):
-    conditions = rc.Conditions(scenario="high_methane", horizon_s=1200.0)
-    results = rc.simulate_many(seeds=[1, 2, 3], conditions=conditions, record=["sump.level_m", "pump.energized", "controller.state"])
+    conditions = dbench.Conditions(scenario="high_methane", horizon_s=1200.0)
+    results = dbench.simulate_many(seeds=[1, 2, 3], conditions=conditions, record=["sump.level_m", "pump.energized", "controller.state"])
     fig = viz.plot_across_seeds(results, "sump.level_m")
-    assert fig.riskcps_executions == [3] and len(fig.axes) == 1
+    assert fig.dependbench_executions == [3] and len(fig.axes) == 1
     assert len(fig.axes[0].lines) == 4, "three executions and their median"
     assert fig.axes[0].get_ylabel() == "true water level [m]"
     assert legend_texts(fig) == ["median of the 3 executions", "each execution", "range: smallest to largest"]
     two = viz.plot_across_seeds({"first two": results[:2], "third": results[2:]}, "sump.level_m", reference="third")
-    assert two.riskcps_executions == [2, 1] and len(two.axes) == 2 and two.axes[0].get_ylim() == two.axes[1].get_ylim()
+    assert two.dependbench_executions == [2, 1] and len(two.axes) == 2 and two.axes[0].get_ylim() == two.axes[1].get_ylim()
     share = viz.plot_across_seeds(results, "pump.energized")
     assert share.axes[0].get_ylabel() == "share of executions [–]"
-    with pytest.raises(rc.InvalidConditions, match="text signal"):
+    with pytest.raises(dbench.InvalidConditions, match="text signal"):
         viz.plot_across_seeds(results, "controller.state")
-    with pytest.raises(rc.UnknownSignal):
+    with pytest.raises(dbench.UnknownSignal):
         viz.plot_across_seeds(results, "sump.pressure")
 
 
 def test_VIZ16_a_sweep_is_drawn_one_mark_per_execution_without_any_limit_line():
-    sweep = rc.run_sweep(architectures=rc.architecture_grid(methane_stale_policy=["fail_safe_on_timeout", "hold_last"]),
+    sweep = dbench.run_sweep(architectures=dbench.architecture_grid(methane_stale_policy=["fail_safe_on_timeout", "hold_last"]),
                          conditions={"horizon_s": 900.0, "scenario": "high_methane"},
                          faults={"lost": {"methane_link.message": FaultInjector(PacketLoss(1.0), Deterministic(300.0), InfiniteTime(), name="loss")}},
                          seeds=[1, 2, 3], pairs=True)
     fig = viz.plot_sweep(sweep, "peak_water_level_m")
     axis = fig.axes[0]
-    assert fig.riskcps_executions == len(sweep) == 12 and len(fig.riskcps_categories) == 2
+    assert fig.dependbench_executions == len(sweep) == 12 and len(fig.dependbench_categories) == 2
     assert sum(len(line.get_xdata()) for line in axis.lines) == 12, "one mark per execution"
     assert all(line.get_linestyle() == "None" for line in axis.lines), "marks only: no mean, no threshold"
     assert axis.get_xlabel() == "peak_water_level_m [m]"
     assert legend_texts(fig) == ["fault-free execution", "execution with the fault"]
     rows = viz.plot_sweep(sweep.table(), "water_removed_m3", by="seed", hue="architecture_label", unit="m3")
-    assert rows.axes[0].get_xlabel() == "water_removed_m3 [m³]" and rows.riskcps_categories == ["1", "2", "3"]
-    with pytest.raises(rc.InvalidConditions, match="no execution"):
+    assert rows.axes[0].get_xlabel() == "water_removed_m3 [m³]" and rows.dependbench_categories == ["1", "2", "3"]
+    with pytest.raises(dbench.InvalidConditions, match="no execution"):
         viz.plot_sweep(sweep, "no_such_metric")
-    with pytest.raises(rc.InvalidConditions, match="at most three"):
+    with pytest.raises(dbench.InvalidConditions, match="at most three"):
         viz.plot_sweep(sweep.table(), "peak_water_level_m", hue="run_id")
 
 
 def test_VIZ17_the_timeline_lists_faults_then_components_in_order_of_first_difference(interlocked):
     nominal, faulty, comparison = interlocked
     fig = viz.plot_timeline(comparison)
-    assert fig.riskcps_rows[:3] == ["fault loss: active", "fault loss: value directly modified", "supervisory controller"]
-    assert fig.riskcps_nodes[:len(comparison.by_node())] == list(comparison.by_node())
-    assert "methane_interlock_gate" in fig.riskcps_nodes and "methane_link" not in fig.riskcps_nodes, "a link has no signal to compare"
+    assert fig.dependbench_rows[:3] == ["fault loss: active", "fault loss: value directly modified", "supervisory controller"]
+    assert fig.dependbench_nodes[:len(comparison.by_node())] == list(comparison.by_node())
+    assert "methane_interlock_gate" in fig.dependbench_nodes and "methane_link" not in fig.dependbench_nodes, "a link has no signal to compare"
     written = texts(fig)
     assert any(t.startswith("differs since t = 2400.5 s") for t in written)
     assert any(t.startswith("no difference observed") for t in written)
@@ -227,27 +227,27 @@ def test_VIZ17_the_timeline_lists_faults_then_components_in_order_of_first_diffe
 @pytest.mark.parametrize("choices", [{}, {"methane_interlock": "local"}, {"comm_topology": "shared"},
                                      {"comm_topology": "shared", "methane_interlock": "local", "pump": "large"}])
 def test_VIZ20_the_schematic_draws_exactly_the_nodes_and_points_of_the_graph(choices):
-    architecture = rc.Architecture(**choices)
-    graph = rc.graph(architecture)
+    architecture = dbench.Architecture(**choices)
+    graph = dbench.graph(architecture)
     fig = viz.draw_schematic(architecture, number_points=True)
-    assert sorted(fig.riskcps_nodes) == sorted(n["id"] for n in graph["nodes"])
-    assert sorted(fig.riskcps_points) == sorted(graph["injection_points"])
-    assert sorted(fig.riskcps_points) == sorted(p.id for p in rc.injection_points(architecture) if p.active_in_architecture)
+    assert sorted(fig.dependbench_nodes) == sorted(n["id"] for n in graph["nodes"])
+    assert sorted(fig.dependbench_points) == sorted(graph["injection_points"])
+    assert sorted(fig.dependbench_points) == sorted(p.id for p in dbench.injection_points(architecture) if p.active_in_architecture)
     written = " ".join(texts(fig))
     assert ("methane interlock present" in written) == ("interlock's" in written) == (choices.get("methane_interlock") == "local")
     assert ("sensor links shared" in written) == ("shared sensor link" in written.replace("\n", " ")) == (choices.get("comm_topology") == "shared")
     assert "zone" not in written, "components are named in the project's vocabulary"
-    assert fig.riskcps_status is None and all("differs" not in t and "reachable" not in t for t in fig.riskcps_legend)
-    assert viz.draw_schematic(architecture, show_points=False).riskcps_points == []
+    assert fig.dependbench_status is None and all("differs" not in t and "reachable" not in t for t in fig.dependbench_legend)
+    assert viz.draw_schematic(architecture, show_points=False).dependbench_points == []
 
 
 def test_VIZ21_a_node_the_layout_does_not_know_is_still_drawn(monkeypatch):
-    graph = rc.graph(rc.Architecture())
+    graph = dbench.graph(dbench.Architecture())
     graph = dict(graph, nodes=list(graph["nodes"]) + [{"id": "backup_pump", "kind": "actuator", "variant": None}],
                  edges=list(graph["edges"]) + [{"source_id": "command_link", "target_id": "backup_pump", "signal": "delivered messages",
                                                 "fault_point_ids": []}])
     monkeypatch.setattr(schematic, "_graph", lambda *a, **k: graph)
-    assert "backup_pump" in viz.draw_schematic(rc.Architecture()).riskcps_nodes
+    assert "backup_pump" in viz.draw_schematic(dbench.Architecture()).dependbench_nodes
 
 
 def test_VIZ22_status_at_a_time_follows_the_comparison(interlocked):
@@ -257,7 +257,7 @@ def test_VIZ22_status_at_a_time_follows_the_comparison(interlocked):
     assert during["point"]["active"] and during["point"]["active_since_s"] == ONSET
     assert during["point"]["modified"] and during["point"]["modified_count"] == 21 and during["point"]["first_modified_s"] == ONSET
     nodes = during["nodes"]
-    assert set(nodes) == {n["id"] for n in rc.graph(rc.Architecture(methane_interlock="local"))["nodes"]}
+    assert set(nodes) == {n["id"] for n in dbench.graph(dbench.Architecture(methane_interlock="local"))["nodes"]}
     assert nodes["supervisory_controller"]["status"] == "differs" and nodes["supervisory_controller"]["since_s"] == 2400.5
     assert nodes["methane_sensor"]["status"] == "not_reachable", "upstream of the injection point, and it does not differ"
     assert nodes["methane_interlock_gate"]["status"] == "not_reachable" and nodes["methane_interlock_sensor"]["status"] == "not_reachable"
@@ -283,27 +283,27 @@ def test_VIZ22_status_at_a_time_follows_the_comparison(interlocked):
 def test_VIZ23_the_schematic_marks_the_statuses_and_says_so_in_neutral_words(interlocked):
     nominal, faulty, comparison = interlocked
     fig = viz.draw_schematic(comparison=comparison, fault="loss", time_s=2600.0, result=faulty)
-    assert fig.riskcps_status == viz.status_at(comparison, "loss", 2600.0)
-    assert fig.riskcps_legend[:6] == [
+    assert fig.dependbench_status == viz.status_at(comparison, "loss", 2600.0)
+    assert fig.dependbench_legend[:6] == [
         "fault placed at this injection point, not active at this time",
         "fault active at this time",
         "a value was directly modified at this injection point by this time (dot in the marker)",
         "behaviour differs from the fault-free execution by this time",
         "reachable by the structure, no difference observed so far",
         "not reachable by the structure from the injection point"]
-    assert "active since 2400 s" in fig.riskcps_text and "21 value(s) directly modified so far" in fig.riskcps_text
+    assert "active since 2400 s" in fig.dependbench_text and "21 value(s) directly modified so far" in fig.dependbench_text
     written = texts(fig)
     assert "differs since 2400.5 s" in " ".join(written) and "no recorded signal" in " ".join(written)
     look = viz.plots.S
-    assert fig.riskcps_faces["supervisory_controller"] == look.BLUE_TINT and fig.riskcps_faces["sump"] == look.BLUE_TINT
-    assert fig.riskcps_faces["command_link"] == look.REFERENCE_TINT, "reachable, no difference observed"
-    assert fig.riskcps_faces["methane_sensor"] == fig.riskcps_faces["methane_interlock_gate"] == look.SURFACE, "not reachable"
+    assert fig.dependbench_faces["supervisory_controller"] == look.BLUE_TINT and fig.dependbench_faces["sump"] == look.BLUE_TINT
+    assert fig.dependbench_faces["command_link"] == look.REFERENCE_TINT, "reachable, no difference observed"
+    assert fig.dependbench_faces["methane_sensor"] == fig.dependbench_faces["methane_interlock_gate"] == look.SURFACE, "not reachable"
     early = viz.draw_schematic(comparison=comparison, time_s=2300.0)
-    assert look.BLUE_TINT not in early.riskcps_faces.values(), "before the fault is active no component is marked as differing"
-    assert "not active so far" in early.riskcps_text and "differs since" not in " ".join(texts(early))
-    assert early.riskcps_legend == fig.riskcps_legend, "the legend does not change with the time shown"
+    assert look.BLUE_TINT not in early.dependbench_faces.values(), "before the fault is active no component is marked as differing"
+    assert "not active so far" in early.dependbench_text and "differs since" not in " ".join(texts(early))
+    assert early.dependbench_legend == fig.dependbench_legend, "the legend does not change with the time shown"
     late = viz.draw_schematic(comparison=comparison, time_s=3300.0)
-    assert "was active until 3000 s" in late.riskcps_text
+    assert "was active until 3000 s" in late.dependbench_text
 
 
 def test_VIZ24_the_schematic_of_one_execution_writes_its_values(interlocked):
@@ -315,22 +315,22 @@ def test_VIZ24_the_schematic_of_one_execution_writes_its_values(interlocked):
     assert values["methane_link"] == ["21 message(s) lost so far"]
     assert values["pump_motor"][0] in ("energized", "not energized")
     fig = viz.draw_schematic(result=faulty, time_s=2600.0)
-    assert fig.riskcps_values == values and "Shown at t = 2600 s" in fig.riskcps_text and "fault loss" in fig.riskcps_text
-    assert fig.riskcps_legend[1] == "fault active at this time" and fig.riskcps_status is None
-    assert "Shown at the end of the execution" in viz.draw_schematic(result=nominal).riskcps_text
+    assert fig.dependbench_values == values and "Shown at t = 2600 s" in fig.dependbench_text and "fault loss" in fig.dependbench_text
+    assert fig.dependbench_legend[1] == "fault active at this time" and fig.dependbench_status is None
+    assert "Shown at the end of the execution" in viz.draw_schematic(result=nominal).dependbench_text
 
 
 def test_VIZ25_two_executions_without_a_fault_are_marked_as_differing_or_not(plain):
-    other = rc.simulate(rc.Architecture(pump="large"), rc.Conditions(scenario="high_methane", horizon_s=HORIZON), seed=SEED, record="all")
-    comparison = rc.compare(plain[0], other)
+    other = dbench.simulate(dbench.Architecture(pump="large"), dbench.Conditions(scenario="high_methane", horizon_s=HORIZON), seed=SEED, record="all")
+    comparison = dbench.compare(plain[0], other)
     status = viz.status_at(comparison, time_s=HORIZON)
     assert status["point"] is None and {i["status"] for i in status["nodes"].values()} <= {"differs", "no_difference"}
     fig = viz.draw_schematic(comparison=comparison, time_s=HORIZON)
-    assert fig.riskcps_legend[:2] == ["behaviour differs from the reference execution by this time", "no difference observed"]
+    assert fig.dependbench_legend[:2] == ["behaviour differs from the reference execution by this time", "no difference observed"]
     timeline = viz.plot_timeline(comparison)
     assert legend_texts(timeline) == ["behaviour differs from the reference execution", "first observed difference"]
-    assert not any(row.startswith("fault") for row in timeline.riskcps_rows) and "pump hydraulics" in timeline.riskcps_rows
-    assert not any("reachable" in t or "active" in t for t in fig.riskcps_legend), "without a fault there is nothing to be reachable from"
+    assert not any(row.startswith("fault") for row in timeline.dependbench_rows) and "pump hydraulics" in timeline.dependbench_rows
+    assert not any("reachable" in t or "active" in t for t in fig.dependbench_legend), "without a fault there is nothing to be reachable from"
 
 
 def test_VIZ26_no_picture_names_a_cause_a_verdict_or_a_risk(interlocked, shared):
@@ -353,7 +353,7 @@ def test_VIZ27_all_layers_work_for_a_fault_on_the_shared_link(shared):
     assert status["nodes"]["supervisory_controller"]["status"] == "differs"
     assert status["nodes"]["water_sensor"]["status"] in ("reachable", "differs") and status["nodes"]["methane_source"]["status"] == "not_reachable"
     fig = viz.draw_schematic(comparison=comparison, time_s=2700.0)
-    assert "sensor_link" in fig.riskcps_nodes and "water_link" not in fig.riskcps_nodes and "sensor_link.message" in fig.riskcps_points
+    assert "sensor_link" in fig.dependbench_nodes and "water_link" not in fig.dependbench_nodes and "sensor_link.message" in fig.dependbench_points
 
 
 # ------------------------------------------------------------------------------- layer 3: notebook panel
@@ -364,21 +364,21 @@ def panel():
 
 
 def test_VIZ30_the_panel_offers_the_design_space_and_only_the_points_of_the_architecture(panel):
-    space = rc.design_space()
+    space = dbench.design_space()
     assert list(panel.architecture_widgets) == [d["name"] for d in space["decisions"]]
     for d in space["decisions"]:
         w = panel.architecture_widgets[d["name"]]
         assert w.value == d["default"]
         if d["kind"] == "categorical":
             assert list(w.options) == list(d["options"])
-    assert panel.architecture() == rc.Architecture() and list(panel.scenario.options) == list(rc.SCENARIOS)
+    assert panel.architecture() == dbench.Architecture() and list(panel.scenario.options) == list(dbench.SCENARIOS)
     assert panel.architecture_widgets["interlock_sensor"].disabled, "no interlock chosen: its decisions do not apply"
 
     def offered():
         return sorted(panel._point_options())
 
     def active(**choices):
-        return sorted(p.id for p in rc.injection_points(rc.Architecture(**choices)) if p.active_in_architecture)
+        return sorted(p.id for p in dbench.injection_points(dbench.Architecture(**choices)) if p.active_in_architecture)
 
     assert offered() == active() and "interlock.gate" not in offered() and "sensor_link.message" not in offered()
     panel.architecture_widgets["methane_interlock"].value = "local"
@@ -447,7 +447,7 @@ def test_VIZ32_running_the_panel_equals_calling_simulate_pair(panel, interlocked
     assert "14 of 33 compared signals differ" in panel.message.value or "compared signals differ" in panel.message.value
     assert sorted(panel.figures) == ["schematic", "signals", "timeline"]
     assert all(image.value[:8] == b"\x89PNG\r\n\x1a\n" for image in panel.images.values()), "three pictures were produced"
-    assert panel.figures["signals"].riskcps_panels == ["faults", "water", "methane", "controller", "switching"]
+    assert panel.figures["signals"].dependbench_panels == ["faults", "water", "methane", "controller", "switching"]
     assert set(panel.tables) == {"fault evidence", "differing signals by component", "status of the components at the chosen time", "timeline",
                                  "events", "metrics"}
     assert panel.tables["fault evidence"][0]["fault"] == "loss" and panel.tables["fault evidence"][0]["modified_count"] == 60
@@ -459,16 +459,16 @@ def test_VIZ32_running_the_panel_equals_calling_simulate_pair(panel, interlocked
     assert panel.time.value == ONSET and panel.time.max == HORIZON
     before = panel.images["schematic"].value
     panel.time.value = 2600.0
-    assert panel.images["schematic"].value != before and panel.figures["schematic"].riskcps_status["time_s"] == 2600.0
+    assert panel.images["schematic"].value != before and panel.figures["schematic"].dependbench_status["time_s"] == 2600.0
     status = {row["node"]: row["status"] for row in panel.tables["status of the components at the chosen time"]}
     assert status["supervisory_controller"].startswith("behaviour differs") and status["methane_interlock_gate"].startswith("not reachable")
     panel.panel_select.value = ("methane", "age_methane")
     panel.window.value = (2000.0, 3400.0)
-    assert panel.figures["signals"].riskcps_panels == ["methane", "age_methane"] and panel.figures["signals"].axes[0].get_xlim() == (2000.0, 3400.0)
+    assert panel.figures["signals"].dependbench_panels == ["methane", "age_methane"] and panel.figures["signals"].axes[0].get_xlim() == (2000.0, 3400.0)
     panel.view.value = "fault-free execution"
-    assert not hasattr(panel.figures["signals"], "riskcps_comparison")
+    assert not hasattr(panel.figures["signals"], "dependbench_comparison")
     panel.view.value = "matched pair"
-    assert panel.figures["signals"].riskcps_comparison is panel.comparison
+    assert panel.figures["signals"].dependbench_comparison is panel.comparison
     panel.table_select.value = "events"
     everything = len(panel.tables["events"])
     panel.component_select.value = "supervisory_controller"
@@ -490,8 +490,8 @@ def test_VIZ33_without_a_fault_the_panel_runs_one_execution(panel):
     panel.horizon.value = 600.0
     panel.seed.value = 4
     result = panel.run()
-    assert isinstance(result, rc.Result) and panel.comparison is None and panel.nominal is None
-    assert result.digest() == rc.simulate(rc.Architecture(), rc.Conditions(horizon_s=600.0), seed=4, record="all").digest()
+    assert isinstance(result, dbench.Result) and panel.comparison is None and panel.nominal is None
+    assert result.digest() == dbench.simulate(dbench.Architecture(), dbench.Conditions(horizon_s=600.0), seed=4, record="all").digest()
     assert sorted(panel.figures) == ["schematic", "signals"] and panel.images["timeline"].value == b""
     assert list(panel.view.options) == ["the execution"] and set(panel.tables) == {"fault evidence", "metrics", "events"}
     panel.table_select.value = "timeline"
@@ -508,10 +508,10 @@ def test_VIZ34_existing_results_can_be_opened(interlocked):
     opened = viz.show(nominal, faulty)
     assert opened.faulty is faulty and opened.comparison.diverging() and sorted(opened.figures) == ["schematic", "signals", "timeline"]
     assert opened.architecture_widgets["methane_interlock"].value == "local" and opened.seed.value == SEED and opened.horizon.value == HORIZON
-    assert opened.architecture() == rc.Architecture(methane_interlock="local", methane_stale_policy="hold_last")
+    assert opened.architecture() == dbench.Architecture(methane_interlock="local", methane_stale_policy="hold_last")
     assert list(opened.fault_select.options) == ["loss"] and "interlock.gate" in opened._point_options()
     one = viz.show(faulty)
-    assert one.result is faulty and one.comparison is None and "fault loss" in one.figures["schematic"].riskcps_text
+    assert one.result is faulty and one.comparison is None and "fault loss" in one.figures["schematic"].dependbench_text
     import ipywidgets
     assert isinstance(opened.widget, ipywidgets.VBox) and opened._repr_mimebundle_() is not None
 

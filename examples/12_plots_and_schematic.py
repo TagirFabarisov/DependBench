@@ -1,9 +1,9 @@
 """12 - Pictures of executions and of the architecture (optional; needs matplotlib).
 
-One fault is injected with an ordinary FIBlock object, the matched pair is run with ``rc.simulate_pair``, and the
-pictures of ``riskcps.viz`` are written as PNG files: one execution, the pair, the schematic of the architecture as
+One fault is injected with an ordinary FIBlock object, the matched pair is run with ``dbench.simulate_pair``, and the
+pictures of ``dependbench.viz`` are written as PNG files: one execution, the pair, the schematic of the architecture as
 built at two times, the timeline of the comparison, one signal over several seeds, and a small sweep. The pictures
-show what was recorded and where two executions differ; none of them states a cause, a verdict or a risk.
+show what was recorded and where two executions differ; none of them states a cause, a verdict or a measure of dependability.
 
     python examples/12_plots_and_schematic.py [--quick] [--out DIR]
 """
@@ -14,28 +14,28 @@ from pathlib import Path
 
 from fiblock import ConstantTime, Deterministic, FaultInjector, PacketLoss
 
-import riskcps as rc
+import dependbench as dbench
 
 
 def main(quick: bool = False, out=None):
     try:
         import matplotlib
         matplotlib.use("Agg")                                 # write files; no window is opened
-        from riskcps import viz
+        from dependbench import viz
     except ImportError as e:
         print(f"This example needs the optional package matplotlib ({e}).\nInstall it with: pip install matplotlib")
         return []
-    folder = Path(out) if out else Path(tempfile.mkdtemp(prefix="riskcps_pictures_"))
+    folder = Path(out) if out else Path(tempfile.mkdtemp(prefix="dependbench_pictures_"))
     folder.mkdir(parents=True, exist_ok=True)
 
     horizon = 3600.0 if quick else 7200.0
     onset, duration = 2400.0, 600.0
-    architecture = rc.Architecture(methane_interlock="local", methane_stale_policy="hold_last")
-    conditions = rc.Conditions(scenario="high_methane", horizon_s=horizon)
+    architecture = dbench.Architecture(methane_interlock="local", methane_stale_policy="hold_last")
+    conditions = dbench.Conditions(scenario="high_methane", horizon_s=horizon)
     # the controller receives no methane readings for ten minutes
     faults = {"methane_link.message": FaultInjector(PacketLoss(1.0), Deterministic(onset), ConstantTime(duration), name="loss")}
-    nominal, faulty = rc.simulate_pair(architecture, faults, conditions, seed=23, record="all")
-    comparison = rc.compare(nominal, faulty)
+    nominal, faulty = dbench.simulate_pair(architecture, faults, conditions, seed=23, record="all")
+    comparison = dbench.compare(nominal, faulty)
 
     written = []
 
@@ -61,11 +61,11 @@ def main(quick: bool = False, out=None):
          "06_timeline.png", "fault active, values directly modified, first observed difference per component")
 
     seeds = range(1, 4) if quick else range(1, 9)
-    pairs = [rc.simulate_pair(architecture, faults, conditions, seed=s, record=["sump.level_m"]) for s in seeds]
+    pairs = [dbench.simulate_pair(architecture, faults, conditions, seed=s, record=["sump.level_m"]) for s in seeds]
     save(viz.plot_across_seeds({"fault-free": [n for n, _ in pairs], "with the fault": [f for _, f in pairs]}, "sump.level_m", reference="fault-free"),
          "07_across_seeds.png", f"the water level over {len(pairs)} seeds: every execution, the median and the range, without and with the fault")
 
-    sweep = rc.run_sweep(architectures=rc.architecture_grid(methane_stale_policy=["fail_safe_on_timeout", "hold_last"], methane_interlock=["none", "local"]),
+    sweep = dbench.run_sweep(architectures=dbench.architecture_grid(methane_stale_policy=["fail_safe_on_timeout", "hold_last"], methane_interlock=["none", "local"]),
                          conditions=conditions, faults={"methane readings lost": faults}, seeds=list(seeds), pairs=True)
     save(viz.plot_sweep(sweep, "peak_water_level_m"),
          "08_sweep.png", f"{len(sweep)} executions of a sweep, one mark each; no line is a limit")

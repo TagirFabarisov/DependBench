@@ -7,12 +7,12 @@ function results = run_all_verification(which, mode)
 %
 %   Each script writes verification/logs_of_my_run/<name>.log, with a summary in summary.log (summary_partial.log
 %   when only some scripts were run). The record supplied with the repository is in verification/logs/ and is not
-%   touched unless 'record' is given; compare the two folders. Run after riskcps_setup and build_riskcps_model.
-%   V08, V09 and V11 compare with the Python implementation and need its interpreter (riskcps_settings: python).
+%   touched unless 'record' is given; compare the two folders. Run after dependbench_setup and build_dependbench_model.
+%   V08, V09 and V11 compare with the Python implementation and need its interpreter (dependbench_settings: python).
 
 here = fileparts(mfilename('fullpath'));
 addpath(here); addpath(fileparts(here));
-riskcps_setup();
+dependbench_setup();
 if nargin >= 2 && strcmp(mode, 'record'), vlogfolder('logs'); else, vlogfolder('logs_of_my_run'); end
 scripts = {'v01_methane_closed_form', 'v02_balances', 'v03_pump', 'v04_controller', 'v05_architectures', 'v06_faults', 'v07_pair', 'v08_python_comparison', 'v09_environment_statistics', 'v10_common_faults', 'v11_transfer'};
 if nargin < 1 || isempty(which), which = 1:numel(scripts); end
@@ -34,7 +34,7 @@ if ~isfolder(fullfile(here, vlogfolder())), mkdir(fullfile(here, vlogfolder()));
 fid = fopen(fullfile(here, vlogfolder(), name), 'w');
 release = matlabRelease;
 vprint(fid, 'Verification of the Simulink implementation of the mine-pump CPS\n%s, MATLAB %s Update %d\n\n', char(datetime('now', 'Format', 'yyyy-MM-dd HH:mm')), release.Release, release.Update);
-settings = riskcps_settings();
+settings = dependbench_settings();
 vprint(fid, 'Fault-injection toolbox: %s\n\n', toolbox_name(settings.fiblock_path));
 for i = 1:height(results), vprint(fid, '%-28s %-10s %6.1f s\n', results.script(i), results.outcome(i), results.seconds(i)); end
 fclose(fid);

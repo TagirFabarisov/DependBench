@@ -4,11 +4,11 @@
 
 What this example shows: the free decisions of the design space are declared to Optuna from
 ``DesignEncoding.variables``; a combination that violates a constraint of the design space is rejected *before*
-anything is executed; every accepted candidate is evaluated with ``riskcps.adapters.dse.evaluate`` on a few seeds;
+anything is executed; every accepted candidate is evaluated with ``dependbench.adapters.dse.evaluate`` on a few seeds;
 and the same connection serves a study with one objective and a study with two.
 
 What it does not show: a result about the designs. The number of trials is tiny and the numbers are illustrative;
-no conclusion is drawn about which architecture is better. The objectives are defined in this file; RiskCPS
+no conclusion is drawn about which architecture is better. The objectives are defined in this file; DependBench
 defines none. Replace them with your own.
 
 Needs the optional package Optuna:
@@ -25,7 +25,7 @@ except ImportError:
 
 from fiblock import ConstantTime, Deterministic, FaultInjector, PacketLoss
 
-from riskcps.adapters.dse import DesignEncoding, evaluate
+from dependbench.adapters.dse import DesignEncoding, evaluate
 
 HORIZON_S = 1200.0
 CONDITIONS = {"scenario": "high_methane", "horizon_s": HORIZON_S}
@@ -35,7 +35,7 @@ CONDITIONS = {"scenario": "high_methane", "horizon_s": HORIZON_S}
 FAULTS = {"controller.methane_input_pct": FaultInjector(PacketLoss(1.0), Deterministic(300.0), ConstantTime(HORIZON_S), name="readings lost")}
 
 
-# ----------------------------------------------- defined in this file; replace it with your own (not part of RiskCPS)
+# ----------------------------------------------- defined in this file; replace it with your own (not part of DependBench)
 WEIGHT_M_PER_S = 0.01           # this example's choice: how one second at >= 1 % methane with the motor energized is weighed against 1 m of water
 
 
@@ -56,7 +56,7 @@ def my_single_objective(observation) -> float:
 
 
 def suggest_decisions(trial, encoding: DesignEncoding) -> dict:
-    """Declare the free decisions to Optuna, one by one, from the list RiskCPS provides. A decision that applies only
+    """Declare the free decisions to Optuna, one by one, from the list DependBench provides. A decision that applies only
     under a condition (the interlock's sensor exists only with an interlock) is asked for only when it applies."""
     decisions = {}
     for v in encoding.variables:
@@ -136,7 +136,7 @@ def main(quick: bool = False):
 
     print("\nWith this number of trials the values above say nothing about which architecture is better; they show that the")
     print("connection works. The run identifiers lead back to the executions behind every value.")
-    print("Both objectives (my_single_objective, my_two_quantities) are defined in this file; replace them with your own. RiskCPS defines none.")
+    print("Both objectives (my_single_objective, my_two_quantities) are defined in this file; replace them with your own. DependBench defines none.")
     return study, study2
 
 

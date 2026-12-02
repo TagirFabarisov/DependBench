@@ -1,17 +1,17 @@
 """06 - Gymnasium design selection: one action chooses an architecture, one step evaluates it.
 This is not runtime control of the pump, and no learning is shown: actions are random.
-Needs the optional package: pip install "riskcps[gym]".
+Needs the optional package: pip install "dependbench[gym]".
 
     python examples/06_gym_design.py [--quick]
 """
 import argparse
 
-from riskcps.adapters.gym import DesignEnv
+from dependbench.adapters.gym import DesignEnv
 
 
 def my_objective(results, info) -> float:
     """The reward of this example, defined here by the user of the environment: mean water removed per execution, in m3.
-    It is only an illustration; RiskCPS defines no objective."""
+    It is only an illustration; DependBench defines no objective."""
     return sum(r.metrics["water_removed_m3"] for r in results) / len(results)
 
 

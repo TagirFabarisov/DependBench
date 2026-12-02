@@ -1,20 +1,20 @@
 # Visualisation (optional)
 
-`riskcps.viz` draws what the ordinary interfaces return. It has three layers:
+`dependbench.viz` draws what the ordinary interfaces return. It has three layers:
 
 | Layer | Module | What it gives | Needs |
 |---|---|---|---|
-| 1. Pictures of executions | `riskcps.viz.plots` | one execution, a matched pair, a signal over several seeds, a sweep, the timeline of a comparison | matplotlib |
-| 2. Schematic | `riskcps.viz.schematic` | the architecture as it was built, optionally with the status of each component at a chosen time | matplotlib |
-| 3. Notebook panel | `riskcps.viz.notebook` | configure, run and inspect in a Jupyter notebook | matplotlib, ipywidgets |
+| 1. Pictures of executions | `dependbench.viz.plots` | one execution, a matched pair, a signal over several seeds, a sweep, the timeline of a comparison | matplotlib |
+| 2. Schematic | `dependbench.viz.schematic` | the architecture as it was built, optionally with the status of each component at a chosen time | matplotlib |
+| 3. Notebook panel | `dependbench.viz.notebook` | configure, run and inspect in a Jupyter notebook | matplotlib, ipywidgets |
 
 Three properties hold for all of them.
 
-- **Optional.** The rest of the package never imports `riskcps.viz`, and `import riskcps` imports neither matplotlib
+- **Optional.** The rest of the package never imports `dependbench.viz`, and `import dependbench` imports neither matplotlib
   nor ipywidgets. The two packages are imported at the moment a picture or a panel is made; if one is absent,
-  `riskcps.MissingOptionalDependency` says what to install. Simulation without a display is unaffected.
-- **No execution mechanism of its own.** Executions come from `rc.simulate`, `rc.simulate_pair` and `rc.run_sweep`,
-  faults are ordinary FIBlock objects, differences come from `rc.compare`, the structure from `rc.graph`. The notebook
+  `dependbench.MissingOptionalDependency` says what to install. Simulation without a display is unaffected.
+- **No execution mechanism of its own.** Executions come from `dbench.simulate`, `dbench.simulate_pair` and `dbench.run_sweep`,
+  faults are ordinary FIBlock objects, differences come from `dbench.compare`, the structure from `dbench.graph`. The notebook
   panel calls the same functions; its results have the same digests as a direct call.
 - **No verdict, no cause.** See [What the pictures do not show](#what-the-pictures-do-not-show).
 
@@ -25,7 +25,7 @@ the file-only drawing mode first: `import matplotlib; matplotlib.use("Agg")`.
 
 ## Four things that are kept apart
 
-Every picture, legend and table uses the same words for four different kinds of information, as `rc.compare` does:
+Every picture, legend and table uses the same words for four different kinds of information, as `dbench.compare` does:
 
 | Wording | Meaning | Source |
 |---|---|---|
@@ -43,15 +43,15 @@ whose behaviour differs has not thereby been shown to differ *because of* the fa
 import matplotlib
 matplotlib.use("Agg")                                   # only in a script that writes files
 
-import riskcps as rc
-from riskcps import viz
+import dependbench as dbench
+from dependbench import viz
 from fiblock import ConstantTime, Deterministic, FaultInjector, PacketLoss
 
-architecture = rc.Architecture(methane_interlock="local", methane_stale_policy="hold_last")
-conditions = rc.Conditions(scenario="high_methane")
+architecture = dbench.Architecture(methane_interlock="local", methane_stale_policy="hold_last")
+conditions = dbench.Conditions(scenario="high_methane")
 faults = {"methane_link.message": FaultInjector(PacketLoss(1.0), Deterministic(2400.0), ConstantTime(600.0), name="loss")}
-nominal, faulty = rc.simulate_pair(architecture, faults, conditions, seed=23, record="all")
-comparison = rc.compare(nominal, faulty)
+nominal, faulty = dbench.simulate_pair(architecture, faults, conditions, seed=23, record="all")
+comparison = dbench.compare(nominal, faulty)
 ```
 
 Record with `record="all"`, or with the signals of the panels wanted; a panel whose signals were not recorded raises
@@ -82,7 +82,7 @@ fig = viz.plot_execution(faulty, panels=["faults", "physical", "controller"], t_
 Groups: `"physical"`, `"components"`, `"communication"`, `"ages"`, `"all"`. Windows in which a fault was active are
 shaded in every panel. The thin horizontal lines are the switching thresholds of the architecture (decisions of the
 design, read from the result); they are not requirements, and `thresholds=False` leaves them out. The returned
-figure carries `fig.riskcps_panels` (the panels drawn) and `fig.riskcps_signals` (the signals in each).
+figure carries `fig.dependbench_panels` (the panels drawn) and `fig.dependbench_signals` (the signals in each).
 
 ### A matched pair: `plot_pair`
 
@@ -119,11 +119,11 @@ compared and are not listed.
 ### Several executions: `plot_across_seeds`, `plot_sweep`
 
 ```python
-pairs = [rc.simulate_pair(architecture, faults, conditions, seed=s, record=["sump.level_m"]) for s in range(1, 5)]
+pairs = [dbench.simulate_pair(architecture, faults, conditions, seed=s, record=["sump.level_m"]) for s in range(1, 5)]
 fig = viz.plot_across_seeds({"fault-free": [n for n, _ in pairs], "with the fault": [f for _, f in pairs]},
                             "sump.level_m", reference="fault-free")
 
-sweep = rc.run_sweep(architectures=rc.architecture_grid(methane_stale_policy=["fail_safe_on_timeout", "hold_last"]),
+sweep = dbench.run_sweep(architectures=dbench.architecture_grid(methane_stale_policy=["fail_safe_on_timeout", "hold_last"]),
                      conditions=conditions, faults={"methane readings lost": faults}, seeds=range(1, 5), pairs=True)
 fig = viz.plot_sweep(sweep, "peak_water_level_m")                # also: viz.plot_sweep(sweep.table(), ..., unit="m")
 ```
@@ -133,7 +133,7 @@ draws every execution as a thin line, with the median and the range of the execu
 `{label: results}` gives one panel per group (at most three) on the same scale.
 
 `plot_sweep(table, metric, by="architecture_label", hue=None, unit=None, ax=None, figsize=None, title=None)` draws
-one mark per execution of a sweep (a `Sweep`, or rows such as `sweep.table()` or `rc.metrics_table(results)`),
+one mark per execution of a sweep (a `Sweep`, or rows such as `sweep.table()` or `dbench.metrics_table(results)`),
 grouped by a label, with the two roles of a matched pair told apart by colour and marker. Nothing is averaged or
 ranked.
 
@@ -150,7 +150,7 @@ status = viz.status_at(comparison, "loss", 2600.0)                           # t
 
 ![The schematic at a time](img/schematic.png)
 
-The picture is drawn from `rc.graph(architecture)`: it shows exactly the components of the architecture that was
+The picture is drawn from `dbench.graph(architecture)`: it shows exactly the components of the architecture that was
 built (with or without the interlock, with one shared sensor link or two independent ones, with the chosen
 variants), in fixed columns: environment, physical process, sensors, network, control, network, actuators. Solid
 lines carry physical quantities, dashed lines information. Every injection point is a small diamond on the
@@ -183,15 +183,15 @@ print(status["nodes"]["methane_interlock_gate"]["status"])                   # "
 ## Layer 3: the notebook panel
 
 ```python
-from riskcps.viz import notebook
+from dependbench.viz import notebook
 
 panel = notebook.panel()             # in a notebook: displays the panel
 ```
 
-The panel offers, in this order: (1) the architecture, from the decisions of `rc.design_space()`; (2) the operating
+The panel offers, in this order: (1) the architecture, from the decisions of `dbench.design_space()`; (2) the operating
 conditions (scenario, horizon, seed); (3) zero or more faults, each an injection point of the *chosen* architecture,
 one of the fault types that point allows (`PointInfo.allowed_fault_families`), a value, a start time and a duration;
-(4) a **run** button, which calls `rc.simulate_pair` when there is at least one fault and `rc.simulate` otherwise;
+(4) a **run** button, which calls `dbench.simulate_pair` when there is at least one fault and `dbench.simulate` otherwise;
 (5) four tabs: the pictures of layer 1 (choice of panels, time window, pair or single execution), the schematic of
 layer 2 with a time slider, the timeline, and tables (fault evidence, differing signals by component, status of the
 components at the time of the slider, timeline, events filtered by component, metrics). A last row writes the
@@ -224,14 +224,14 @@ steps by plain function calls; `examples/12_plots_and_schematic.py` writes the p
   connections only. The order of rows in the timeline is an order in time.
 - **No verdict.** No picture says that a behaviour is acceptable, safe, correct or wrong. Threshold lines are
   switching decisions of the architecture. The methane levels of `Conditions.methane_thresholds_pct` are not drawn.
-- **No measure of risk, no statistics beyond what is drawn.** The median and range of `plot_across_seeds` describe
+- **No measure of dependability, no statistics beyond what is drawn.** The median and range of `plot_across_seeds` describe
   the executions given, not other seeds; `plot_sweep` shows individual executions.
 - **Nothing that was not recorded.** A component without a recorded signal shows no difference because none can be
   observed. An execution recorded with `record="minimal"` has no signals to draw.
 - **No fidelity claim.** The schematic is a drawing of the structure graph, not a plant diagram; all physical
   parameters of the model are illustrative.
 
-Requirements, statistics and conclusions are written by the user on the results, as everywhere in RiskCPS.
+Requirements, statistics and conclusions are written by the user on the results, as everywhere in DependBench.
 
 ## Colours
 

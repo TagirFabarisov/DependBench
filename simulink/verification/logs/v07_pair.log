@@ -1,6 +1,6 @@
 V07  Matched pair: the same environment without and with faults
 ===============================================================
-Script: verification/v07_pair.m   Date: 2026-12-01 14:27   MATLAB R2024b Update 6
+Script: verification/v07_pair.m   Date: 2026-12-02 17:11   MATLAB R2024b Update 6
 
 Scenario high_methane, seed 7, 3600 s, interlock present. Faults: ventilation unavailable 900..1500 s; random loss of half the pump capacity.
 Environment drawn once: initial level 1.6677 m, initial methane 0.5383 %, 1 surges, 3 release events.

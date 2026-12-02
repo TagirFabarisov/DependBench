@@ -1,6 +1,6 @@
 V10  A common fault scenario for both implementations
 =====================================================
-Script: verification/v10_common_faults.m   Date: 2026-12-01 14:28   MATLAB R2024b Update 6
+Script: verification/v10_common_faults.m   Date: 2026-12-02 17:12   MATLAB R2024b Update 6
 
 Scenario file: examples/common_fault_scenario.json, 4 faults (kinds: offset, forced_value, held_value, absent).
 

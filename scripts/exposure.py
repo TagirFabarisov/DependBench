@@ -11,14 +11,14 @@ import math
 import time
 from pathlib import Path
 
-import riskcps as rc
+import dependbench as dbench
 
 ARCHITECTURES = {
-    "default": rc.Architecture(),
-    "local interlock": rc.Architecture(methane_interlock="local"),
-    "precise methane sensor": rc.Architecture(methane_sensor="precise"),
-    "interlock + precise sensors": rc.Architecture(methane_interlock="local", methane_sensor="precise", interlock_sensor="precise"),
-    "hold-last on methane and command": rc.Architecture(methane_stale_policy="hold_last", command_stale_policy="hold_last"),
+    "default": dbench.Architecture(),
+    "local interlock": dbench.Architecture(methane_interlock="local"),
+    "precise methane sensor": dbench.Architecture(methane_sensor="precise"),
+    "interlock + precise sensors": dbench.Architecture(methane_interlock="local", methane_sensor="precise", interlock_sensor="precise"),
+    "hold-last on methane and command": dbench.Architecture(methane_stale_policy="hold_last", command_stale_policy="hold_last"),
 }
 
 
@@ -35,10 +35,10 @@ def main(n_seeds, workers, out):
     seeds = list(range(n_seeds))
     rows = []
     for scenario in ("nominal", "high_methane"):
-        cond = rc.Conditions(scenario=scenario, horizon_s=7200.0, methane_thresholds_pct=(1.0, 1.5))
+        cond = dbench.Conditions(scenario=scenario, horizon_s=7200.0, methane_thresholds_pct=(1.0, 1.5))
         for label, arch in ARCHITECTURES.items():
             t0 = time.perf_counter()
-            results = rc.simulate_many(arch, seeds, cond, workers=workers)
+            results = dbench.simulate_many(arch, seeds, cond, workers=workers)
             m = [r.metrics for r in results]
             reach = sum(x["methane_time_above_1pct_s"] > 0 for x in m)
             unsafe = sum(x["motor_energized_above_1pct_s"] > 0 for x in m)
@@ -60,7 +60,7 @@ def main(n_seeds, workers, out):
                   f"({100 * u['share']:.1f} %, 95 % interval {100 * u['ci95'][0]:.1f}-{100 * u['ci95'][1]:.1f} %)  "
                   f"time >= 1 %: {100 * row['share_of_time_at_or_above_1pct']:.2f} %  >= 1.5 %: {100 * row['share_of_time_at_or_above_1p5pct']:.3f} %  "
                   f"peak {row['highest_peak_pct']:.2f} %")
-    report = {"date": time.strftime("%Y-%m-%d"), "riskcps": rc.__version__, "model_profile": dict(results[0].provenance["model_profile"]),
+    report = {"date": time.strftime("%Y-%m-%d"), "dependbench": dbench.__version__, "model_profile": dict(results[0].provenance["model_profile"]),
               "source": results[0].provenance["source_sha"], "dirty": results[0].provenance["dirty_state"],
               "note": "observed frequencies on the listed seeds, fault-free executions, illustrative parameters; not guarantees", "rows": rows}
     if out:

@@ -20,7 +20,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import evaluation as ev  # noqa: E402
-import riskcps as rc  # noqa: E402
+import dependbench as dbench  # noqa: E402
 
 
 def named_architectures(cfg):
@@ -59,13 +59,13 @@ def main(cfg):
         for label, entry in zip(c["architectures"], entries):
             arch = ev.architecture(entry["decisions"], cfg)
             faults = ev.fault_scenarios(arch, cfg, [c["fault_scenario"]])[c["fault_scenario"]]
-            nominal, faulty = rc.simulate_pair(arch, faults, {"scenario": condition, "horizon_s": cfg["horizon_s"]}, seed=seed, record="all")
-            comparison = rc.compare(nominal, faulty)
+            nominal, faulty = dbench.simulate_pair(arch, faults, {"scenario": condition, "horizon_s": cfg["horizon_s"]}, seed=seed, record="all")
+            comparison = dbench.compare(nominal, faulty)
             stem = f"{case}__{label.replace('+', '_and_')}"
             for role, result in (("fault_free", nominal), ("faulty", faulty)):
-                columns = rc.aligned(result)
+                columns = dbench.aligned(result)
                 np.savez_compressed(out / f"{stem}__{role}.npz", **{k.replace(".", "__"): np.asarray(v) for k, v in columns.items()})
-            (out / f"{stem}__graph.json").write_text(json.dumps(rc.graph(arch), indent=1, default=str))
+            (out / f"{stem}__graph.json").write_text(json.dumps(dbench.graph(arch), indent=1, default=str))
             record["executions"][label] = {
                 "architecture_id": arch.architecture_id, "decisions": entry["decisions"], "files": [f"{stem}__fault_free.npz", f"{stem}__faulty.npz", f"{stem}__graph.json"],
                 "digest_fault_free": str(nominal.digest), "digest_faulty": str(faulty.digest), "environment_id": faulty.provenance["exogenous_scenario_id"],

@@ -7,7 +7,7 @@ with the Simulink implementation needs (signals, metrics, versions) to a JSON fi
         --faults '[{"point": "methane_link.message", "fault": "PacketLoss", "value": 1.0, "onset_s": 1800, "duration_s": 600}]'
 
 Faults (optional) are deterministic windows of one of the fault types PacketLoss, Bias, StuckAt.
-This script only reads the riskcps and fiblock packages; it writes nothing but the file named by --out.
+This script only reads the dependbench and fiblock packages; it writes nothing but the file named by --out.
 """
 import argparse
 import json
@@ -17,7 +17,7 @@ import time
 import numpy as np
 
 import fiblock
-import riskcps as rc
+import dependbench as dbench
 
 SIGNALS = ["sump.level_m", "sump.inflow_total_m3_s", "methane.concentration_pct", "methane.emission_m3_s",
            "pump.command", "pump.energized", "pump.speed_fraction", "pump.discharge_m3_s",
@@ -56,11 +56,11 @@ if __name__ == "__main__":
     parser.add_argument("--conditions", default="{}")
     parser.add_argument("--faults", default="[]")
     args = parser.parse_args()
-    arch = rc.Architecture(**json.loads(args.architecture))
-    cond = rc.Conditions(**json.loads(args.conditions))
+    arch = dbench.Architecture(**json.loads(args.architecture))
+    cond = dbench.Conditions(**json.loads(args.conditions))
     faults = build_faults(json.loads(args.faults))
     started = time.perf_counter()
-    result = rc.simulate(arch, cond, faults or None, seed=args.seed, record="all")
+    result = dbench.simulate(arch, cond, faults or None, seed=args.seed, record="all")
     wall_time_s = time.perf_counter() - started
     signals = {}
     for name in SIGNALS:
@@ -69,8 +69,8 @@ if __name__ == "__main__":
         except Exception:
             continue
         signals[name] = {"time": plain(t), "values": plain(v)}
-    exo = rc.generate_exogenous(cond, args.seed)
-    data = {"versions": {"riskcps": rc.version.__version__ if hasattr(rc.version, "__version__") else None,
+    exo = dbench.generate_exogenous(cond, args.seed)
+    data = {"versions": {"dependbench": dbench.version.__version__ if hasattr(dbench.version, "__version__") else None,
                          "fiblock": getattr(fiblock, "__version__", None), "numpy": np.__version__,
                          "model_profile": cond.model_profile.id, "model_profile_version": cond.model_profile.version},
             "seed": args.seed, "architecture": arch.choices(), "conditions": cond.settings(),

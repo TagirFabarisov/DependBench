@@ -7,18 +7,18 @@ import tempfile
 import time
 from pathlib import Path
 
-import riskcps as rc
+import dependbench as dbench
 
 
 def main(quick: bool = False):
-    architecture = rc.Architecture(methane_interlock="local")
-    conditions = rc.Conditions(horizon_s=900.0 if quick else 7200.0)
+    architecture = dbench.Architecture(methane_interlock="local")
+    conditions = dbench.Conditions(horizon_s=900.0 if quick else 7200.0)
     seeds = list(range(1, 5 if quick else 21))
 
     t0 = time.perf_counter()
-    serial = rc.simulate_many(architecture, seeds, conditions, workers=1)
+    serial = dbench.simulate_many(architecture, seeds, conditions, workers=1)
     t1 = time.perf_counter()
-    parallel = rc.simulate_many(architecture, seeds, conditions, workers=2 if quick else 4)
+    parallel = dbench.simulate_many(architecture, seeds, conditions, workers=2 if quick else 4)
     t2 = time.perf_counter()
     same = [a.digest() == b.digest() for a, b in zip(serial, parallel)]
     print(f"{len(seeds)} executions: serial {t1 - t0:.2f} s, parallel {t2 - t1:.2f} s (process start-up included)")
@@ -26,17 +26,17 @@ def main(quick: bool = False):
     removed = [r.metrics["water_removed_m3"] for r in serial]
     print(f"water removed over the seeds: min {min(removed):.2f}, max {max(removed):.2f} m3")
 
-    full = rc.simulate(architecture, conditions, seed=seeds[0], record="all")
+    full = dbench.simulate(architecture, conditions, seed=seeds[0], record="all")
     with tempfile.TemporaryDirectory() as tmp:
         path = full.save(Path(tmp) / "run_seed_1")
         files = sorted(p.name for p in path.iterdir())
         size = sum(p.stat().st_size for p in path.iterdir()) / 1024
-        loaded = rc.Result.load(path)
+        loaded = dbench.Result.load(path)
         print(f"\nsaved to a directory with {files} ({size:.0f} kB, JSON + compressed arrays, no pickle)")
         print(f"loaded result equals the original: {loaded.digest() == full.digest()} ({len(loaded.recorded())} signals, {len(loaded.events())} events)")
     p = loaded.provenance
     print("\nprovenance of the loaded result:")
-    for key in ("riskcps_version", "fiblock_version", "source_sha", "dirty_state", "architecture_id", "conditions_digest",
+    for key in ("dependbench_version", "fiblock_version", "source_sha", "dirty_state", "architecture_id", "conditions_digest",
                 "exogenous_scenario_id", "source_event_digest", "seed", "rng_schema", "recording_schema_version"):
         print(f"  {key:26s} {p[key]}")
     print(f"  {'model_profile':26s} {p['model_profile']}")

@@ -13,15 +13,15 @@ The tests run against the installed packages; no import path is added anywhere.
 
 ## Rules that keep the benchmark what it is
 
-1. **RiskCPS runs the system and reports what happened; it evaluates nothing.** No requirement, monitor, objective,
+1. **DependBench runs the system and reports what happened; it evaluates nothing.** No requirement, monitor, objective,
    reward, qualification procedure or study protocol belongs in this package, in the adapters included. Such things
-   live with the method that uses RiskCPS. Nothing outside `riskcps/adapters/` may import an adapter, an optimiser or a
+   live with the method that uses DependBench. Nothing outside `dependbench/adapters/` may import an adapter, an optimiser or a
    learning library.
 2. **One simulation path.** New front ends call `simulate`, `simulate_pair` or `simulate_many`; they do not build systems.
-3. **FIBlock does the faults.** No fault type, event or effect is defined in RiskCPS. New behaviour of a component under
+3. **FIBlock does the faults.** No fault type, event or effect is defined in DependBench. New behaviour of a component under
    a fault belongs to the component; new kinds of fault belong upstream in FIBlock.
 4. **No hidden numbers.** A quantity that influences dynamics has a name, a unit, a status and a rule in
-   `riskcps/profiles.py` (or is a field of `Architecture` / `Conditions`), and appears in `docs/REFERENCE_TABLES.md`
+   `dependbench/profiles.py` (or is a field of `Architecture` / `Conditions`), and appears in `docs/REFERENCE_TABLES.md`
    (regenerate with `python scripts/make_reference_tables.py`).
 5. **A change of an equation, a stochastic law or a parameter value is a new physical-model version.** Bump the
    profile's `version`, say so in `CHANGELOG.md`, write new reference executions

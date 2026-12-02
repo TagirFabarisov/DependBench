@@ -19,9 +19,9 @@ from pathlib import Path
 
 import numpy as np
 
-import riskcps as rc
+import dependbench as dbench
 from fiblock import Bias, ConstantTime, Deterministic, FailureRate, FaultInjector, Gain, MeanTimeToRepair, PacketLoss, StuckAt
-from riskcps.adapters.dse import DesignEncoding
+from dependbench.adapters.dse import DesignEncoding
 
 import monitors
 
@@ -76,13 +76,13 @@ def canonical(decisions):
 
 
 def architecture(decisions, cfg):
-    return rc.Architecture(**canonical(decisions), **cfg["design_space"]["fixed"])
+    return dbench.Architecture(**canonical(decisions), **cfg["design_space"]["fixed"])
 
 
 def fault_scenarios(arch, cfg, only=None):
     """The fault scenarios as native FIBlock injectors, with the injection point resolved from the architecture.
     A point that the architecture does not have is an error, never a silently skipped fault."""
-    points = {p.id for p in rc.injection_points(arch) if p.active_in_architecture}
+    points = {p.id for p in dbench.injection_points(arch) if p.active_in_architecture}
     w = cfg["fault_window"]
     scenarios = {}
     for label, spec in cfg["fault_scenarios"].items():
@@ -152,7 +152,7 @@ def summarise(table, cfg):
 # ------------------------------------------------------------------------------------------------ provenance
 def provenance():
     import importlib.metadata as md
-    versions = {name: md.version(name) for name in ("riskcps", "fiblock", "numpy", "rtamt", "optuna", "gymnasium", "stable_baselines3", "torch")}
+    versions = {name: md.version(name) for name in ("dependbench", "fiblock", "numpy", "rtamt", "optuna", "gymnasium", "stable_baselines3", "torch")}
     def git(*args):
         try:
             return subprocess.run(["git", *args], cwd=PAPER.parent, capture_output=True, text=True, timeout=20).stdout.strip()
@@ -201,7 +201,7 @@ def evaluate(decisions, cfg, seeds, store, workers=1, by="", scenario_labels=Non
             return {"valid": True, "violations": [], "architecture_id": arch.architecture_id, "decisions": decisions, "source": "store",
                     "summary": summarise(stored["table"], cfg), "seconds": time.perf_counter() - started}
     conditions = {name: {"scenario": name, "horizon_s": cfg["horizon_s"]} for name in cfg["conditions"]}
-    sweep = rc.run_sweep({"x": arch}, conditions, fault_scenarios(arch, cfg, labels), seeds=seeds, record=monitors.SIGNALS, workers=workers,
+    sweep = dbench.run_sweep({"x": arch}, conditions, fault_scenarios(arch, cfg, labels), seeds=seeds, record=monitors.SIGNALS, workers=workers,
                          compute=quantities, on_error="raise")
     rows = sweep.table()
     if any(r["status"] != "done" for r in rows):
@@ -209,7 +209,7 @@ def evaluate(decisions, cfg, seeds, store, workers=1, by="", scenario_labels=Non
     columns = IDENT + METRICS + [k for k in rows[0] if k.startswith(("p1_", "p2_", "p3_", "p4_"))] + ["monitor_s", "fault_evidence", "fault_active_s", "fault_activations"]
     table = {c: [r[c] for r in rows] for c in columns}
     seconds = time.perf_counter() - started
-    record = {"schema": "riskcps-paper-evaluation-1", "architecture_id": arch.architecture_id, "decisions": decisions,
+    record = {"schema": "dependbench-paper-evaluation-1", "architecture_id": arch.architecture_id, "decisions": decisions,
               "fixed": cfg["design_space"]["fixed"], "panel_key": key, "conditions": cfg["conditions"], "fault_scenarios": labels,
               "seeds": {"first": seeds[0], "count": len(seeds)}, "horizon_s": cfg["horizon_s"], "evaluated_by": by,
               "evaluated_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "workers": workers, "seconds": seconds, "provenance": provenance(), "table": table}

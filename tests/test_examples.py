@@ -11,17 +11,17 @@ import pytest
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 EXPECTED = {
     "01_nominal.py": ["model profile : minepump_v2_illustrative", "sump.level_m", "pump.energized", "pump.discharge_m3_s",
-                      "methane.concentration_pct", "water_removed_m3", "pump_electrical_energy_kwh", "RiskCPS evaluates nothing"],
+                      "methane.concentration_pct", "water_removed_m3", "pump_electrical_energy_kwh", "DependBench evaluates nothing"],
     "02_fiblock_fault.py": ["methane_sensor.reading_pct", "configured=True activated=True effective=True",
                             "configured=True activated=True effective=False", "fault flag 'methane_bias'", "UnsupportedFaultAtPoint",
                             "UnknownInjectionPoint"],
     "03_ventilation_fault.py": ["exogenous_scenario_id", "source_event_digest", "equal: True", "emission signals identical: True",
                                 "concentration paths differ: True", "balance residual"],
-    "04_matched_pair.py": ["fail_safe_on_timeout", "hold_last", "what was matched", "fault configuration only", "result schema riskcps-result-1"],
+    "04_matched_pair.py": ["fail_safe_on_timeout", "hold_last", "what was matched", "fault configuration only", "result schema dependbench-result-1"],
     "05_external_dse.py": ["design space:", "candidate a_", "best of", "run ids", "versions"],
     "06_gym_design.py": ["action space", "observation schema", "step 1", "truncated=True"],
     "07_user_defined_evaluation.py": ["defined in this file", "longest time above 2.5 m", "response delays", "my requirement A",
-                                      "my requirement B", "per seed", "RiskCPS evaluated none of this"],
+                                      "my requirement B", "per seed", "DependBench evaluated none of this"],
     "08_batch_and_save.py": ["order preserved: True; identical results per seed: True", "['arrays.npz', 'manifest.json']",
                              "loaded result equals the original: True", "exogenous_scenario_id", "model_profile"],
     "09_custom_controller.py": ["{'logic': 'built-in'}", "'logic': 'user-supplied'", "same environment in both          : True",
@@ -45,7 +45,7 @@ def test_example_runs_and_shows_what_it_should(name):
     if name in NEEDS and importlib.util.find_spec(NEEDS[name]) is None:
         pytest.skip(f"{name} needs the optional package {NEEDS[name]}")
     source = (EXAMPLES / name).read_text()
-    assert "sys.path" not in source and "from riskcps.build" not in source and "riskcps.components" not in source, "public imports only"
+    assert "sys.path" not in source and "from dependbench.build" not in source and "dependbench.components" not in source, "public imports only"
     out = subprocess.run([sys.executable, str(EXAMPLES / name), "--quick"], capture_output=True, text=True, timeout=300)
     assert out.returncode == 0, out.stderr[-2000:]
     for text in EXPECTED[name]:
@@ -65,6 +65,6 @@ def test_generated_reference_tables_are_up_to_date_and_the_readme_number_is_righ
     assert "does not establish" in " ".join(readme.split()) and "illustrative" in readme
     assert f"{value:.5f} %" in (root / "docs" / "INSTALLATION.md").read_text(), "the hand-checkable number of the installation guide"
     tables = (root / "docs" / "REFERENCE_TABLES.md").read_text()
-    import riskcps as rc
-    for row in rc.parameter_table():
+    import dependbench as dbench
+    for row in dbench.parameter_table():
         assert f"`{row['parameter']}`" in tables

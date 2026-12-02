@@ -70,11 +70,11 @@ def main() -> int:
             same, shown = installed == version, installed
         wrong += not same
         print(f"  {name:26s} recorded {version or 'commit ' + commit[:12]:20s} installed {shown:36s} {'' if same else '<-- differs'}")
-    import riskcps as rc
-    result = rc.simulate(seed=1)
+    import dependbench as dbench
+    result = dbench.simulate(seed=1)
     value = result.metrics["water_removed_m3"]
     ok = abs(value - 48.57465536330982) < 1e-6
-    print(f"riskcps {rc.__version__}, model {result.provenance['model_profile']['id']} {result.provenance['model_profile']['version']}: "
+    print(f"dependbench {dbench.__version__}, model {result.provenance['model_profile']['id']} {result.provenance['model_profile']['version']}: "
           f"reference execution removes {value:.6f} m3 of water ({'as documented' if ok else 'DIFFERS from the documented 48.574655'})")
     if wrong:
         print(f"{wrong} item(s) differ from {RECORD.name}: this is not the recorded environment, and results may not repeat exactly.")

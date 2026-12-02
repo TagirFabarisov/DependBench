@@ -9,7 +9,7 @@ from pathlib import Path
 
 from fiblock import ConstantTime, Deterministic, FaultInjector, Gain, PacketLoss
 
-import riskcps as rc
+import dependbench as dbench
 
 
 def main() -> None:
@@ -21,7 +21,7 @@ def main() -> None:
     horizon = 1800.0 if a.quick else 7200.0
     seeds = range(1, 3) if a.quick else range(1, 9)
 
-    architectures = rc.architecture_grid(pump=["standard", "large"], methane_stale_policy=["fail_safe_on_timeout", "hold_last"])
+    architectures = dbench.architecture_grid(pump=["standard", "large"], methane_stale_policy=["fail_safe_on_timeout", "hold_last"])
     conditions = {"nominal": {"horizon_s": horizon}, "gassy": {"scenario": "high_methane", "horizon_s": horizon}}
     window = dict(event=Deterministic(600.0), effect=ConstantTime(600.0))
     faults = {
@@ -34,10 +34,10 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(a.out) if a.out else Path(tmp) / "sweep"
-        sweep = rc.run_sweep(architectures, conditions, faults, seeds=seeds, pairs=True, workers=a.workers, out=out)
+        sweep = dbench.run_sweep(architectures, conditions, faults, seeds=seeds, pairs=True, workers=a.workers, out=out)
         print(f"\n{sweep}")
         print("executed now:", sweep.settings["executed_now"], "| reused from disk:", sweep.settings["reused_from_disk"])
-        again = rc.run_sweep(architectures, conditions, faults, seeds=seeds, pairs=True, workers=a.workers, out=out)
+        again = dbench.run_sweep(architectures, conditions, faults, seeds=seeds, pairs=True, workers=a.workers, out=out)
         print("the same call again runs", again.settings["executed_now"], "executions and reuses", again.settings["reused_from_disk"])
 
         rows = sweep.table()                               # one row per execution
@@ -58,10 +58,10 @@ def main() -> None:
             n = len(values)
             print(f"  {fault:24s} {policy:22s} {sum(v[0] for v in values) / n:28.1f} {sum(v[1] for v in values) / n:32.1f}")
 
-        files = [rc.write_csv(rows, out / "executions.csv"), rc.write_csv(rc.fault_table(sweep.results), out / "faults.csv")]
-        one = rc.simulate(next(iter(architectures.values())), conditions["gassy"], faults["methane readings lost"], seed=1,
+        files = [dbench.write_csv(rows, out / "executions.csv"), dbench.write_csv(dbench.fault_table(sweep.results), out / "faults.csv")]
+        one = dbench.simulate(next(iter(architectures.values())), conditions["gassy"], faults["methane readings lost"], seed=1,
                           record=["sump.level_m", "methane.concentration_pct", "pump.energized", "controller.methane_input_pct"])
-        files.append(rc.write_csv(rc.aligned(one, status=True), out / "one_execution_signals.csv"))
+        files.append(dbench.write_csv(dbench.aligned(one, status=True), out / "one_execution_signals.csv"))
         print("\nfiles written:", [f.name for f in files], "and one folder per execution with", sorted(x.name for x in Path(again.cases[0].path).iterdir()))
         print("first line of executions.csv:", (out / "executions.csv").read_text().splitlines()[0][:110], "...")
     print("\nA sweep runs the ordinary executions and returns what happened in each. Any summary or judgement is the user's.")

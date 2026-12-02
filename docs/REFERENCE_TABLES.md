@@ -64,7 +64,7 @@ Status: `illustrative_not_validated`. Equations version 2026-11-10. Model: gas b
 | `high_demand` | 0.01 | 0.003 | 0.000416667 | double water inflow |
 | `high_methane` | 0.005 | 0.002 | 0.00111111 | frequent methane releases |
 
-## Architecture decisions (`riskcps.design_space()`)
+## Architecture decisions (`dependbench.design_space()`)
 
 | decision | kind | options / search range | default | unit | applies when | meaning |
 |---|---|---|---|---|---|---|
@@ -95,7 +95,7 @@ Constraints: `water_low_m < water_high_m`; `methane_release_pct < methane_inhibi
 
 Component parameters that can be overridden through `Architecture(overrides={...})`: `controller.period_s`, `controller.stuck_after_s`, `interlock.response_delay_s`, `interlock_sensor.noise_std_pct`, `interlock_sensor.period_s`, `link.latency_s`, `methane_sensor.noise_std_pct`, `methane_sensor.period_s`, `pump.rated_flow_m3_s`, `pump.rated_power_kw`, `pump.shutoff_head_m`, `pump.static_head_m`, `pump.tau_down_s`, `pump.tau_up_s`, `ventilation.nominal_flow_m3_s`, `ventilation.passive_flow_m3_s`, `ventilation.response_time_s`, `water_sensor.noise_std_m`, `water_sensor.period_s`.
 
-## Injection points (`riskcps.injection_points()`)
+## Injection points (`dependbench.injection_points()`)
 
 Fault families by kind of value: **float**: Bias, Drift, Noise, Gain, StuckAt, Freeze, Delay, PacketLoss; **boolean**: StuckAt, Freeze, Delay, PacketLoss; **message**: PacketLoss, Delay, Freeze. Where the value cannot be absent, `PacketLoss` needs a `substitute` and `Delay` needs `gap="hold"`. `BitFlip` is not supported anywhere (no point carries an integer-encoded value).
 
@@ -129,7 +129,7 @@ Fault families by kind of value: **float**: Bias, Drift, Noise, Gain, StuckAt, F
 | `sensor_link.methane_payload_pct` | sensor_link | supervisory_controller | float | % | no | topology = shared | the methane value inside messages on sensor_link |
 | `sensor_link.message` | sensor_link | supervisory_controller | message | - | yes | topology = shared | delivery of messages on sensor_link (loss, delay, repetition) |
 
-## Signals (`riskcps.signal_registry()`)
+## Signals (`dependbench.signal_registry()`)
 
 Sampling: `step_end` = state at the sample's time; `step_interval` = value that held during the step ending at the sample's time; `event` = one value per occurrence, with its own time stamps. Nature: `physical` = true plant state, `measured` = a reading, `control` / `electrical` / `external` as named. Signals of the interlock exist only with `methane_interlock="local"`.
 

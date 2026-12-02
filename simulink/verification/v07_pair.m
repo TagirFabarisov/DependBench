@@ -2,11 +2,11 @@ function ok = v07_pair()
 %V07_PAIR  A matched pair shares its environment exactly.
 fid = vopen('v07_pair', 'V07  Matched pair: the same environment without and with faults');
 ok = true;
-arch = riskcps_architecture('methane_interlock', 'local');
-cond = riskcps_conditions('scenario', 'high_methane', 'horizon_s', 3600);
-f = [riskcps_fault('ventilation.available', 'Network: Package drop', 0, 'Deterministic', 900, 'Constant time', 600), ...
-     riskcps_fault('pump.capacity_m3_s', 'Network: Package drop', 0.01, 'Failure probability', 0.002, 'Mean Time To Repair', 120)];
-p = run_riskcps_pair(arch, cond, f, 7);
+arch = dependbench_architecture('methane_interlock', 'local');
+cond = dependbench_conditions('scenario', 'high_methane', 'horizon_s', 3600);
+f = [dependbench_fault('ventilation.available', 'Network: Package drop', 0, 'Deterministic', 900, 'Constant time', 600), ...
+     dependbench_fault('pump.capacity_m3_s', 'Network: Package drop', 0.01, 'Failure probability', 0.002, 'Mean Time To Repair', 120)];
+p = run_dependbench_pair(arch, cond, f, 7);
 vprint(fid, 'Scenario high_methane, seed 7, 3600 s, interlock present. Faults: ventilation unavailable 900..1500 s; random loss of half the pump capacity.\n');
 vprint(fid, 'Environment drawn once: initial level %.4f m, initial methane %.4f %%, %d surges, %d release events.\n\n', p.exogenous.initial_level_m, p.exogenous.initial_methane_pct, ...
     size(p.exogenous.surges, 1), height(p.exogenous.releases));
@@ -30,10 +30,10 @@ vprint(fid, '  methane concentration: identical up to %g s, then up to %.3f %% h
 ok = vcheck(fid, all(dc(tc <= 900) == 0) && max(dc) > 0.1, 'the two executions are identical until the first fault acts and differ afterwards') && ok;
 
 vprint(fid, '\nThe pair is repeatable: the same call again\n');
-p2 = run_riskcps_pair(arch, cond, f, 7);
+p2 = run_dependbench_pair(arch, cond, f, 7);
 ok = vcheck(fid, isequal(p.faulty.signals.sump__level_m.values, p2.faulty.signals.sump__level_m.values) && isequal(p.faulty.signals.methane__concentration_pct.values, p2.faulty.signals.methane__concentration_pct.values) ...
     && isequal(p.faulty.fault_flags.pump__capacity_m3_s.flag, p2.faulty.fault_flags.pump__capacity_m3_s.flag), 'identical levels, concentrations and fault activations') && ok;
-p3 = run_riskcps_pair(arch, cond, f, 8);
+p3 = run_dependbench_pair(arch, cond, f, 8);
 ok = vcheck(fid, ~isequal(p.nominal.signals.sump__inflow_total_m3_s.values, p3.nominal.signals.sump__inflow_total_m3_s.values), 'another seed gives another environment') && ok;
 
 word = 'PASSED'; if ~ok, word = 'FAILED'; end

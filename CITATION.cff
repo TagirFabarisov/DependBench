@@ -1,16 +1,19 @@
 cff-version: 1.2.0
-message: "If you use RiskCPS, please cite it as below. State the package version and the model profile with its version, and that the parameters are illustrative. The version number below is a development version; no release has been published."
-title: "RiskCPS: a configurable, executable mine-pump cyber-physical system benchmark with native FIBlock-Python fault injection"
+message: "If you use DependBench, please cite it as below. State the package version and the model profile with its version, and that the parameters are illustrative. The version number below is a development version; no release has been published."
+title: "DependBench: a configurable exemplar for the design and analysis of dependable cyber-physical systems"
 type: software
 authors:
   - family-names: Fabarisov
     given-names: Tagir
 version: 0.5.0
-date-released: 2026-12-01
-repository-code: "https://github.com/TagirFabarisov/RiskCPS"
+date-released: 2026-12-02
+repository-code: "https://github.com/TagirFabarisov/DependBench"
 keywords:
   - cyber-physical systems
   - dependability
+  - dependable systems
+  - exemplar
+  - fault tolerance
   - fault injection
   - simulation
   - benchmark

@@ -1,4 +1,4 @@
-"""Performance measurements of RiskCPS.
+"""Performance measurements of DependBench.
 
     python scripts/benchmark.py [--quick] [--out benchmark.json]
 
@@ -21,7 +21,7 @@ import numpy as np
 from fiblock import Bias, ConstantTime, Deterministic, FaultInjector, Gain, PacketLoss, StuckAt
 from fiblock import __version__ as fiblock_version
 
-import riskcps as rc
+import dependbench as dbench
 
 
 def timed(fn, repeats, warmup=3):
@@ -48,54 +48,54 @@ def faults_dormant():
 
 
 def job(seed):
-    return rc.simulate(seed=seed).metrics["water_removed_m3"]
+    return dbench.simulate(seed=seed).metrics["water_removed_m3"]
 
 
 def main(quick, out):
     repeats = 5 if quick else 15
     horizon = 7200.0
-    cond = rc.Conditions(horizon_s=horizon)
-    arch = rc.Architecture()
+    cond = dbench.Conditions(horizon_s=horizon)
+    arch = dbench.Architecture()
     seeds = iter(range(10_000))
     rows = {}
-    rows["record='minimal'"] = timed(lambda: rc.simulate(arch, cond, seed=next(seeds)), repeats)
-    rows["record='all'"] = timed(lambda: rc.simulate(arch, cond, seed=next(seeds), record="all"), repeats)
-    rows["4 selected signals"] = timed(lambda: rc.simulate(arch, cond, seed=next(seeds), record=[
+    rows["record='minimal'"] = timed(lambda: dbench.simulate(arch, cond, seed=next(seeds)), repeats)
+    rows["record='all'"] = timed(lambda: dbench.simulate(arch, cond, seed=next(seeds), record="all"), repeats)
+    rows["4 selected signals"] = timed(lambda: dbench.simulate(arch, cond, seed=next(seeds), record=[
         "sump.level_m", "methane.concentration_pct", "pump.energized", "pump.discharge_m3_s"]), repeats)
-    rows["one active fault (sensor bias 1800 s), minimal"] = timed(lambda: rc.simulate(arch, cond, faults_one(), seed=next(seeds)), repeats)
-    rows["four dormant faults, minimal"] = timed(lambda: rc.simulate(arch, cond, faults_dormant(), seed=next(seeds)), repeats)
-    rows["with the local interlock, minimal"] = timed(lambda: rc.simulate(rc.Architecture(methane_interlock="local"), cond, seed=next(seeds)), repeats)
-    full = rc.simulate(arch, cond, seed=1, record="all")
+    rows["one active fault (sensor bias 1800 s), minimal"] = timed(lambda: dbench.simulate(arch, cond, faults_one(), seed=next(seeds)), repeats)
+    rows["four dormant faults, minimal"] = timed(lambda: dbench.simulate(arch, cond, faults_dormant(), seed=next(seeds)), repeats)
+    rows["with the local interlock, minimal"] = timed(lambda: dbench.simulate(dbench.Architecture(methane_interlock="local"), cond, seed=next(seeds)), repeats)
+    full = dbench.simulate(arch, cond, seed=1, record="all")
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "r"
         rows["save a full result (record='all')"] = timed(lambda: full.save(path), repeats)
-        rows["load a full result"] = timed(lambda: rc.Result.load(path), repeats)
+        rows["load a full result"] = timed(lambda: dbench.Result.load(path), repeats)
         size_kb = sum(p.stat().st_size for p in path.iterdir()) / 1024
     throughput = {}
     n = 20 if quick else 80
     for workers in (1, 4, 10):
         if workers > (os.cpu_count() or 1):
             continue
-        rc.simulate_many(arch, list(range(workers)), cond, workers=workers)          # start-up, not timed for workers=1 only
+        dbench.simulate_many(arch, list(range(workers)), cond, workers=workers)          # start-up, not timed for workers=1 only
         t0 = time.perf_counter()
-        rc.simulate_many(arch, list(range(100, 100 + n)), cond, workers=workers)
+        dbench.simulate_many(arch, list(range(100, 100 + n)), cond, workers=workers)
         throughput[str(workers)] = {"executions": n, "wall_s": time.perf_counter() - t0, "per_s": n / (time.perf_counter() - t0),
                                     "note": "includes starting the worker processes" if workers > 1 else "in-process"}
 
     gc.collect()
     rss = lambda: resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1024 * 1024 if sys.platform == "darwin" else 1024)
     for s in range(20):
-        rc.simulate(arch, cond, seed=s, record="all")
+        dbench.simulate(arch, cond, seed=s, record="all")
     before = rss()
     runs = 100 if quick else 300
     for s in range(runs):
-        rc.simulate(arch, cond, seed=s, record="all")
+        dbench.simulate(arch, cond, seed=s, record="all")
     after = rss()
     memory = {"sequential_runs": runs, "record": "all", "peak_rss_mb_after_20_runs": before, "peak_rss_mb_after_all": after,
               "growth_mb": after - before}
 
     report = {"date": time.strftime("%Y-%m-%d"), "machine": platform.machine(), "processor": platform.processor(), "cpu_count": os.cpu_count(),
-              "platform": platform.platform(), "python": platform.python_version(), "numpy": np.__version__, "riskcps": rc.__version__,
+              "platform": platform.platform(), "python": platform.python_version(), "numpy": np.__version__, "dependbench": dbench.__version__,
               "fiblock": fiblock_version, "source": full.provenance["source_sha"], "dirty": full.provenance["dirty_state"],
               "conditions": "nominal scenario, 7200 s, physics step 1 s, default architecture unless stated", "repeats": repeats,
               "single_execution": rows, "throughput": throughput, "memory": memory,
@@ -103,7 +103,7 @@ def main(quick, out):
               "reference_v0_2_0_same_machine": {"minimal_s": 0.048, "all_s": 0.098, "executions_per_s_10_workers": 78,
                                                 "source": "measured on 2026-11-10 with package 0.2.0 on the development machine"}}
     print(f"{report['platform']}, {report['machine']}, {report['cpu_count']} cores, Python {report['python']}, numpy {report['numpy']}, "
-          f"riskcps {report['riskcps']}, fiblock {report['fiblock']}")
+          f"dependbench {report['dependbench']}, fiblock {report['fiblock']}")
     print(f"{'single execution (7200 s)':95s} {'median':>9s} {'IQR':>8s}")
     for name, r in rows.items():
         if "median_s" in r:

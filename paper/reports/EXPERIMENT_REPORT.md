@@ -1,11 +1,11 @@
 # Experiments of Section 4 — technical report
 
-1 December 2026. RiskCPS 0.5.0 (model `minepump_v2_illustrative` 2.0), FIBlock-Python 0.3.1, Python 3.9.6, macOS on
+1 December 2026. DependBench 0.5.0, at the time of the experiments still called RiskCPS (model `minepump_v2_illustrative` 2.0), FIBlock-Python 0.3.1, Python 3.9.6, macOS on
 an Apple M4 (10 cores). Specification: `EXPERIMENT_SPECIFICATION.md`; settings: `../configs/campaign.json`; where each
 figure and table comes from: `FIGURES_AND_TABLES.md`.
 
 Every physical parameter is an illustrative benchmark value. The requirements P1–P4, the objective J and its
-weights are choices of this investigation, not part of RiskCPS and not mining-industry requirements. The numbers
+weights are choices of this investigation, not part of DependBench and not mining-industry requirements. The numbers
 below are observations on the listed seeds; zero observed events is a count, not a proof.
 
 In this report, **Observed** marks what the stored data show, and **Interpretation** marks my reading of it, which
@@ -36,10 +36,10 @@ signals are stored only for the 20 matched executions.
 - **Conditional decisions.** Optuna is asked for the interlock's sensor, policy and threshold only when the interlock
   is present. PPO always emits 16 numbers; those that do not apply are ignored. Before evaluation every architecture
   is brought to one description (inapplicable decisions at their defaults), so one architecture has one identifier.
-- **PPO's action.** A point of [−1, 1]¹⁶ mapped to [0, 1]¹⁶ and decoded by RiskCPS's design encoding; one-step
+- **PPO's action.** A point of [−1, 1]¹⁶ mapped to [0, 1]¹⁶ and decoded by DependBench's design encoding; one-step
   episodes; constant observation.
 - **Signal alignment.** Sample k carries the time (k + 1) s: level and concentration at the end of step k, motor
-  energization during step k. With this alignment the monitors reproduce RiskCPS's own metric "motor energized at
+  energization during step k. With this alignment the monitors reproduce DependBench's own metric "motor energized at
   ≥ 1 % methane" exactly on actual executions (tested).
 - **Motor state in the robustness.** The motor state has no unit; it enters as a saturated signal (±100). P1's and
   P3's robustness is then a methane margin in %, P2's a level margin in m. P4's premise combines a level and a
@@ -235,7 +235,7 @@ randomly timed faults) were not transferred.
 ## 7. Computational cost
 
 Measured with nothing else running on the machine (Apple M4, 4 performance and 6 efficiency cores, 16 GB; macOS
-26.6; Python 3.9.6, RiskCPS 0.5.0, FIBlock-Python 0.3.1, NumPy 2.0.2, RTAMT 0.4.10, Optuna 5.0.0, Gymnasium 1.1.1,
+26.6; Python 3.9.6, DependBench 0.5.0, FIBlock-Python 0.3.1, NumPy 2.0.2, RTAMT 0.4.10, Optuna 5.0.0, Gymnasium 1.1.1,
 Stable-Baselines3 2.7.1). Fixed set: 512 executions of 7,200 simulated seconds (default architecture, 4 conditions,
 F0 and F1, seeds 2001–2064), evaluated exactly as in the campaign; three repetitions per configuration
 (`data/performance/performance.json`, `performance.pdf`).

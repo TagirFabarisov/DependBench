@@ -1,9 +1,9 @@
-# Correspondence between the Simulink and the Python implementation of RiskCPS
+# Correspondence between the Simulink and the Python implementation of DependBench
 
-RiskCPS, the mine-pump CPS (a mine drainage pump station with a methane hazard), exists as two executable
+DependBench, the mine-pump CPS (a mine drainage pump station with a methane hazard), exists as two executable
 implementations of the same exemplar:
 
-- the **Python** implementation (`src/riskcps`, package 0.5.0, with FIBlock-Python 0.3), which defines the system and
+- the **Python** implementation (`src/dependbench`, package 0.5.0, with FIBlock-Python 0.3), which defines the system and
   its meaning: model profile `minepump_v2_illustrative`, version 2.0;
 - the **Simulink** implementation (`simulink/`, MATLAB R2024b, Simulink, Stateflow, the MATLAB FIBlock toolbox), built
   from the description of the Python one.
@@ -20,7 +20,7 @@ measurements. Neither implementation contains requirements, objectives or verdic
 Status of this document: first version, written with the first version of the Simulink implementation. Items marked
 **provisional** are choices of that first version that the owner of the exemplar has not yet confirmed. All measured
 values were obtained on 26 November 2026; the logs in `simulink/verification/logs/` are those of the repetition of
-1 December 2026 with package 0.5.0, in which every script passed again.
+2 December 2026 with package 0.5.0 under its present name, in which every script passed again.
 
 ---
 
@@ -31,15 +31,15 @@ values were obtained on 26 November 2026; the logs in `simulink/verification/log
 | Process | Law (both sides) | Quantities and units | Python | Simulink |
 |---|---|---|---|---|
 | Water in the sump | `A dh/dt = inflow - discharge`; the pump cannot remove more water than there is | level `h` [m], area `A` [m2], flows [m3/s] | `components.plant.Sump` | `Physical processes/sump` |
-| Water inflow | slowly varying background (first-order autoregressive around the scenario mean, correlation time 99.5 s, truncated at zero) plus surges (Poisson arrivals, exponential volume) | [m3/s], surge volume [m3] | `conditions.generate_exogenous` | `riskcps_generate_exogenous.m`, fed through `Environment/water_environment` |
+| Water inflow | slowly varying background (first-order autoregressive around the scenario mean, correlation time 99.5 s, truncated at zero) plus surges (Poisson arrivals, exponential volume) | [m3/s], surge volume [m3] | `conditions.generate_exogenous` | `dependbench_generate_exogenous.m`, fed through `Environment/water_environment` |
 | Methane in the station | one well-mixed volume, clean incoming air: `V dc/dt = q - (Q + q) c` | fraction `c` inside, percentage by volume [%] at every boundary; `V` [m3]; `q`, `Q` [m3/s] | `components.plant.MethaneZone` | `Physical processes/methane_zone` |
-| Methane source | background emission plus release events (onset, duration, total volume, constant rate; overlapping events add); stochastic events: Poisson onsets, 120 s, volume `min(Exp(1.5 m3), 4.5 m3)` | [m3/s], [m3] | `generate_exogenous`, `MethaneZone` | `riskcps_generate_exogenous.m`, `Environment/methane_source` |
+| Methane source | background emission plus release events (onset, duration, total volume, constant rate; overlapping events add); stochastic events: Poisson onsets, 120 s, volume `min(Exp(1.5 m3), 4.5 m3)` | [m3/s], [m3] | `generate_exogenous`, `MethaneZone` | `dependbench_generate_exogenous.m`, `Environment/methane_source` |
 | Ventilation | asked for an air flow (rated flow or an external schedule); delivers `min(request, rated)` when available, the passive flow otherwise; optional first-order response time; a faulted flow is confined to `[0, rated]` | [m3/s] | `components.plant.Ventilation` | `Actuators/ventilation`, `Environment/ventilation_schedule` |
 | Pump motor | energized = command ON, not expired (fail-safe policy), supply available, interlock gate letting power through; rotor speed `dr/dt = (target - r)/tau`, `tau_up` / `tau_down` | speed fraction [1], power [kW] | `components.plant.Pump` | `Actuators/pump_motor` |
 | Pump hydraulics | `Q(r) = Q_rated sqrt(max(H0 r^2 - Hs, 0) / (H0 - Hs))`: no discharge below the cut-off speed `sqrt(Hs/H0)` | [m3/s], heads [m] | `components.plant.pump_flow` | `Actuators/pump_hydraulics` |
 
 The parameter names and values are the same on both sides. The Python key `pump.rated_flow_m3_s` is the MATLAB field
-`pump.rated_flow_m3_s` of the structure returned by `riskcps_parameters.m` (and of `P` in the model). The four
+`pump.rated_flow_m3_s` of the structure returned by `dependbench_parameters.m` (and of `P` in the model). The four
 scenarios (`nominal`, `low_demand`, `high_demand`, `high_methane`) have the same names and values.
 
 ### 1.2 Components and their connections
@@ -79,12 +79,12 @@ In Simulink the expiry policy is computed by blocks in front of the chart (`wate
 policy`: age, expiry flag, and the value used, which is `-Inf` / `Inf` when the reading is not trusted); the chart
 holds the five states and their transitions only.
 
-**Replacing the controller.** Python lets a researcher supply their own decision logic (`rc.simulate(controller=...)`,
-`src/riskcps/control.py`): everything around the decision stays. The corresponding place in Simulink is the chart
+**Replacing the controller.** Python lets a researcher supply their own decision logic (`dbench.simulate(controller=...)`,
+`src/dependbench/control.py`): everything around the decision stays. The corresponding place in Simulink is the chart
 `Control/supervisory_controller/Logic`. Its inputs are the two values on which the decision is taken, whether both
 readings have arrived, the time and the four thresholds; its outputs are the state, the command and the time at which
 the state was entered. A researcher replaces the content of that chart (or the function `build_logic_chart` in
-`build_riskcps_model.m`, since the model is generated) and keeps its ports; reception, ages and expiry, the command's
+`build_dependbench_model.m`, since the model is generated) and keeps its ports; reception, ages and expiry, the command's
 injection point and the command link stay as they are. Logic that should see the raw readings with their sampling
 times and ages, as Python's `ControllerObservation` offers them, can take them from the outputs of the two reception
 blocks beside the chart. Nothing has been built for this beyond the chart itself; a logic that issues *no* command at
@@ -92,7 +92,7 @@ a decision (Python: return `None`) would need one more output of the chart.
 
 ### 1.4 Architecture decisions
 
-`riskcps_architecture.m` has the same 22 decisions, options, defaults and constraints as `riskcps.Architecture`:
+`dependbench_architecture.m` has the same 22 decisions, options, defaults and constraints as `dependbench.Architecture`:
 
 | Kind | Decisions (same names on both sides) | Selected in Simulink by |
 |---|---|---|
@@ -104,12 +104,12 @@ a decision (Python: return `None`) would need one more output of the chart.
 
 Constraints, checked before anything runs: `water_low_m < water_high_m`; `methane_release_pct < methane_inhibit_pct`;
 `0 <= interlock_hysteresis_pct <= interlock_inhibit_pct`. No alternative requires editing the diagram.
-Conditions (`riskcps_conditions.m`) have the fields of `riskcps.Conditions`: scenario, horizon, explicit release events,
+Conditions (`dependbench_conditions.m`) have the fields of `dependbench.Conditions`: scenario, horizon, explicit release events,
 ventilation schedule, initial state, reported methane levels, environmental overrides.
 
 ### 1.5 Injection points
 
-The 27 points of `riskcps.injection_points()` exist under the same names (`riskcps_injection_points.m`); 19, 18, 24 or
+The 27 points of `dependbench.injection_points()` exist under the same names (`dependbench_injection_points.m`); 19, 18, 24 or
 23 of them are present depending on topology and interlock, as in Python. At each point sits one block of the MATLAB
 FIBlock toolbox, named after the point.
 
@@ -136,9 +136,9 @@ FIBlock toolbox, named after the point.
 
 ### 1.6 Observable quantities
 
-All 33 signals of `riskcps.signal_registry()` are recorded in Simulink under the same names. In the model, in the
+All 33 signals of `dependbench.signal_registry()` are recorded in Simulink under the same names. In the model, in the
 recorded data and in `result.signals` the dot is written as two underscores (`sump.level_m` is
-`sump__level_m`), because a MATLAB field name cannot contain a dot; `riskcps_signal(result, 'sump.level_m')` takes the
+`sump__level_m`), because a MATLAB field name cannot contain a dot; `dependbench_signal(result, 'sump.level_m')` takes the
 Python name. True physical values and measured ones are distinct signals on both sides
 (`methane.concentration_pct` is the true concentration, `methane_sensor.reading_pct` a reading).
 
@@ -213,10 +213,10 @@ not on the architecture or the faults, and a fault never shifts the noise of lat
 ### 2.3 How the environment is supplied
 
 Python draws the environment inside `simulate` (`generate_exogenous`) and identifies it by a digest. In Simulink the
-MATLAB function `riskcps_generate_exogenous(cond, seed)` returns it as data, `riskcps_resolve` turns it into time
-series, and the model reads them; `run_riskcps_pair` gives one environment to the fault-free and the faulty execution.
+MATLAB function `dependbench_generate_exogenous(cond, seed)` returns it as data, `dependbench_resolve` turns it into time
+series, and the model reads them; `run_dependbench_pair` gives one environment to the fault-free and the faulty execution.
 An environment exported from Python (`simulink/python/export_exogenous.py`) can be loaded
-(`riskcps_load_exogenous.m`) and run, so that **one identical environment can be run in both implementations**; the
+(`dependbench_load_exogenous.m`) and run, so that **one identical environment can be run in both implementations**; the
 sensors' noise is not part of it. Simulink has no digests or identifiers of executions.
 
 ### 2.4 Fault library semantics, per fault kind
@@ -237,34 +237,34 @@ with related but not identical semantics. Correspondence is stated only where it
 | multiplicative loss | `Gain(g)` | none; where the correct value is a constant (`pump.capacity_m3_s`), `'Network: Package drop'` with `g` times that constant | Python only, except as noted |
 | error growing with time | `Drift(s)` | none | Python only |
 | old message repeated | `Freeze()` at a `*.message` point | none | Python only |
-| bits inverted | `BitFlip` (refused at every point of RiskCPS) | `'Hardware: Bit flips'`; for 64-bit values only bits among the lowest 32 are inverted, so a number changes by less than 1e-6 of its value | Simulink only, with negligible effect |
+| bits inverted | `BitFlip` (refused at every point of DependBench) | `'Hardware: Bit flips'`; for 64-bit values only bits among the lowest 32 are inverted, so a number changes by less than 1e-6 of its value | Simulink only, with negligible effect |
 
 | When a fault starts and how long it lasts | FIBlock-Python | MATLAB FIBlock |
 |---|---|---|
-| at a given time | `Deterministic(t)`: active from the first tick of the fault clock at or after `t` | `'Deterministic'`: starts when the time EQUALS `t` at an execution of the injector; `run_riskcps` refuses a time that is not such an instant |
+| at a given time | `Deterministic(t)`: active from the first tick of the fault clock at or after `t` | `'Deterministic'`: starts when the time EQUALS `t` at an execution of the injector; `run_dependbench` refuses a time that is not such an instant |
 | at random | `FailureProbability(p)` per tick of one clock (the physics step); `FailureRate` per second | `'Failure probability'` per execution of that injector, whose period depends on the point (section 1.5) |
 | mean time to failure / to repair | distributions as configured | normal law with a standard deviation of 1 s around the mean, so nearly fixed times for means far above 1 s |
 | duration | `Once`, `ConstantTime`, `InfiniteTime`, `MeanTimeToRepair`, `DurationDistribution` | `'Once'`, `'Constant time'`, `'Infinite time'`, `'Mean Time To Repair'` |
 | chaining | `Trigger(by=name, delay=...)` | through the block's second input, not wired in this model (held at 0) |
 
 One injector sits at each point on both sides. `'Failure rate distribution'` and `'Manual'` events of the toolbox are
-not offered by `riskcps_fault`. **Provisional:** each Simulink injector is executed at the rate of the value it sits
+not offered by `dependbench_fault`. **Provisional:** each Simulink injector is executed at the rate of the value it sits
 on (per sample, per message, per decision, per solver step), which keeps a disabled injector without any effect on the
 signal and gives "once" and "per execution" the meaning "one sample" or "one message"; it makes a failure probability
 per execution correspond to different rates per second at different points.
 
 **One scenario for both sides.** For the part in which a fault means the same in both libraries there is a common
 description: a small JSON file listing faults of four kinds (`offset`, `forced_value`, `held_value`, `absent`), each
-with a point, a start time and a duration. `riskcps.adapters.common_faults.faults_from_common(file)` turns it into
-FIBlock-Python injectors and `simulink/riskcps_common_faults.m` into a fault scenario for `run_riskcps`. The example
+with a point, a start time and a duration. `dependbench.adapters.common_faults.faults_from_common(file)` turns it into
+FIBlock-Python injectors and `simulink/dependbench_common_faults.m` into a fault scenario for `run_dependbench`. The example
 `simulink/examples/common_fault_scenario.json` gives the same activation windows and the same 30 lost messages on both
 sides (`tests/test_adapters.py`; `simulink/verification/v10_common_faults.m`). Noise, delay, gain, drift, bit flips,
 repeated messages and every randomly timed fault are left out of the common description on purpose, because the two
 libraries differ there.
 
 **Start times.** In the common description a start time means "from the first execution of the injector at or after
-this time", which is how the Python side reads it; `run_riskcps(..., 'align_fault_starts', true)` (used by
-`run_riskcps_transfer`) applies the same reading on the Simulink side and shortens a constant duration by the shift.
+this time", which is how the Python side reads it; `run_dependbench(..., 'align_fault_starts', true)` (used by
+`run_dependbench_transfer`) applies the same reading on the Simulink side and shortens a constant duration by the shift.
 Without that option a start time that is not an execution instant of the injector is refused.
 
 ### 2.5 Evidence of fault activation
@@ -292,7 +292,7 @@ is not evidence of how long the fault acted, and a `'Once'` fault at a `*.messag
 ### 2.7 Computing time
 
 Measured on the same computer (Apple silicon, macOS), one execution of 7,200 s with all signals recorded: Python
-0.08 to 0.13 s; Simulink 0.7 to 1.2 s inside the simulation and 1.3 to 1.6 s per call of `run_riskcps`, after a first
+0.08 to 0.13 s; Simulink 0.7 to 1.2 s inside the simulation and 1.3 to 1.6 s per call of `run_dependbench`, after a first
 execution of 6 to 17 s in which Simulink prepares the model; starting MATLAB takes about a minute. The Simulink
 implementation is for inspection, teaching and cross-checking, not for large campaigns.
 
@@ -303,19 +303,19 @@ implementation is for inspection, teaching and cross-checking, not for large cam
 An architecture found in Python is instantiated in Simulink without editing the diagram and without manual steps:
 
 ```python
-from riskcps.adapters.simulink import export_transfer
+from dependbench.adapters.simulink import export_transfer
 export_transfer("selected.json", {"A": architecture_a, "B": architecture_b},
                 conditions={"scenario": "high_methane"}, seeds=[1, 2, 3], faults=None, reference=True)
 ```
 
 ```matlab
-results = run_riskcps_transfer('selected.json', 'out', 'simulink_results.json');   % every architecture in every exported environment
-t = riskcps_transfer('selected.json');                                             % or only read them, to open and study the model
+results = run_dependbench_transfer('selected.json', 'out', 'simulink_results.json');   % every architecture in every exported environment
+t = dependbench_transfer('selected.json');                                             % or only read them, to open and study the model
 ```
 
 The file carries the decisions and component overrides of each architecture, the conditions, the complete environment
-of each seed, optionally a common fault scenario, and optionally what Python obtained. `riskcps_transfer` returns
-architectures ready for `run_riskcps`; `load_simulink_results` reads the Simulink results back in Python.
+of each seed, optionally a common fault scenario, and optionally what Python obtained. `dependbench_transfer` returns
+architectures ready for `run_dependbench`; `load_simulink_results` reads the Simulink results back in Python.
 
 What the transfer preserves and what it does not (`simulink/verification/logs/v11_transfer.log`): with noise-free
 sensors (an override) four transferred architectures agree with Python to within 0.0004 m³ of water removed and take
@@ -375,7 +375,7 @@ within a millimetre of a threshold, the two implementations can decide different
 ## 4. Verification of the Simulink implementation
 
 Scripts in `simulink/verification/` (`run_all_verification`, about two minutes); the logs supplied with the repository
-are in `simulink/verification/logs/` (all eleven scripts, 1 December 2026, all passed), and a run of your own writes to
+are in `simulink/verification/logs/` (all eleven scripts, 2 December 2026, all passed), and a run of your own writes to
 `simulink/verification/logs_of_my_run/`.
 
 | Log | What was checked | Key numbers |

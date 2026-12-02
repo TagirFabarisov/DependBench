@@ -10,7 +10,7 @@ import argparse
 
 from fiblock import ConstantTime, Deterministic, FaultInjector, PacketLoss
 
-import riskcps as rc
+import dependbench as dbench
 
 
 def main() -> None:
@@ -18,11 +18,11 @@ def main() -> None:
     p.add_argument("--quick", action="store_true", help="a shorter execution")
     a = p.parse_args()
     onset, duration = (600.0, 300.0) if a.quick else (2400.0, 600.0)
-    cond = rc.Conditions(scenario="high_methane", horizon_s=1800.0 if a.quick else 7200.0)
-    arch = rc.Architecture(methane_interlock="local", methane_stale_policy="hold_last")
+    cond = dbench.Conditions(scenario="high_methane", horizon_s=1800.0 if a.quick else 7200.0)
+    arch = dbench.Architecture(methane_interlock="local", methane_stale_policy="hold_last")
     faults = {"methane_link.message": FaultInjector(PacketLoss(1.0), Deterministic(onset), ConstantTime(duration), name="readings lost")}
-    nominal, faulty = rc.simulate_pair(arch, faults, cond, seed=23, record="all")
-    c = rc.compare(nominal, faulty)
+    nominal, faulty = dbench.simulate_pair(arch, faults, cond, seed=23, record="all")
+    c = dbench.compare(nominal, faulty)
     print(c)
     print("matched on:", {k: v for k, v in c.matched.items()})
 
@@ -50,11 +50,11 @@ def main() -> None:
         print(f"   {row['node']:26s} {reach:18s} {seen}")
 
     # the held value of an event-sampled signal: what the controller was holding, how old it was, whether it was new
-    cols = rc.aligned(faulty, ["controller.methane_input_pct"], status=True)
+    cols = dbench.aligned(faulty, ["controller.methane_input_pct"], status=True)
     i = int((onset + duration / 2) - 1)
     print(f"\nat t = {cols['time_s'][i]:.0f} s the controller holds a methane reading of {cols['controller.methane_input_pct'][i]:.3f} %, "
           f"{cols['controller.methane_input_pct.age_s'][i]:.1f} s old, newly delivered: {bool(cols['controller.methane_input_pct.new'][i])}")
-    tolerant = rc.compare(nominal, faulty, tolerances={"sump.level_m": (0.5, 0.0)})
+    tolerant = dbench.compare(nominal, faulty, tolerances={"sump.level_m": (0.5, 0.0)})
     print("with a tolerance of 0.5 m on the water level, sump.level_m differs:", tolerant.signals["sump.level_m"].differs)
     print("\nThe comparison describes two traces and the wiring. Deciding what caused what, and whether it matters, is the user's.")
 

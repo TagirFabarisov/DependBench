@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 from fiblock import ConstantTime, Deterministic, FaultInjector, PacketLoss
 
-import riskcps as rc
+import dependbench as dbench
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 HORIZON_S = 900.0
@@ -44,7 +44,7 @@ INTEGRATIONS = {
          "time-indexed DataFrame: 1200 rows", "CSV files written", "NetworkX graph of the architecture: 13 components",
          "reachable from the point", "difference observed", "Reachability is structural possibility", "not proof of cause"]),
 }
-LAST_LINE = "defined in this file; replace them with your own. RiskCPS defines no"
+LAST_LINE = "defined in this file; replace them with your own. DependBench defines no"
 
 
 def _need(modules):
@@ -57,7 +57,7 @@ def test_example_runs_and_shows_what_it_should(name):
     modules, phrases = INTEGRATIONS[name]
     _need(modules)
     source = (EXAMPLES / name).read_text()
-    assert "sys.path" not in source and "riskcps.build" not in source and "riskcps.components" not in source, "public imports only"
+    assert "sys.path" not in source and "dependbench.build" not in source and "dependbench.components" not in source, "public imports only"
     out = subprocess.run([sys.executable, str(EXAMPLES / name), "--quick"], capture_output=True, text=True, timeout=300)
     assert out.returncode == 0, out.stderr[-2000:]
     assert "Traceback" not in out.stderr
@@ -90,7 +90,7 @@ def test_gymnasium_checker_accepts_both_action_forms_and_a_library_trains_on_the
     from gymnasium.wrappers import RescaleAction
     from stable_baselines3 import PPO
 
-    from riskcps.adapters.gym import DesignEnv
+    from dependbench.adapters.gym import DesignEnv
     bounds = {"water_removed_m3": (0.0, 100.0), "peak_methane_pct": (0.0, 5.0)}
     for form in ("dict", "flat"):
         env = DesignEnv(_water_removed, conditions=CONDITIONS, budget=4, action_form=form, observed_metrics=tuple(bounds), metric_bounds=bounds)
@@ -114,7 +114,7 @@ def test_an_optuna_study_of_three_trials_runs_on_the_declared_decisions():
     _need(("optuna",))
     import optuna
 
-    from riskcps.adapters.dse import DesignEncoding, evaluate
+    from dependbench.adapters.dse import DesignEncoding, evaluate
     optuna.logging.set_verbosity(optuna.logging.WARNING)
     encoding = DesignEncoding(fixed={"comm_topology": "independent", "methane_interlock": "none"})
     assert {v["kind"] for v in encoding.variables} == {"categorical", "numerical"}
@@ -154,11 +154,11 @@ def test_the_monitor_returns_the_robustness_of_a_requirement_on_aligned_signals(
     spec.spec = f"out = always((methane >= {limit}) implies (eventually[0:{bound}s](energized <= 0.5)))"
     spec.parse()
     faults = {"methane_link.message": FaultInjector(PacketLoss(1.0), Deterministic(300.0), ConstantTime(1200.0), name="readings lost")}
-    pair = rc.simulate_pair(rc.Architecture(methane_stale_policy="hold_last"), faults, {"scenario": "high_methane", "horizon_s": 1200.0},
+    pair = dbench.simulate_pair(dbench.Architecture(methane_stale_policy="hold_last"), faults, {"scenario": "high_methane", "horizon_s": 1200.0},
                             seed=1, record=["methane.concentration_pct", "pump.energized"])
     values = []
     for result in pair:
-        columns = rc.aligned(result, ["methane.concentration_pct", "pump.energized"])
+        columns = dbench.aligned(result, ["methane.concentration_pct", "pump.energized"])
         methane, energized = columns["methane.concentration_pct"], columns["pump.energized"]
         assert set(np.unique(energized)) <= {0.0, 1.0} and len(methane) == len(energized) == 1200
         out = spec.evaluate({"time": columns["time_s"].tolist(), "methane": methane.tolist(), "energized": energized.tolist()})
@@ -174,9 +174,9 @@ def test_tables_become_dataframes_and_the_structure_becomes_a_graph():
     import networkx as nx
     import pandas as pd
     faults = {"readings lost": {"methane_link.message": FaultInjector(PacketLoss(1.0), Deterministic(300.0), ConstantTime(HORIZON_S), name="readings lost")}}
-    architectures = rc.architecture_grid(methane_stale_policy=["fail_safe_on_timeout", "hold_last"])
-    sweep = rc.run_sweep(architectures, {"gassy": CONDITIONS}, faults, seeds=[1, 2], pairs=True)
-    frame = rc.to_frame(sweep.table())
+    architectures = dbench.architecture_grid(methane_stale_policy=["fail_safe_on_timeout", "hold_last"])
+    sweep = dbench.run_sweep(architectures, {"gassy": CONDITIONS}, faults, seeds=[1, 2], pairs=True)
+    frame = dbench.to_frame(sweep.table())
     assert isinstance(frame, pd.DataFrame) and len(frame) == 2 * 1 * 2 * 2
     assert {"architecture_label", "faults_label", "pair_role", "run_id", "seed", "water_removed_m3"} <= set(frame.columns)
     groups = frame.groupby(["architecture_label", "pair_role"])["water_removed_m3"].describe()
@@ -184,20 +184,20 @@ def test_tables_become_dataframes_and_the_structure_becomes_a_graph():
 
     architecture = architectures["methane_stale_policy=hold_last"]
     names = ["sump.level_m", "pump.energized", "controller.methane_input_pct"]
-    nominal, faulty = rc.simulate_pair(architecture, faults["readings lost"], CONDITIONS, seed=1, record="all")
-    signals = rc.to_frame(rc.aligned(faulty, names, status=True), index="time_s")
+    nominal, faulty = dbench.simulate_pair(architecture, faults["readings lost"], CONDITIONS, seed=1, record="all")
+    signals = dbench.to_frame(dbench.aligned(faulty, names, status=True), index="time_s")
     assert signals.shape == (int(HORIZON_S), len(names) + 3) and signals.index.name == "time_s"
     assert signals.index[0] == 1.0 and signals.index[-1] == HORIZON_S
     assert signals["controller.methane_input_pct.age_s"].max() > 500.0, "the held reading grows old once readings are lost"
 
-    graph = rc.to_networkx(rc.graph(architecture))
-    plain = rc.graph(architecture)
+    graph = dbench.to_networkx(dbench.graph(architecture))
+    plain = dbench.graph(architecture)
     assert isinstance(graph, nx.MultiDiGraph)
     assert graph.number_of_nodes() == len(plain["nodes"]) and graph.number_of_edges() == len(plain["edges"])
-    point = next(p for p in rc.injection_points(architecture) if p.id == "methane_link.message")
+    point = next(p for p in dbench.injection_points(architecture) if p.id == "methane_link.message")
     reachable = {point.source} | nx.descendants(graph, point.source)
     assert {"supervisory_controller", "pump_motor", "sump"} <= reachable and "methane_zone" not in reachable
-    observed = set(rc.compare(nominal, faulty).by_node())
+    observed = set(dbench.compare(nominal, faulty).by_node())
     assert observed and observed <= set(graph.nodes), "observed differences are reported on components of the same graph"
 
 
@@ -225,5 +225,5 @@ def test_every_code_block_of_the_integrations_document_runs():
         except Exception as error:
             raise AssertionError(f"block {number} of INTEGRATIONS.md failed: {type(error).__name__}: {error}\n\n{block}") from error
     text = " ".join(DOCUMENT.read_text().split())
-    assert "no requirement, no objective, no reward, no risk measure and no verdict" in text
+    assert "no requirement, no objective, no reward, no dependability measure and no verdict" in text
     assert "design-time selection, not run-time control" in text and "Neither is proof of cause" in text

@@ -99,7 +99,7 @@ def run_ppo(cfg, workers):
 
     class DesignSelection(gym.Env):
         """One step = one complete architecture: the action is a point of [-1, 1]^16, mapped to [0, 1]^16 and decoded
-        by the design encoding of RiskCPS; the reward is -J from the shared evaluation; every episode has one step."""
+        by the design encoding of DependBench; the reward is -J from the shared evaluation; every episode has one step."""
         observation_space = gym.spaces.Box(0.0, 1.0, (1,), np.float32)
         action_space = gym.spaces.Box(-1.0, 1.0, (n,), np.float32)
 

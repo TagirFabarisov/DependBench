@@ -24,7 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import evaluation as ev  # noqa: E402
 import monitors  # noqa: E402
-import riskcps as rc  # noqa: E402
+import dependbench as dbench  # noqa: E402
 
 
 def sweep(cfg, seeds, workers, mode="campaign"):
@@ -32,7 +32,7 @@ def sweep(cfg, seeds, workers, mode="campaign"):
     conditions = {name: {"scenario": name, "horizon_s": cfg["horizon_s"]} for name in cfg["conditions"]}
     scenarios = ev.fault_scenarios(arch, cfg, ["F0", "F1"])
     started = time.perf_counter()
-    table = rc.run_sweep({"x": arch}, conditions, scenarios, seeds=seeds, workers=workers, on_error="raise",
+    table = dbench.run_sweep({"x": arch}, conditions, scenarios, seeds=seeds, workers=workers, on_error="raise",
                          record="minimal" if mode == "metrics only" else monitors.SIGNALS,
                          compute=ev.quantities if mode == "campaign" else None).table()
     return time.perf_counter() - started, table

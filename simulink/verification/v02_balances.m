@@ -5,12 +5,12 @@ ok = true;
 vprint(fid, 'water residual   = area x (final - initial level) - (incoming - removed)\n');
 vprint(fid, 'methane residual = volume x (final - initial fraction) - (emitted - exhausted)\n');
 vprint(fid, 'The four totals are integrated by their own integrators; the residuals compare them with the states.\n\n');
-cases = {'nominal, seed 1', riskcps_architecture(), riskcps_conditions(), 1; ...
-         'high_demand, seed 2', riskcps_architecture(), riskcps_conditions('scenario', 'high_demand'), 2; ...
-         'high_methane with interlock and large pump, seed 3', riskcps_architecture('methane_interlock', 'local', 'pump', 'large'), riskcps_conditions('scenario', 'high_methane'), 3; ...
-         'low_demand, slow shared link, seed 4', riskcps_architecture('comm_topology', 'shared', 'link', 'slow'), riskcps_conditions('scenario', 'low_demand'), 4};
+cases = {'nominal, seed 1', dependbench_architecture(), dependbench_conditions(), 1; ...
+         'high_demand, seed 2', dependbench_architecture(), dependbench_conditions('scenario', 'high_demand'), 2; ...
+         'high_methane with interlock and large pump, seed 3', dependbench_architecture('methane_interlock', 'local', 'pump', 'large'), dependbench_conditions('scenario', 'high_methane'), 3; ...
+         'low_demand, slow shared link, seed 4', dependbench_architecture('comm_topology', 'shared', 'link', 'slow'), dependbench_conditions('scenario', 'low_demand'), 4};
 for i = 1:size(cases, 1)
-    r = run_riskcps(cases{i, 2}, cases{i, 3}, [], cases{i, 4});
+    r = run_dependbench(cases{i, 2}, cases{i, 3}, [], cases{i, 4});
     m = r.metrics;
     vprint(fid, '%s (7200 s)\n', cases{i, 1});
     vprint(fid, '  water:   incoming %.4f m3, removed %.4f m3, level %.4f -> %.4f m, residual %.3g m3\n', m.water_incoming_m3, m.water_removed_m3, ...
@@ -26,10 +26,10 @@ for i = 1:size(cases, 1)
 end
 
 vprint(fid, '\nDry sump: command forced ON from 20 s (fault at controller.command), initial level 0.3 m, inflow 0.002 m3/s\n');
-f = riskcps_fault('controller.command', 'Network: Package drop', 1, 'Deterministic', 20, 'Infinite time', 0);
+f = dependbench_fault('controller.command', 'Network: Package drop', 1, 'Deterministic', 20, 'Infinite time', 0);
 arch = varch('command_stale_policy', 'hold_last');
-r = run_riskcps(arch, vcond(1200, 0.3, 0.002), f, 1);
-[t, level] = riskcps_signal(r, 'sump.level_m'); [~, d] = riskcps_signal(r, 'pump.discharge_m3_s');
+r = run_dependbench(arch, vcond(1200, 0.3, 0.002), f, 1);
+[t, level] = dependbench_signal(r, 'sump.level_m'); [~, d] = dependbench_signal(r, 'pump.discharge_m3_s');
 dry = find(level <= 0, 1);
 vprint(fid, '  lowest level %.3g m; level reaches 0 at %.1f s; discharge afterwards %.4g m3/s (inflow 0.002 m3/s)\n', min(level), t(dry), d(end));
 vprint(fid, '  water residual %.3g m3 (the solver step in which the sump runs dry is not split, so a residual of up to one\n   step of pump flow, %.3g m3, is expected in this case only)\n', r.metrics.water_balance_residual_m3, 0.02 * r.provenance.fixed_step_s);

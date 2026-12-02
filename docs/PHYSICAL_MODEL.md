@@ -1,6 +1,6 @@
 # Physical model
 
-Model profile `minepump_v2_illustrative`, version 2.0: the one physical model of RiskCPS. All values are in
+Model profile `minepump_v2_illustrative`, version 2.0: the one physical model of DependBench. All values are in
 [REFERENCE_TABLES.md](REFERENCE_TABLES.md). **The equations are simple mass balances and first-order responses,
 verified against their closed forms; the parameter values are illustrative and nothing has been validated against
 measurements.**
@@ -130,5 +130,5 @@ state then shows it. It is not a certified safety function.
 ## 6. What changes the model version
 
 Any change of an equation, a stochastic law or a parameter value above is a new version of the profile
-(`riskcps.get_profile(...).version`), recorded in every result's provenance. Results of different model versions
+(`dependbench.get_profile(...).version`), recorded in every result's provenance. Results of different model versions
 are not comparable as if they came from the same model.

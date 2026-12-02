@@ -16,7 +16,7 @@ import sys
 import numpy as np
 from fiblock import Bias, ConstantTime, Deterministic, FailureRate, FaultInjector, Gain, MeanTimeToRepair, PacketLoss, StuckAt
 
-import riskcps as rc
+import dependbench as dbench
 
 ARCHITECTURES = {
     "default": {},
@@ -78,15 +78,15 @@ def digest(result) -> str:
 def compute():
     out = {}
     for aname, choices in ARCHITECTURES.items():
-        arch = rc.Architecture(**choices)
+        arch = dbench.Architecture(**choices)
         for cname, settings in CONDITIONS.items():
-            cond = rc.Conditions(**settings)
+            cond = dbench.Conditions(**settings)
             for fname in FAULTS:
                 f = faults(arch, fname)
                 if f is None and fname != "nominal":
                     continue
                 for seed in SEEDS:
-                    r = rc.simulate(arch, cond, faults(arch, fname), seed=seed, record="all")
+                    r = dbench.simulate(arch, cond, faults(arch, fname), seed=seed, record="all")
                     out[f"{aname}|{cname}|{fname}|{seed}"] = {"digest": digest(r), "signals": len(r.recorded()), "events": len(r.events())}
     return out
 
@@ -97,15 +97,15 @@ if __name__ == "__main__":
     p.add_argument("--compare")
     a = p.parse_args()
     now = compute()
-    profile = rc.get_profile(rc.DEFAULT_PROFILE)
-    meta = {"riskcps": rc.__version__, "model_profile": {"id": profile.id, "version": profile.version}, "executions": len(now)}
+    profile = dbench.get_profile(dbench.DEFAULT_PROFILE)
+    meta = {"dependbench": dbench.__version__, "model_profile": {"id": profile.id, "version": profile.version}, "executions": len(now)}
     if a.out:
         json.dump({"meta": meta, "runs": now}, open(a.out, "w"), indent=1)
         print(f"{len(now)} behaviour digests written to {a.out} ({meta})")
     if a.compare:
         before = json.load(open(a.compare))
         diff = [k for k in sorted(set(before["runs"]) | set(now)) if before["runs"].get(k) != now.get(k)]
-        print(f"compared {len(now)} executions with {a.compare} (made with riskcps {before['meta']['riskcps']}; now {meta['riskcps']}): "
+        print(f"compared {len(now)} executions with {a.compare} (made with dependbench {before['meta']['dependbench']}; now {meta['dependbench']}): "
               f"{len(diff)} differ")
         for k in diff[:20]:
             print("  DIFFERENT:", k, before["runs"].get(k), now.get(k))

@@ -1,6 +1,6 @@
 # Public interface
 
-Everything below is importable from `riskcps`. Tables of names, units and options: [REFERENCE_TABLES.md](REFERENCE_TABLES.md).
+Everything below is importable from `dependbench`. Tables of names, units and options: [REFERENCE_TABLES.md](REFERENCE_TABLES.md).
 
 ## Functions
 
@@ -64,7 +64,7 @@ Environmental quantities are conditions, not architectural choices.
 | Member | Content |
 |---|---|
 | `run_id` | digest over package version, model profile, architecture, conditions, seed, fault seed and campaign specification |
-| `schema_version` | `riskcps-result-1` |
+| `schema_version` | `dependbench-result-1` |
 | `architecture`, `conditions`, `times` | what was run, as plain data (choices, resolved component values, environment values, grid) |
 | `signal(name)` | `(times, values)` read-only arrays; `SignalNotRecorded` if not recorded, `UnknownSignal` if no such signal |
 | `signals(names=None)`, `recorded()`, `registry`, `unit(name)` | the recorded signals and the registry of all signals |
@@ -103,7 +103,7 @@ A fault scheduled between ticks activates on the first tick at or after its time
 
 ## Errors
 
-All derive from `RiskCPSError`: `InvalidArchitecture`, `InvalidConditions`, `InvalidFaultConfiguration`, `InvalidControllerLogic`, `UnknownSignal`,
+All derive from `DependBenchError`: `InvalidArchitecture`, `InvalidConditions`, `InvalidFaultConfiguration`, `InvalidControllerLogic`, `UnknownSignal`,
 `SignalNotRecorded`, `UnknownInjectionPoint`, `UnavailableInjectionPoint`, `UnsupportedFaultAtPoint`,
 `IncompatibleResultSchema`, `CampaignReuseError`, `MissingOptionalDependency`, `SimulationError`. Typical messages:
 
@@ -116,13 +116,14 @@ UnsupportedFaultAtPoint: fault Bias cannot be injected at point 'water_link.mess
     not apply to a message. Supported fault types at this point: PacketLoss, Delay, Freeze. A message is not a number;
     to alter the transmitted value use the payload point(s) ['water_link.payload_m'].
 SignalNotRecorded: signal 'pump.energized' was not recorded in this execution (record='minimal'); run with record='all' or ...
-MissingOptionalDependency: riskcps.adapters.gym needs the optional package Gymnasium: pip install gymnasium (or ...)
+MissingOptionalDependency: dependbench.adapters.gym needs the optional package Gymnasium: pip install gymnasium (or ...)
 ```
 
 ## Reproducibility
 
 Same arguments, same result, in any process and for any number of workers (compare `Result.digest()`). Random streams
-are named and hashed with SHA-256: `riskcps.environment.*`, `riskcps.component.*`, and a derived root seed for FIBlock,
+are named and hashed with SHA-256: `riskcps.environment.*`, `riskcps.component.*` (the prefix is the exemplar's former
+name, kept so that random realisations are those of earlier versions), and a derived root seed for FIBlock,
 so no two independent streams can coincide. Executions with the same conditions and seed share
 `provenance["exogenous_scenario_id"]` and `provenance["source_event_digest"]` whatever the architecture or the faults;
 endogenous quantities (water level, methane concentration, readings, motor state) differ when the design or a fault
@@ -142,7 +143,7 @@ Described with executed examples in [RESEARCH_WORKFLOWS.md](RESEARCH_WORKFLOWS.m
   `node_of(name)` map the shorter names used in events and as prefixes of signals and points (`controller`, `pump`,
   `methane`, `interlock`, `interlock_sensor`) to them. `SignalInfo.source`, `PointInfo.source` / `.destination`,
   `Event.node` and `FaultResults.affected_nodes` are graph identifiers.
-- **`graph()`** (schema `riskcps-graph-2`): each node has `id`, `kind`, `variant`, `component`, `parameters` (with
+- **`graph()`** (schema `dependbench-graph-2`): each node has `id`, `kind`, `variant`, `component`, `parameters` (with
   values), `decisions`, `signals`, `injection_points`; each edge has `source_id`, `target_id`, `signal`, `units`,
   `data_type`, `latency_semantics`, `fault_point_ids`, `signals`.
 - **`run_sweep`** → `Sweep`: `.cases`, `.table()`, `.results`, `.result(i)`, `.pairs()`, `.select(**labels)`, `.failed()`,
@@ -171,22 +172,22 @@ interlock, the physics and the recording are unchanged. `InvalidControllerLogic`
 
 ## Visualisation (optional)
 
-`riskcps.viz` (plots, a schematic of the built architecture, a notebook panel) is described in
+`dependbench.viz` (plots, a schematic of the built architecture, a notebook panel) is described in
 [VISUALISATION.md](VISUALISATION.md). It needs Matplotlib (and ipywidgets for the panel), uses the functions above and
 is never imported by the simulator.
 
 ## Generic adapters (optional)
 
-- `riskcps.adapters.dse.design_space(...)` and
-  `riskcps.adapters.dse.evaluate(decisions, conditions, seeds, faults, record, workers) -> Observation`: validates the
+- `dependbench.adapters.dse.design_space(...)` and
+  `dependbench.adapters.dse.evaluate(decisions, conditions, seeds, faults, record, workers) -> Observation`: validates the
   decisions, runs the executions, returns plain data (`to_dict()`): design, conditions, per-run identities, metrics
   with units and fault summaries, the graph of the built architecture, fault provenance, versions, and the cost in
   executions. `faults` may also be FIBlock's plain-data campaign specification. `Observation.results` holds the
   `Result` objects for your own evaluation.
-- `riskcps.adapters.dse.DesignEncoding(fixed=None, ranges=None)`: the free decisions as declarations (`.variables`:
+- `dependbench.adapters.dse.DesignEncoding(fixed=None, ranges=None)`: the free decisions as declarations (`.variables`:
   name, kind, options or range, unit) and as points of the unit cube (`.decode(x)`, `.encode(decisions)`), with a check
   against the constraints before anything runs (`.violations(decisions)`, `.is_valid`), and `.sample(rng)`.
-- `riskcps.adapters.gym.DesignEnv(objective, conditions, faults, executions_per_step, budget, fixed, ranges, run_seeds,
+- `dependbench.adapters.gym.DesignEnv(objective, conditions, faults, executions_per_step, budget, fixed, ranges, run_seeds,
   invalid_action="penalty", invalid_reward, terminate_when, observed_metrics, record, action_form="dict" | "flat",
   metric_bounds, results_in_info, pairs, compute, compute_pair, workers)`: one action selects an architecture, one
   step runs its executions; the reward is the value of the `objective(results, info)` **you** supply. `conditions` and
@@ -194,14 +195,14 @@ is never imported by the simulator.
   under every combination, with `info["table"]` holding one row per execution, and nothing is simulated twice. Needs
   Gymnasium; passes Gymnasium's environment checker in both action forms. Connections to other libraries:
   [INTEGRATIONS.md](INTEGRATIONS.md).
-- `riskcps.adapters.simulink.export_transfer(path, architectures, conditions=None, seeds=(), faults=None,
+- `dependbench.adapters.simulink.export_transfer(path, architectures, conditions=None, seeds=(), faults=None,
   reference=False)` writes the file from which the Simulink implementation instantiates and runs the same
-  architectures without manual steps (`simulink/run_riskcps_transfer.m`); `load_simulink_results(path)` reads what it
+  architectures without manual steps (`simulink/run_dependbench_transfer.m`); `load_simulink_results(path)` reads what it
   wrote back. See [SIMULINK_PYTHON_CORRESPONDENCE.md](SIMULINK_PYTHON_CORRESPONDENCE.md).
 
-- `riskcps.adapters.common_faults.faults_from_common(scenario)`: FIBlock-Python injectors for a fault scenario written
+- `dependbench.adapters.common_faults.faults_from_common(scenario)`: FIBlock-Python injectors for a fault scenario written
   once for both implementations of the exemplar (the four fault kinds that mean the same in FIBlock-Python and in the
-  MATLAB FIBlock toolbox); the same file is read by `simulink/riskcps_common_faults.m`. See
+  MATLAB FIBlock toolbox); the same file is read by `simulink/dependbench_common_faults.m`. See
   [SIMULINK_PYTHON_CORRESPONDENCE.md](SIMULINK_PYTHON_CORRESPONDENCE.md).
 
 No adapter contains an objective, a requirement or a verdict.

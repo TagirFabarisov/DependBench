@@ -1,6 +1,6 @@
-# RiskCPS documentation
+# DependBench documentation
 
-Everything a user of RiskCPS needs is in this folder. The documents are ordered from first use to reference.
+Everything a user of DependBench needs is in this folder. The documents are ordered from first use to reference.
 
 ## 1. Getting started
 
@@ -40,7 +40,7 @@ Everything a user of RiskCPS needs is in this folder. The documents are ordered 
 | provenance (`result.provenance`) | the record of what produced a result: versions of the software and of the model, the architecture, the conditions, the seed, the platform |
 | identifier, digest | a short text computed from content: two results with the same `result.digest` have the same recorded values; two architectures with the same `architecture_id` are the same architecture |
 | `source_sha`, `dirty_state` | which state of the source repository the package was run from, when it runs from a repository; both are `None` for an installed package |
-| schema | the name and version of a file layout written by RiskCPS (for example `riskcps-graph-2`), so that a file says how it is to be read |
+| schema | the name and version of a file layout written by DependBench (for example `dependbench-graph-2`), so that a file says how it is to be read |
 | plain data | numbers, texts, lists and tables of these: what can be written to a JSON file |
 | extra | an optional group of packages named in the install command, as in `pip install ".[gym]"` |
 | wheel, source distribution | the two standard file forms in which a Python package is installed |
@@ -48,11 +48,11 @@ Everything a user of RiskCPS needs is in this folder. The documents are ordered 
 
 **Component names.** Signals, events and injection points use short component names (`controller`, `methane_zone`,
 ...); the structure graph and the comparison of executions use the names of its nodes (`supervisory_controller`, ...).
-The correspondence is given by `rc.COMPONENT_NODES` and explained in [RESEARCH_WORKFLOWS.md](RESEARCH_WORKFLOWS.md), section 1.
+The correspondence is given by `dbench.COMPONENT_NODES` and explained in [RESEARCH_WORKFLOWS.md](RESEARCH_WORKFLOWS.md), section 1.
 
-**What is public.** The names importable from `riskcps` (listed in [API.md](API.md)) and from `riskcps.adapters.*` and
-`riskcps.viz` are the public interface. The modules `riskcps.build`, `riskcps.components`, `riskcps.core`,
-`riskcps.recording` and names starting with an underscore are internal and may change without notice.
+**What is public.** The names importable from `dependbench` (listed in [API.md](API.md)) and from `dependbench.adapters.*` and
+`dependbench.viz` are the public interface. The modules `dependbench.build`, `dependbench.components`, `dependbench.core`,
+`dependbench.recording` and names starting with an underscore are internal and may change without notice.
 
 Runnable programs are in [`../examples/`](../examples/README.md). The entry point for the experiments of the paper is
 [`../paper/`](../paper/README.md).

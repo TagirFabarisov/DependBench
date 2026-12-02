@@ -3,8 +3,11 @@
 Every script runs on its own from a clean process (`python examples/01_nominal.py`) and accepts `--quick` for a
 shorter run. They are meant to be read in this order; each group builds on the one before.
 
+All examples import the package as `import dependbench as dbench` and call it through that short name
+(`dbench.simulate(...)`, `dbench.Architecture(...)`); the short name is only a convention.
+
 **Every objective, reward and requirement that appears in an example is defined inside that example file** and is only
-an illustration. RiskCPS defines none.
+an illustration. DependBench defines none.
 
 ## 1. First steps (NumPy and FIBlock-Python only)
 

@@ -70,5 +70,5 @@ INTERLOCK = {                                                                   
 ```
 
 Several injectors can be given at once (merge the dictionaries; injector names must be unique); one can trigger another
-(`trigger=Trigger(by="name", delay=...)`). RiskCPS has no built-in fault catalogue and no restriction on the number of
+(`trigger=Trigger(by="name", delay=...)`). DependBench has no built-in fault catalogue and no restriction on the number of
 faults per execution: these dictionaries are examples to copy.

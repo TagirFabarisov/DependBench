@@ -20,7 +20,7 @@ HAS_GYM = importlib.util.find_spec("gymnasium") is not None
 def test_the_guide_has_code_and_one_complete_example():
     assert len(BLOCKS) >= 25 and len(STANDALONE) == 1
     text = GUIDE.read_text().lower()
-    for word in ("legacy", "run_station", "riskcps.seams", "riskcps.requirements", "p1", "qualification campaign"):
+    for word in ("legacy", "run_station", "dependbench.seams", "dependbench.requirements", "p1", "qualification campaign"):
         assert word not in text, f"the guide mentions {word!r}"
 
 

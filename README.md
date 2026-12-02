@@ -1,25 +1,31 @@
-# RiskCPS
+# DependBench
 
-A configurable, executable **mine-pump cyber-physical system** for research on dependability and risk: water collects
-in a sump and is pumped out; methane is released into the mine atmosphere and diluted by ventilation; the pump must
-not run while methane is high. Sensors, communication links, a supervisory controller, an optional independent methane
-interlock, the pump and the ventilation are separate components, and faults can be injected at 27 named points with
+A configurable, fault-injectable **cyber-physical system exemplar for the design and analysis of dependable systems**.
+It is based on a mine-dewatering system: water collects in a sump and is pumped out; methane is released into the mine
+atmosphere and diluted by ventilation. Running the pump while methane is high is a safety hazard; not running it lets
+the mine flood. Sensors, communication links, a supervisory controller, an optional independent methane interlock, the
+pump and the ventilation are separate components. Their composition, the communication topology, the policies for
+expired information and the control thresholds can be changed, and faults can be injected at 27 named points with
 [FIBlock-Python](https://github.com/TagirFabarisov/FIBlock-Py).
+
+DependBench is meant for studying how the architecture of a CPS shapes its dependability: how faults become errors
+and propagate through components, how fault-tolerance and protection mechanisms behave, and how the consequences
+depend on stochastic operating conditions.
 
 ![The mine-pump CPS as built for one architecture](docs/img/architecture.png)
 
 You choose an architecture, operating conditions and faults, run executions, and get signals, events, fault evidence
-and physical quantities. **RiskCPS evaluates nothing**: it contains no requirement, objective, reward or verdict.
+and physical quantities. **DependBench evaluates nothing**: it contains no requirement, objective, reward or verdict.
 Those belong to the method you bring.
 
-> Every physical number is an illustrative benchmark value; nothing has been validated against measurements. RiskCPS
+> Every physical number is an illustrative benchmark value; nothing has been validated against measurements. DependBench
 > provides finite simulation evidence and does not establish certification, regulatory compliance or dependability
 > guarantees. See [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## Quick start
 
 Python 3.9 or later. Get a copy of this repository (`git clone`, or the ZIP file from its web page), and in its
-folder install FIBlock-Python and then RiskCPS; about half a minute (more in [docs/INSTALLATION.md](docs/INSTALLATION.md)):
+folder install FIBlock-Python and then DependBench; about half a minute (more in [docs/INSTALLATION.md](docs/INSTALLATION.md)):
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate      # recommended; Windows: py -m venv .venv, then .venv\Scripts\activate
@@ -28,20 +34,21 @@ python -m pip install .
 python scripts/check_installation.py                    # ends with "installation check: passed"
 ```
 
-A first execution, a fault, and what happened:
+A first execution, a fault, and what happened. The package is imported under the short name `dbench`, as in every
+document and example of this repository; the short name is only a convention, and any other works:
 
 ```python
-import riskcps as rc
+import dependbench as dbench
 from fiblock import Bias, ConstantTime, Deterministic, FaultInjector
 
-result = rc.simulate(seed=1)                                   # default architecture, nominal conditions, 2 h
+result = dbench.simulate(seed=1)                                   # default architecture, nominal conditions, 2 h
 print(round(result.metrics["water_removed_m3"], 2), result.metric_units["water_removed_m3"])      # 48.57 m3
 
 # the methane sensor reads 0.3 % too low from 1800 s for 600 s; compare with the same execution without the fault
 faults = {"methane_sensor.reading_pct": FaultInjector(Bias(-0.3), Deterministic(1800.0), ConstantTime(600.0), name="reads low")}
-nominal, faulty = rc.simulate_pair(rc.Architecture(), faults, seed=1, record="all")
+nominal, faulty = dbench.simulate_pair(dbench.Architecture(), faults, seed=1, record="all")
 print(faulty.faults.summary()[0]["activated_s"], faulty.faults.summary()[0]["modified_count"])   # 1800.0 60
-print(list(rc.compare(nominal, faulty).by_node()))             # the components whose recorded behaviour differs
+print(list(dbench.compare(nominal, faulty).by_node()))             # the components whose recorded behaviour differs
 ```
 
 The three printed lines are `48.57 m3`, `1800.0 60` and `['methane_sensor', 'supervisory_controller']`.
@@ -69,7 +76,7 @@ The examples and the order in which to read them are listed in [examples/README.
 
 | Folder | Content |
 |---|---|
-| `src/riskcps/` | the Python package: components, configuration, execution, fault connection, results, sweeps, comparison, export, adapters, optional visualisation |
+| `src/dependbench/` | the Python package: components, configuration, execution, fault connection, results, sweeps, comparison, export, adapters, optional visualisation |
 | `examples/` | runnable programs, from a first execution to complete research workflows |
 | `docs/` | all documentation for users |
 | `simulink/` | the same exemplar as a MATLAB/Simulink model. It needs MATLAB R2024b and the MATLAB FIBlock toolbox, which is a separate download (see `simulink/README.md`) |
@@ -88,6 +95,8 @@ on which operating systems and Python versions, is stated in [docs/INSTALLATION.
 
 ## Citing, licence, changes
 
+- The exemplar was called RiskCPS until December 2026; what still carries that name, and why, is in
+  [CHANGELOG.md](CHANGELOG.md).
 - Citation: [CITATION.cff](CITATION.cff). State the package version and the model profile with its version, and that
   the parameters are illustrative.
 - Changes: [CHANGELOG.md](CHANGELOG.md). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md).

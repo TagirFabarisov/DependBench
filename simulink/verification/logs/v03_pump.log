@@ -1,6 +1,6 @@
 V03  Pump: first-order rotor speed and head curve
 =================================================
-Script: verification/v03_pump.m   Date: 2026-12-01 14:26   MATLAB R2024b Update 6
+Script: verification/v03_pump.m   Date: 2026-12-02 17:10   MATLAB R2024b Update 6
 
 
 Pump variant "standard": rated flow 0.02 m3/s, tau_up 5 s, tau_down 5 s, H0 12 m, Hs 4 m

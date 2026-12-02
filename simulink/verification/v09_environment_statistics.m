@@ -4,11 +4,11 @@ function ok = v09_environment_statistics()
 %   The realisations differ from Python's for the same seed (other random generators); what must
 %   agree is the law. Sample statistics over many seeds are compared with their theoretical values;
 %   a check passes when the statistic lies within four standard errors of the value.
-fid = vopen('v09_environment_statistics', 'V09  Stochastic laws of the environment generator (riskcps_generate_exogenous)');
+fid = vopen('v09_environment_statistics', 'V09  Stochastic laws of the environment generator (dependbench_generate_exogenous)');
 ok = true;
 n = 400;
 % the same sample statistics from the Python generator (seeds 1..n), where Python is available
-settings = riskcps_settings(); py = [];
+settings = dependbench_settings(); py = [];
 if isfile(settings.python)
     work = fullfile(settings.work_folder, 'comparison'); if ~isfolder(work), mkdir(work); end
     file = fullfile(work, 'python_environment_statistics.json');
@@ -17,12 +17,12 @@ if isfile(settings.python)
     if status == 0, py = jsondecode(fileread(file)); else, vprint(fid, 'Python statistics not available: %s\n', text); end
 end
 for sc = {'nominal', 'high_methane', 'low_demand'}
-    cond = riskcps_conditions('scenario', sc{1});
-    env = riskcps_environment_values(cond);
+    cond = dependbench_conditions('scenario', sc{1});
+    env = dependbench_environment_values(cond);
     level0 = zeros(n, 1); m0 = zeros(n, 1); mean_in = zeros(n, 1); n_surge = zeros(n, 1); n_rel = zeros(n, 1);
     surge_vol = []; rel_vol = []; rel_dur = []; gaps = []; sxx = 0; s60 = 0; s00 = 0; count = 0; mu = env.inflow_mean_m3_s;
     for seed = 1:n
-        x = riskcps_generate_exogenous(cond, seed);
+        x = dependbench_generate_exogenous(cond, seed);
         level0(seed) = x.initial_level_m; m0(seed) = x.initial_methane_pct;
         mean_in(seed) = mean(x.inflow_m3_s);
         dev = x.inflow_m3_s - mu;                       % deviations from the scenario mean, pooled over all seeds
@@ -75,12 +75,12 @@ end
 vprint(fid, '\n(*) within one execution of 7200 s, so shorter than 1/rate; listed for information.\n');
 
 vprint(fid, '\nThe same seed gives the same environment; processes draw from separate streams:\n');
-a = riskcps_generate_exogenous(riskcps_conditions(), 5); b = riskcps_generate_exogenous(riskcps_conditions(), 5);
+a = dependbench_generate_exogenous(dependbench_conditions(), 5); b = dependbench_generate_exogenous(dependbench_conditions(), 5);
 ok = vcheck(fid, isequal(a, b), 'two calls with seed 5 are identical') && ok;
-c = riskcps_generate_exogenous(riskcps_conditions('scenario', 'high_methane'), 5);
+c = dependbench_generate_exogenous(dependbench_conditions('scenario', 'high_methane'), 5);
 ok = vcheck(fid, isequal(a.inflow_m3_s, c.inflow_m3_s) && isequal(a.surges, c.surges) && a.initial_level_m == c.initial_level_m && height(c.releases) ~= height(a.releases), ...
     'changing the methane release rate changes the releases only: inflow, surges and initial level stay the same') && ok;
-d = riskcps_generate_exogenous(riskcps_conditions('release_events', [100 60 1]), 5);
+d = dependbench_generate_exogenous(dependbench_conditions('release_events', [100 60 1]), 5);
 ok = vcheck(fid, height(d.releases) == height(a.releases) + 1 && isequal(d.inflow_m3_s, a.inflow_m3_s), 'an explicit release event is added to the stochastic ones') && ok;
 
 word = 'PASSED'; if ~ok, word = 'FAILED'; end

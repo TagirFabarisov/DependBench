@@ -90,14 +90,14 @@ def test_direct_and_rtamt_verdicts_agree_on_random_traces():
             assert out[f"{p}_sat"] == out[f"{p}_sat_direct"], (p, out)
 
 
-def test_alignment_on_an_actual_execution_reproduces_the_metrics_of_riskcps():
-    import riskcps as rc
+def test_alignment_on_an_actual_execution_reproduces_the_metrics_of_dependbench():
+    import dependbench as dbench
     from fiblock import ConstantTime, Deterministic, FaultInjector, PacketLoss
     faults = {"command_link.message": FaultInjector(PacketLoss(1.0), Deterministic(2400.0), ConstantTime(1800.0), name="F2")}
-    arch = rc.Architecture(command_stale_policy="hold_last")
+    arch = dbench.Architecture(command_stale_policy="hold_last")
     seen_exposure = False
     for seed in (1, 2, 3, 4, 5, 6):
-        r = rc.simulate(arch, {"scenario": "high_methane"}, faults, seed=seed, record=m.SIGNALS)
+        r = dbench.simulate(arch, {"scenario": "high_methane"}, faults, seed=seed, record=m.SIGNALS)
         h, c, u = (r.signal(s)[1].astype(float) for s in m.SIGNALS)
         out = m.evaluate(h, c, u)
         exposed = float(np.count_nonzero((c >= 1.0) & (u > 0.5)))

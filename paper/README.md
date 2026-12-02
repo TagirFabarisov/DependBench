@@ -1,12 +1,12 @@
 # Experiments of the paper (Section 4)
 
-One engineering investigation of the mine-pump CPS with RiskCPS: a search over 16 design decisions with two external
+One engineering investigation of the mine-pump CPS with DependBench: a search over 16 design decisions with two external
 libraries that share one evaluation procedure, re-evaluation of selected architectures on independent seeds,
 controlled comparisons, additional fault investigations, performance measurements, and transfer to Simulink.
 The specification is in `reports/EXPERIMENT_SPECIFICATION.md`; every setting is in `configs/campaign.json`.
 
 The requirements P1 to P4, the objective J and its weights are illustrative choices of this investigation. They are
-not part of RiskCPS, not a risk measure, and not mining-industry requirements. The two searches demonstrate the
+not part of DependBench, not a general measure of dependability, and not mining-industry requirements. The two searches demonstrate the
 integration with two libraries; they are not a comparison of the two methods.
 
 The results are summarised in `reports/EXPERIMENT_REPORT.md`; where each figure and table comes from is in `reports/FIGURES_AND_TABLES.md`.
@@ -31,7 +31,13 @@ test procedure only), with FIBlock-Python 0.3.1 installed in place from its repo
 `cc4aa1c`). For an environment installed that way `check_environment.py` cannot read the FIBlock-Python commit and
 says so.
 
-The tables and figures can be regenerated from the stored data in any environment with RiskCPS, pandas and
+The exemplar was renamed from RiskCPS to DependBench on 2 December 2026, after the campaign. The stored data were
+produced under the former name and are kept as produced: they record the package as `riskcps` 0.5.0, their format
+names start with `riskcps-`, and the hash they carry is that of the experiment scripts before the renaming. Nothing
+but names changed: DependBench 0.5.0 gives the same executions with the same identifiers, so every stored execution is
+reproduced by the present scripts from its architecture, condition, fault scenario and seed.
+
+The tables and figures can be regenerated from the stored data in any environment with DependBench, pandas and
 Matplotlib; only repeating the simulations needs the recorded one (and RTAMT needs Python 3.12 or earlier).
 
 ```bash
@@ -77,7 +83,7 @@ regenerates every table and figure without any simulation.
 | `configs/campaign.json` | conditions, fault scenarios, design space and fixed values, requirements, objective, seeds, budgets |
 | `experiments/evaluation.py` | **the one evaluation procedure** used by every stage; the store of evaluated architectures |
 | `experiments/monitors.py` | P1 to P4 with RTAMT; alignment of the signals; treatment of the finite horizon; what the robustness values mean |
-| `tests/test_monitors.py` | the monitors on traces with outcomes known by hand, and against RiskCPS's own metrics on actual executions |
+| `tests/test_monitors.py` | the monitors on traces with outcomes known by hand, and against DependBench's own metrics on actual executions |
 
 ## What one stored evaluation contains
 

@@ -2,13 +2,13 @@
 
     python examples/15_temporal_logic_monitor.py [--quick]
 
-What this example shows: the signals of an execution are put on one time grid with ``rc.aligned`` and handed to an
+What this example shows: the signals of an execution are put on one time grid with ``dbench.aligned`` and handed to an
 established monitoring library, which returns the robustness of a requirement (a signed margin: positive when the
 requirement holds on that trace, negative when it does not) for a fault-free execution and for an execution with a
 fault on the same environment.
 
 What it does not show: a verdict about the system. The requirement, its threshold, its time bound and the reading
-of its robustness are defined in this file; RiskCPS defines no requirement. Replace them with your own. The numbers
+of its robustness are defined in this file; DependBench defines no requirement. Replace them with your own. The numbers
 describe the listed executions only and are illustrative.
 
 Needs the optional package RTAMT:
@@ -28,13 +28,13 @@ from importlib.metadata import version
 import numpy as np
 from fiblock import ConstantTime, Deterministic, FaultInjector, PacketLoss
 
-import riskcps as rc
+import dependbench as dbench
 
-# ----------------------------------------------- defined in this file; replace it with your own (not part of RiskCPS)
+# ----------------------------------------------- defined in this file; replace it with your own (not part of DependBench)
 METHANE_LIMIT_PCT = 1.0         # this example's choice of threshold
 RESPONSE_S = 5                  # this example's choice of time bound, in seconds
 # "Whenever the methane concentration is at or above METHANE_LIMIT_PCT, the motor is not energized at some instant
-#  within the next RESPONSE_S seconds."  The motor state is a Boolean, coded 0 / 1 by rc.aligned, so "not energized"
+#  within the next RESPONSE_S seconds."  The motor state is a Boolean, coded 0 / 1 by dbench.aligned, so "not energized"
 #  is written as "energized <= 0.5".
 MY_REQUIREMENT = f"always((methane >= {METHANE_LIMIT_PCT}) implies (eventually[0:{RESPONSE_S}s](energized <= 0.5)))"
 # Reading of the robustness of this formula: it is the smallest value, over the whole trace, of
@@ -44,12 +44,12 @@ MY_REQUIREMENT = f"always((methane >= {METHANE_LIMIT_PCT}) implies (eventually[0
 # coding, not a physical margin.
 # ---------------------------------------------------------------------------------------------------------------------
 
-# The signals asked from RiskCPS, and how each one is recorded (result.registry[name].sampling):
+# The signals asked from DependBench, and how each one is recorded (result.registry[name].sampling):
 #   methane.concentration_pct     per step ("step_end"): the concentration at the end of each physics step;
 #   pump.energized                per step ("step_interval"): whether the motor was energized during that step;
 #   controller.methane_input_pct  event-sampled: one value each time a methane reading reaches the controller, at
 #                                 irregular instants that differ between executions.
-# rc.aligned puts all three on the per-step grid dt, 2 dt, ..., horizon. Row k then holds: the concentration at the
+# dbench.aligned puts all three on the per-step grid dt, 2 dt, ..., horizon. Row k then holds: the concentration at the
 # time (k + 1) dt, the motor state during the step that ends at that time, and, for the event-sampled signal, the
 # value last recorded at or before that time (a held value). With status=True the held value comes with three
 # companion columns: .has_value (False before the first reading exists; the value is then NaN), .new (a reading
@@ -74,14 +74,14 @@ def make_monitor(physics_dt_s: float):
 
 def robustness(spec, result) -> float:
     """Robustness of the requirement over the whole execution (its value at the first instant of the trace)."""
-    columns = rc.aligned(result, ["methane.concentration_pct", "pump.energized"])       # per-step grid, Booleans as 0 / 1
+    columns = dbench.aligned(result, ["methane.concentration_pct", "pump.energized"])       # per-step grid, Booleans as 0 / 1
     trace = {"time": columns["time_s"].tolist(), "methane": columns["methane.concentration_pct"].tolist(),
              "energized": columns["pump.energized"].tolist()}
     return float(spec.evaluate(trace)[0][1])
 
 
 def describe_alignment(result) -> None:
-    columns = rc.aligned(result, SIGNALS, status=True)
+    columns = dbench.aligned(result, SIGNALS, status=True)
     n = len(columns["time_s"])
     print(f"signals of the execution with the fault on the per-step grid ({n} times, every {result.times['physics_dt_s']:g} s):")
     for name in SIGNALS:
@@ -99,8 +99,8 @@ def main(quick: bool = False):
     print(f"versions: rtamt {version('rtamt')}, Python {platform.python_version()}")
     horizon = 1200.0 if quick else 1800.0
     seeds = [1] if quick else [1, 2, 3]
-    conditions = rc.Conditions(scenario="high_methane", horizon_s=horizon)
-    architecture = rc.Architecture(methane_stale_policy="hold_last")
+    conditions = dbench.Conditions(scenario="high_methane", horizon_s=horizon)
+    architecture = dbench.Architecture(methane_stale_policy="hold_last")
     # the fault: no methane reading reaches the controller from 300 s to the end of the execution
     faults = {"methane_link.message": FaultInjector(PacketLoss(1.0), Deterministic(300.0), ConstantTime(horizon), name="readings lost")}
     spec = make_monitor(conditions.physics_dt_s)
@@ -109,7 +109,7 @@ def main(quick: bool = False):
 
     rows = []
     for seed in seeds:
-        nominal, faulty = rc.simulate_pair(architecture, faults, conditions, seed=seed, record=SIGNALS)
+        nominal, faulty = dbench.simulate_pair(architecture, faults, conditions, seed=seed, record=SIGNALS)
         if seed == seeds[0]:
             describe_alignment(faulty)
             print("\nrobustness of the requirement (positive: holds on this trace; negative: does not), same environment per seed:")
@@ -119,7 +119,7 @@ def main(quick: bool = False):
 
     print("\nThe robustness values describe these executions only (illustrative parameters, a short horizon).")
     print("The requirement, its threshold and time bound, and the reading of its robustness are defined in this file; "
-          "replace them with your own. RiskCPS defines none.")
+          "replace them with your own. DependBench defines none.")
     return rows
 
 

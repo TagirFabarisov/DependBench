@@ -6,7 +6,7 @@ function ok = v08_python_comparison()
 %   make the numbers agree; the differences that remain are reported and explained.
 fid = vopen('v08_python_comparison', 'V08  Comparison with the Python reference implementation in identical environments');
 ok = true;
-settings = riskcps_settings();
+settings = dependbench_settings();
 here = fileparts(mfilename('fullpath'));
 work = fullfile(settings.work_folder, 'comparison');
 if ~isfolder(work), mkdir(work); end
@@ -21,12 +21,12 @@ vprint(fid, 'Case 1. No random input at all: constant inflow 0.01 m3/s, no surge
 vprint(fid, '        (900 s: 3 m3 in 120 s; 2200 s: 6 m3 in 300 s), initial level 1.8 m, initial methane 0.4 %%, 3600 s,\n');
 vprint(fid, '        default architecture with noise-free sensors.\n');
 cond_py = '{"horizon_s": 3600, "inflow_mean_m3_s": 0.01, "inflow_std_m3_s": 0.0, "stochastic_releases": false, "release_events": [[900, 120, 3.0], [2200, 300, 6.0]], "initial_level_m": 1.8, "initial_methane_pct": 0.4, "overrides": {"sump.surge_rate_per_s": 0.0}}';
-cond = riskcps_conditions('horizon_s', 3600, 'inflow_mean_m3_s', 0.01, 'inflow_std_m3_s', 0, 'stochastic_releases', false, ...
+cond = dependbench_conditions('horizon_s', 3600, 'inflow_mean_m3_s', 0.01, 'inflow_std_m3_s', 0, 'stochastic_releases', false, ...
     'release_events', [900 120 3; 2200 300 6], 'initial_level_m', 1.8, 'initial_methane_pct', 0.4, 'overrides', {'sump.surge_rate_per_s', 0});
 ref = python_reference(settings, here, work, 'case1', 1, [quiet_py '}'], cond_py, '[]');
-r = run_riskcps(varch(), cond, [], 1);
+r = run_dependbench(varch(), cond, [], 1);
 versions = ref.versions;
-vprint(fid, '        Python: riskcps %s, fiblock %s, NumPy %s, model profile %s %s. Simulink: %s, %s, step %g s.\n\n', versions.riskcps, versions.fiblock, versions.numpy, ...
+vprint(fid, '        Python: dependbench %s, fiblock %s, NumPy %s, model profile %s %s. Simulink: %s, %s, step %g s.\n\n', versions.dependbench, versions.fiblock, versions.numpy, ...
     versions.model_profile, versions.model_profile_version, r.provenance.matlab_release, r.provenance.solver, r.provenance.fixed_step_s);
 ok = compare(fid, r, ref) && ok;
 
@@ -40,19 +40,19 @@ ok = compare(fid, r, ref) && ok;
 % ---------------------------------------------------------------------------------------------
 vprint(fid, '\nCase 2. The same case with the slow link (latency 2 s) and the independent interlock.\n\n');
 ref = python_reference(settings, here, work, 'case2', 1, [quiet_py ', "link": "slow", "methane_interlock": "local"}'], cond_py, '[]');
-r = run_riskcps(varch('link', 'slow', 'methane_interlock', 'local'), cond, [], 1);
+r = run_dependbench(varch('link', 'slow', 'methane_interlock', 'local'), cond, [], 1);
 ok = compare(fid, r, ref) && ok;
 
 % ---------------------------------------------------------------------------------------------
 vprint(fid, '\nCase 3. A stochastic environment exported from Python: nominal scenario, seed 1, 7200 s (inflow of every step,\n');
-vprint(fid, '        surges, release events and initial state from riskcps.generate_exogenous), noise-free sensors, default architecture.\n');
+vprint(fid, '        surges, release events and initial state from dependbench.generate_exogenous), noise-free sensors, default architecture.\n');
 env_file = fullfile(work, 'environment_nominal_seed1.json');
 run_python(settings, sprintf('"%s" --out "%s" --seed 1 --conditions ''{"scenario": "nominal", "horizon_s": 7200}''', fullfile(fileparts(here), 'python', 'export_exogenous.py'), env_file));
-exo = riskcps_load_exogenous(env_file);
+exo = dependbench_load_exogenous(env_file);
 vprint(fid, '        environment %s: initial level %.4f m, initial methane %.4f %%, %d surges, %d release events\n\n', exo.python_exogenous_scenario_id, exo.initial_level_m, ...
     exo.initial_methane_pct, size(exo.surges, 1), height(exo.releases));
 ref = python_reference(settings, here, work, 'case3', 1, [quiet_py '}'], '{"scenario": "nominal", "horizon_s": 7200}', '[]');
-r = run_riskcps(varch(), riskcps_conditions(), [], 1, 'exogenous', exo);
+r = run_dependbench(varch(), dependbench_conditions(), [], 1, 'exogenous', exo);
 ok = vcheck(fid, strcmp(ref.exogenous_scenario_id, exo.python_exogenous_scenario_id), 'the Python execution used the exported environment (%s)', ref.exogenous_scenario_id) && ok;
 ok = compare(fid, r, ref) && ok;
 
@@ -62,8 +62,8 @@ vprint(fid, '        (Python: PacketLoss(1.0) at methane_link.message; Simulink:
 vprint(fid, '        suppresses delivery). Controller policy for an expired methane reading: fail_safe_on_timeout (default).\n\n');
 ref = python_reference(settings, here, work, 'case4', 1, [quiet_py '}'], '{"scenario": "nominal", "horizon_s": 7200}', ...
     '[{"point": "methane_link.message", "fault": "PacketLoss", "value": 1.0, "onset_s": 1800, "duration_s": 600}]');
-f = riskcps_fault('methane_link.message', 'Network: Package drop', 0, 'Deterministic', 1800, 'Constant time', 600);
-r = run_riskcps(varch(), riskcps_conditions(), f, 1, 'exogenous', exo);
+f = dependbench_fault('methane_link.message', 'Network: Package drop', 0, 'Deterministic', 1800, 'Constant time', 600);
+r = run_dependbench(varch(), dependbench_conditions(), f, 1, 'exogenous', exo);
 ok = compare(fid, r, ref) && ok;
 st = r.signals.controller__methane_stale; ps = ref.signals.controller_methane_stale;
 vprint(fid, '  methane reading reported expired: Simulink %g..%g s (%d decisions), Python %g..%g s (%d decisions)\n', st.time(find(st.values, 1)), st.time(find(st.values, 1, 'last')), sum(st.values ~= 0), ...
@@ -165,5 +165,5 @@ end
 function run_python(settings, arguments)
 % the reference implementation is only read; Python is told not to write compiled files into it
 [status, text] = system(sprintf('PYTHONDONTWRITEBYTECODE=1 "%s" %s', settings.python, arguments));
-if status ~= 0, error('riskcps:verification', 'The Python reference could not be run: %s', text); end
+if status ~= 0, error('dependbench:verification', 'The Python reference could not be run: %s', text); end
 end

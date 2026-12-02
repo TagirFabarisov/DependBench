@@ -30,7 +30,7 @@ def select(cfg, workers):
     everything = list(found.values())
     haz, flood, energy = "mean_hazardous_energization_s", "mean_flooding_s", "mean_energy_kwh"
     rules = [
-        ("default architecture of RiskCPS", {"architecture_id": default["architecture_id"], "decisions": default["decisions"], **default["summary"]}),
+        ("default architecture of DependBench", {"architecture_id": default["architecture_id"], "decisions": default["decisions"], **default["summary"]}),
         ("lowest objective found by Optuna", min(by_method["optuna"], key=lambda x: x["J"])),
         ("lowest objective found by PPO", min(by_method["ppo"], key=lambda x: x["J"])),
         ("lowest mean hazardous energization (ties: flooding, energy)", min(everything, key=lambda x: (x[haz], x[flood], x[energy]))),

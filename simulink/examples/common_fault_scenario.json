@@ -1,4 +1,4 @@
-{"schema": "riskcps-common-faults-1",
+{"schema": "dependbench-common-faults-1",
  "faults": [
   {"name": "methane readings lost", "point": "methane_link.message", "kind": "absent", "start_s": 600, "duration_s": 300},
   {"name": "methane sensor reads low", "point": "methane_sensor.reading_pct", "kind": "offset", "value": -0.3, "start_s": 1200, "duration_s": 300},

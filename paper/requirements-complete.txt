@@ -8,7 +8,7 @@
 #           (one indirect package, cloudpickle, was 3.1.2 there and 3.1.3 in the first record)
 #
 # To build the environment from this file:   python -m pip install -r paper/requirements-complete.txt
-# To renew this file after a change:         python -m pip freeze --exclude pip --exclude setuptools --exclude riskcps
+# To renew this file after a change:         python -m pip freeze --exclude pip --exclude setuptools --exclude dependbench
 #                                            (and correct the three lines above)
 alembic==1.16.5
 antlr4-python3-runtime==4.7

@@ -4,7 +4,7 @@ Signals, all on the per-step grid of an execution (sample k carries the time (k 
     h   true water level [m], value at the end of step k
     c   true methane concentration [% by volume], value at the end of step k
     u   motor electrically energized (1) or not (0) during step k (the interval that ends at that time)
-So (h_k, c_k, u_k) are read at one time stamp; this is also how RiskCPS computes its own metric
+So (h_k, c_k, u_k) are read at one time stamp; this is also how DependBench computes its own metric
 "motor energized while methane >= 1 %", which test_monitors.py uses to check the alignment.
 
     P1  G(c < 1.0 or u = 0)                           methane safety

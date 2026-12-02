@@ -1,10 +1,10 @@
 V11  Transfer of architectures from Python
 ==========================================
-Script: verification/v11_transfer.m   Date: 2026-12-01 14:28   MATLAB R2024b Update 6
+Script: verification/v11_transfer.m   Date: 2026-12-02 17:12   MATLAB R2024b Update 6
 
-Transfer file from riskcps 0.5.0: 4 architectures, 2 environments (seeds [5 6]), fault scenario: 1 fault(s).
+Transfer file from dependbench 0.5.0: 4 architectures, 2 environments (seeds [5 6]), fault scenario: 1 fault(s).
   [PASS] architectures, conditions, environments and the fault scenario were read without manual editing
-  [PASS] decisions and overrides arrive in the form riskcps_architecture expects
+  [PASS] decisions and overrides arrive in the form dependbench_architecture expects
 
   architecture                                 seed       water removed [m3]    motor energized [s]  transitions
                                                            Python / Simulink      Python / Simulink     Py / Sim

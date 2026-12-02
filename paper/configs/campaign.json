@@ -1,6 +1,6 @@
 {
- "schema": "riskcps-paper-campaign-1",
- "description": "Experiments of Section 4 of the SEAMS 2027 paper. The requirements, the objective and its weights are the researcher's illustrative choices for this demonstration; they are not part of RiskCPS and not mining-industry requirements.",
+ "schema": "dependbench-paper-campaign-1",
+ "description": "Experiments of Section 4 of the SEAMS 2027 paper. The requirements, the objective and its weights are the researcher's illustrative choices for this demonstration; they are not part of DependBench and not mining-industry requirements.",
  "model_profile": "minepump_v2_illustrative",
  "horizon_s": 7200.0,
  "conditions": [
@@ -63,7 +63,7 @@
   }
  },
  "design_space": {
-  "explored": "the 16 decisions of riskcps.adapters.dse.DesignEncoding() with their default options and ranges",
+  "explored": "the 16 decisions of dependbench.adapters.dse.DesignEncoding() with their default options and ranges",
   "numerical_ranges": {
    "water_high_m": [
     1.5,

@@ -3,8 +3,8 @@ Acceptance: PHY-12 (simultaneous-event ordering and sample age, independent of c
 import numpy as np
 import pytest
 
-import riskcps as rc
-from riskcps.core import COMMIT, DECISION, DELIVERY, FAULT_CLOCK, PHYSICS, SENSING, Scheduler, Simulation, fault_seed, stream, stream_name
+import dependbench as dbench
+from dependbench.core import COMMIT, DECISION, DELIVERY, FAULT_CLOCK, PHYSICS, SENSING, Scheduler, Simulation, fault_seed, stream, stream_name
 
 
 def test_events_at_the_same_instant_run_by_priority_whatever_the_order_they_were_scheduled_in():
@@ -44,6 +44,7 @@ def test_named_streams_are_reproducible_and_in_disjoint_namespaces():
     a = Simulation(seed=3).rng("water_sensor.noise").random()
     assert a == Simulation(seed=3).rng("water_sensor.noise").random()
     assert a != Simulation(seed=3).rng("methane_sensor.noise").random() and a != Simulation(seed=4).rng("water_sensor.noise").random()
+    # stream names keep the exemplar's former name as their prefix, so that random realisations are those of earlier versions
     assert stream_name("component", "water_sensor.noise") == "riskcps.component.water_sensor.noise"
     assert stream_name("environment", "inflow") == "riskcps.environment.inflow"
     assert stream(5, "environment", "inflow").random() == stream(5, "environment", "inflow").random()
@@ -60,12 +61,12 @@ QUIET = dict(inflow_std_m3_s=0.0, stochastic_releases=False, initial_level_m=2.5
 def test_PHY12_a_sensor_reads_the_state_committed_at_its_sampling_instant():
     """The sample a sensor takes at t is the state committed for t (the end of the step that started at t - dt)."""
     noise_free = {"water_sensor.noise_std_m": 0.0}
-    r = rc.simulate(rc.Architecture(water_sensor="precise", overrides=noise_free), rc.Conditions(horizon_s=300.0, **QUIET), seed=1, record="all")
+    r = dbench.simulate(dbench.Architecture(water_sensor="precise", overrides=noise_free), dbench.Conditions(horizon_s=300.0, **QUIET), seed=1, record="all")
     t, reading = r.signal("water_sensor.reading_m")
     grid, level = r.signal("sump.level_m")
     assert r.times["timing"] == "commit_then_sense" and list(t[:3]) == [5.0, 10.0, 15.0]
     assert all(reading[i] == level[int(round(ti)) - 1] for i, ti in enumerate(t)), "reading at t equals the level labelled t"
-    half = rc.simulate(rc.Architecture(water_sensor="precise", overrides=noise_free), rc.Conditions(horizon_s=300.0, physics_dt_s=0.5, **QUIET),
+    half = dbench.simulate(dbench.Architecture(water_sensor="precise", overrides=noise_free), dbench.Conditions(horizon_s=300.0, physics_dt_s=0.5, **QUIET),
                        seed=1, record="all")
     t, reading = half.signal("water_sensor.reading_m")
     grid, level = half.signal("sump.level_m")
@@ -76,7 +77,7 @@ def test_PHY12_a_command_delivered_at_T_acts_on_the_step_that_starts_at_T():
     """Fault clock, delivery, decision, sensing, physics: a decision at T whose command arrives at T (zero latency)
     energizes the motor for the step (T, T + dt], labelled T + dt, never for an earlier one."""
     for dt in (1.0, 0.5):
-        r = rc.simulate(rc.Architecture(overrides={"link.latency_s": 0.0}), rc.Conditions(horizon_s=120.0, physics_dt_s=dt, **QUIET),
+        r = dbench.simulate(dbench.Architecture(overrides={"link.latency_s": 0.0}), dbench.Conditions(horizon_s=120.0, physics_dt_s=dt, **QUIET),
                         seed=1, record="all")
         ts, state = r.signal("controller.state")
         t_run = float(ts[np.flatnonzero(state == "Running")[0]])
@@ -89,14 +90,14 @@ def test_PHY12_a_command_delivered_at_T_acts_on_the_step_that_starts_at_T():
 
 def test_PHY12_event_order_is_the_same_for_every_architecture_variant():
     """Readings are sampled at the same instants with the same values whatever else exists in the system."""
-    cond = rc.Conditions(horizon_s=600.0)
-    base = rc.simulate(rc.Architecture(), cond, seed=2, record=["methane_sensor.reading_pct"]).signal("methane_sensor.reading_pct")
-    for arch in (rc.Architecture(methane_interlock="local"), rc.Architecture(comm_topology="shared", link="slow"),
-                 rc.Architecture(water_sensor="precise", pump="large")):
-        t, v = rc.simulate(arch, cond, seed=2, record=["methane_sensor.reading_pct"]).signal("methane_sensor.reading_pct")
+    cond = dbench.Conditions(horizon_s=600.0)
+    base = dbench.simulate(dbench.Architecture(), cond, seed=2, record=["methane_sensor.reading_pct"]).signal("methane_sensor.reading_pct")
+    for arch in (dbench.Architecture(methane_interlock="local"), dbench.Architecture(comm_topology="shared", link="slow"),
+                 dbench.Architecture(water_sensor="precise", pump="large")):
+        t, v = dbench.simulate(arch, cond, seed=2, record=["methane_sensor.reading_pct"]).signal("methane_sensor.reading_pct")
         assert np.array_equal(t, base[0]) and np.array_equal(v, base[1])
 
 
 def test_physics_step_must_not_exceed_the_controller_period():
-    with pytest.raises(rc.InvalidConditions, match="controller period"):
-        rc.simulate(conditions=rc.Conditions(horizon_s=100.0, physics_dt_s=10.0), seed=1)
+    with pytest.raises(dbench.InvalidConditions, match="controller period"):
+        dbench.simulate(conditions=dbench.Conditions(horizon_s=100.0, physics_dt_s=10.0), seed=1)

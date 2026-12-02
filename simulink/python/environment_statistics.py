@@ -5,14 +5,14 @@ for comparison with the MATLAB generator (verification/v09_environment_statistic
 
 For each scenario and the seeds 1..N (7200 s each): mean of the background inflow, its spread about the
 scenario mean, its correlation at a lag of 60 s (both pooled over all seeds), numbers of surges and of
-methane release events per execution, mean volumes. This script only reads the riskcps package.
+methane release events per execution, mean volumes. This script only reads the dependbench package.
 """
 import argparse
 import json
 
 import numpy as np
 
-import riskcps as rc
+import dependbench as dbench
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -20,14 +20,14 @@ if __name__ == "__main__":
     parser.add_argument("--seeds", type=int, default=400)
     args = parser.parse_args()
     out = {}
-    for scenario in rc.SCENARIOS:
-        cond = rc.Conditions(scenario=scenario)
+    for scenario in dbench.SCENARIOS:
+        cond = dbench.Conditions(scenario=scenario)
         mu = cond.environment_values()["inflow_mean_m3_s"]
         sxx = s60 = s00 = 0.0
         count = 0
         means, surges, releases, surge_vol, release_vol, level0, methane0 = [], [], [], [], [], [], []
         for seed in range(1, args.seeds + 1):
-            x = rc.generate_exogenous(cond, seed)
+            x = dbench.generate_exogenous(cond, seed)
             dev = x.inflow_m3_s - mu
             sxx += float(np.sum(dev ** 2)); count += dev.size
             s60 += float(np.sum(dev[:-60] * dev[60:])); s00 += float(np.sum(dev[:-60] ** 2))

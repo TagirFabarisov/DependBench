@@ -1,6 +1,6 @@
 V06  Fault injection (MATLAB FIBlock toolbox) at every injection point
 ======================================================================
-Script: verification/v06_faults.m   Date: 2026-12-01 14:27   MATLAB R2024b Update 6
+Script: verification/v06_faults.m   Date: 2026-12-02 17:11   MATLAB R2024b Update 6
 
 A. Fault-free model: all injectors disabled (as saved).
   [PASS] independent topology with interlock: 24 injectors, the flag of every one is 0 at every execution

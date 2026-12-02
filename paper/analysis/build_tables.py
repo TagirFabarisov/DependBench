@@ -154,7 +154,8 @@ def main(smoke=False):
     executions = pd.concat(frames.values(), ignore_index=True)
     executions.to_csv(reeval / "executions.csv.gz", index=False)
 
-    sel = pd.DataFrame([{"label": e["label"], "architecture_id": e["architecture_id"], "selected as": "; ".join(e["reasons"]), **e["decisions"]} for e in selection])
+    # the reasons stored with the selection carry the exemplar's former name; the table shows the present one
+    sel = pd.DataFrame([{"label": e["label"], "architecture_id": e["architecture_id"], "selected as": "; ".join(e["reasons"]).replace("RiskCPS", "DependBench"), **e["decisions"]} for e in selection])
     sel.to_csv(tables / "selected_architectures.csv", index=False)
     tex(sel.drop(columns=["selected as"]).set_index("label").T.reset_index().rename(columns={"index": "decision"}), tables / "selected_architectures.tex")
 
@@ -235,7 +236,7 @@ def main(smoke=False):
     # ---- transfer to Simulink
     sim = ev.data_dir(cfg, "simulink")
     if (sim / "transfer_manifest.json").exists() and list(sim.glob("results_*.json")):
-        from riskcps.adapters.simulink import load_simulink_results
+        from dependbench.adapters.simulink import load_simulink_results
         manifest = json.loads((sim / "transfer_manifest.json").read_text())
         keys = ["water_removed_m3", "peak_water_level_m", "time_above_flood_level_s", "motor_energized_s", "motor_energized_above_1pct_s",
                 "pump_electrical_energy_kwh", "peak_methane_pct", "motor_energization_changes"]

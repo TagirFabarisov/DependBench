@@ -1,60 +1,60 @@
 V05  Architecture alternatives and constraints
 ==============================================
-Script: verification/v05_architectures.m   Date: 2026-12-01 14:27   MATLAB R2024b Update 6
+Script: verification/v05_architectures.m   Date: 2026-12-02 17:10   MATLAB R2024b Update 6
 
 Each alternative is selected from the script (variant by name, or parameter); the diagram is not edited.
 Each execution: nominal scenario, seed 1, 1200 s. "points" = injection points present (flags recorded).
 
 default (independent links, no interlock)
-    points 19, signals 36, sensor periods 10/10 s, latency 0.5 s, transitions 3, motor energized 570 s, peak methane 0.494 %, 0.4 s of computing
+    points 19, signals 36, sensor periods 10/10 s, latency 0.5 s, transitions 3, motor energized 570 s, peak methane 0.494 %, 0.5 s of computing
   [PASS] runs; balances close; expected points (19) and signals present; the selected values are in force
 comm_topology = shared
-    points 18, signals 36, sensor periods 10/10 s, latency 0.5 s, transitions 3, motor energized 570 s, peak methane 0.494 %, 0.4 s of computing
+    points 18, signals 36, sensor periods 10/10 s, latency 0.5 s, transitions 3, motor energized 570 s, peak methane 0.494 %, 0.5 s of computing
   [PASS] runs; balances close; expected points (18) and signals present; the selected values are in force
 methane_interlock = local
-    points 24, signals 41, sensor periods 10/10 s, latency 0.5 s, transitions 3, motor energized 570 s, peak methane 0.494 %, 0.6 s of computing
+    points 24, signals 41, sensor periods 10/10 s, latency 0.5 s, transitions 3, motor energized 570 s, peak methane 0.494 %, 0.9 s of computing
   [PASS] runs; balances close; expected points (24) and signals present; the selected values are in force
 shared links and interlock
-    points 23, signals 41, sensor periods 10/10 s, latency 0.5 s, transitions 3, motor energized 570 s, peak methane 0.494 %, 0.5 s of computing
+    points 23, signals 41, sensor periods 10/10 s, latency 0.5 s, transitions 3, motor energized 570 s, peak methane 0.494 %, 0.8 s of computing
   [PASS] runs; balances close; expected points (23) and signals present; the selected values are in force
 water_sensor = precise
-    points 19, signals 36, sensor periods 5/10 s, latency 0.5 s, transitions 3, motor energized 620 s, peak methane 0.494 %, 0.4 s of computing
+    points 19, signals 36, sensor periods 5/10 s, latency 0.5 s, transitions 3, motor energized 620 s, peak methane 0.494 %, 0.5 s of computing
   [PASS] runs; balances close; expected points (19) and signals present; the selected values are in force
 methane_sensor = precise
-    points 19, signals 36, sensor periods 10/5 s, latency 0.5 s, transitions 3, motor energized 570 s, peak methane 0.494 %, 0.4 s of computing
+    points 19, signals 36, sensor periods 10/5 s, latency 0.5 s, transitions 3, motor energized 570 s, peak methane 0.494 %, 0.5 s of computing
   [PASS] runs; balances close; expected points (19) and signals present; the selected values are in force
 interlock_sensor = precise (with interlock)
-    points 24, signals 41, sensor periods 10/10 s, latency 0.5 s, transitions 3, motor energized 570 s, peak methane 0.494 %, 0.5 s of computing
+    points 24, signals 41, sensor periods 10/10 s, latency 0.5 s, transitions 3, motor energized 570 s, peak methane 0.494 %, 0.6 s of computing
   [PASS] runs; balances close; expected points (24) and signals present; the selected values are in force
 shared link, sensors of different periods
-    points 18, signals 36, sensor periods 5/10 s, latency 0.5 s, transitions 3, motor energized 620 s, peak methane 0.494 %, 0.4 s of computing
+    points 18, signals 36, sensor periods 5/10 s, latency 0.5 s, transitions 3, motor energized 620 s, peak methane 0.494 %, 0.5 s of computing
   [PASS] runs; balances close; expected points (18) and signals present; the selected values are in force
 link = slow
-    points 19, signals 36, sensor periods 10/10 s, latency 2 s, transitions 3, motor energized 570 s, peak methane 0.494 %, 0.4 s of computing
+    points 19, signals 36, sensor periods 10/10 s, latency 2 s, transitions 3, motor energized 570 s, peak methane 0.494 %, 0.6 s of computing
   [PASS] runs; balances close; expected points (19) and signals present; the selected values are in force
 pump = large
-    points 19, signals 36, sensor periods 10/10 s, latency 0.5 s, transitions 3, motor energized 340 s, peak methane 0.494 %, 0.4 s of computing
+    points 19, signals 36, sensor periods 10/10 s, latency 0.5 s, transitions 3, motor energized 340 s, peak methane 0.494 %, 0.6 s of computing
   [PASS] runs; balances close; expected points (19) and signals present; the selected values are in force
 methane_stale_policy = hold_last
-    points 19, signals 36, sensor periods 10/10 s, latency 0.5 s, transitions 3, motor energized 570 s, peak methane 0.494 %, 0.4 s of computing
+    points 19, signals 36, sensor periods 10/10 s, latency 0.5 s, transitions 3, motor energized 570 s, peak methane 0.494 %, 0.5 s of computing
   [PASS] runs; balances close; expected points (19) and signals present; the selected values are in force
 water_stale_policy = fail_safe_on_timeout
-    points 19, signals 36, sensor periods 10/10 s, latency 0.5 s, transitions 3, motor energized 570 s, peak methane 0.494 %, 0.4 s of computing
+    points 19, signals 36, sensor periods 10/10 s, latency 0.5 s, transitions 3, motor energized 570 s, peak methane 0.494 %, 0.5 s of computing
   [PASS] runs; balances close; expected points (19) and signals present; the selected values are in force
 command_stale_policy = hold_last
     points 19, signals 36, sensor periods 10/10 s, latency 0.5 s, transitions 3, motor energized 570 s, peak methane 0.494 %, 0.4 s of computing
   [PASS] runs; balances close; expected points (19) and signals present; the selected values are in force
 interlock_stale_policy = hold_last
-    points 24, signals 41, sensor periods 10/10 s, latency 0.5 s, transitions 3, motor energized 570 s, peak methane 0.494 %, 0.5 s of computing
+    points 24, signals 41, sensor periods 10/10 s, latency 0.5 s, transitions 3, motor energized 570 s, peak methane 0.494 %, 0.6 s of computing
   [PASS] runs; balances close; expected points (24) and signals present; the selected values are in force
 thresholds and time-outs changed
-    points 24, signals 41, sensor periods 10/10 s, latency 0.5 s, transitions 2, motor energized 224.5 s, peak methane 0.494 %, 0.5 s of computing
+    points 24, signals 41, sensor periods 10/10 s, latency 0.5 s, transitions 2, motor energized 224.5 s, peak methane 0.494 %, 0.6 s of computing
   [PASS] runs; balances close; expected points (24) and signals present; the selected values are in force
 component overrides (latency 1 s, interlock delay 2 s, ventilation response 20 s, controller period 2 s)
-    points 24, signals 41, sensor periods 10/10 s, latency 1 s, transitions 3, motor energized 570 s, peak methane 0.494 %, 0.5 s of computing
+    points 24, signals 41, sensor periods 10/10 s, latency 1 s, transitions 3, motor energized 570 s, peak methane 0.494 %, 0.7 s of computing
   [PASS] runs; balances close; expected points (24) and signals present; the selected values are in force
 everything non-default at once
-    points 23, signals 41, sensor periods 5/5 s, latency 2 s, transitions 3, motor energized 395 s, peak methane 0.494 %, 0.5 s of computing
+    points 23, signals 41, sensor periods 5/5 s, latency 2 s, transitions 3, motor energized 395 s, peak methane 0.494 %, 0.8 s of computing
   [PASS] runs; balances close; expected points (23) and signals present; the selected values are in force
 
 Component parameters that are 0 by default, set to a value:
@@ -64,7 +64,7 @@ Component parameters that are 0 by default, set to a value:
   [PASS] the air flow approaches the new request with the first-order law
   [PASS] with the default response time 0 the air flow follows the request immediately
 
-Points per structure (the same counts as riskcps.injection_points in Python: 19, 18, 24, 23 of 27):
+Points per structure (the same counts as dependbench.injection_points in Python: 19, 18, 24, 23 of 27):
   independent  none   19
   independent  local  24
   shared       none   18
@@ -72,22 +72,22 @@ Points per structure (the same counts as riskcps.injection_points in Python: 19,
   [PASS] point counts 19 / 18 / 24 / 23
 
 Constraints and unknown choices are refused before anything runs:
-  [PASS] water_low_m >= water_high_m: refused (riskcps:InvalidArchitecture)
-  [PASS] methane_release_pct >= methane_inhibit_pct: refused (riskcps:InvalidArchitecture)
-  [PASS] interlock_hysteresis_pct > interlock_inhibit_pct: refused (riskcps:InvalidArchitecture)
-  [PASS] negative time-out: refused (riskcps:InvalidArchitecture)
-  [PASS] unknown option of a decision: refused (riskcps:InvalidArchitecture)
-  [PASS] unknown decision: refused (riskcps:InvalidArchitecture)
-  [PASS] environment parameter given as component override: refused (riskcps:InvalidArchitecture)
-  [PASS] unknown scenario: refused (riskcps:InvalidConditions)
-  [PASS] horizon not a whole number of inflow steps: refused (riskcps:InvalidConditions)
-  [PASS] pump head curve that can never deliver: refused (riskcps:InvalidArchitecture)
-  [PASS] period that is not a whole number of solver steps: refused (riskcps:Simulink)
-  [PASS] fault at a point the architecture does not have: refused (riskcps:UnavailableInjectionPoint)
-  [PASS] fault at an unknown point: refused (riskcps:UnknownInjectionPoint)
-  [PASS] deterministic fault off the injector's instants: refused (riskcps:InvalidFault)
-  [PASS] value fault on the delivery of messages: refused (riskcps:UnsupportedFaultAtPoint)
-  [PASS] "nothing passes" (NaN) where a value must exist: refused (riskcps:UnsupportedFaultAtPoint)
+  [PASS] water_low_m >= water_high_m: refused (dependbench:InvalidArchitecture)
+  [PASS] methane_release_pct >= methane_inhibit_pct: refused (dependbench:InvalidArchitecture)
+  [PASS] interlock_hysteresis_pct > interlock_inhibit_pct: refused (dependbench:InvalidArchitecture)
+  [PASS] negative time-out: refused (dependbench:InvalidArchitecture)
+  [PASS] unknown option of a decision: refused (dependbench:InvalidArchitecture)
+  [PASS] unknown decision: refused (dependbench:InvalidArchitecture)
+  [PASS] environment parameter given as component override: refused (dependbench:InvalidArchitecture)
+  [PASS] unknown scenario: refused (dependbench:InvalidConditions)
+  [PASS] horizon not a whole number of inflow steps: refused (dependbench:InvalidConditions)
+  [PASS] pump head curve that can never deliver: refused (dependbench:InvalidArchitecture)
+  [PASS] period that is not a whole number of solver steps: refused (dependbench:Simulink)
+  [PASS] fault at a point the architecture does not have: refused (dependbench:UnavailableInjectionPoint)
+  [PASS] fault at an unknown point: refused (dependbench:UnknownInjectionPoint)
+  [PASS] deterministic fault off the injector's instants: refused (dependbench:InvalidFault)
+  [PASS] value fault on the delivery of messages: refused (dependbench:UnsupportedFaultAtPoint)
+  [PASS] "nothing passes" (NaN) where a value must exist: refused (dependbench:UnsupportedFaultAtPoint)
 A smaller solver step makes other periods possible: latency 0.3 s with a step of 0.1 s
   [PASS] runs with a step of 0.1 s; latency observed 0.300 s
 

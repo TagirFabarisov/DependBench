@@ -1,6 +1,6 @@
 V02  Water and methane balances
 ===============================
-Script: verification/v02_balances.m   Date: 2026-12-01 14:26   MATLAB R2024b Update 6
+Script: verification/v02_balances.m   Date: 2026-12-02 17:10   MATLAB R2024b Update 6
 
 water residual   = area x (final - initial level) - (incoming - removed)
 methane residual = volume x (final - initial fraction) - (emitted - exhausted)

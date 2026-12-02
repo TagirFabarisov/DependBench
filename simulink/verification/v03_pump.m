@@ -4,10 +4,10 @@ fid = vopen('v03_pump', 'V03  Pump: first-order rotor speed and head curve');
 ok = true;
 for variant = {'standard', 'large'}
     arch = varch('pump', variant{1});
-    r = run_riskcps(arch, vcond(1500, 2.5, 0.005), [], 1);
+    r = run_dependbench(arch, vcond(1500, 2.5, 0.005), [], 1);
     P = r.parameters;
-    [t, speed] = riskcps_signal(r, 'pump.speed_fraction'); [~, e] = riskcps_signal(r, 'pump.energized');
-    [~, d] = riskcps_signal(r, 'pump.discharge_m3_s');
+    [t, speed] = dependbench_signal(r, 'pump.speed_fraction'); [~, e] = dependbench_signal(r, 'pump.energized');
+    [~, d] = dependbench_signal(r, 'pump.discharge_m3_s');
     i_on = find(e ~= 0, 1); i_off = i_on - 1 + find(e(i_on:end) == 0, 1);
     vprint(fid, '\nPump variant "%s": rated flow %g m3/s, tau_up %g s, tau_down %g s, H0 %g m, Hs %g m\n', variant{1}, P.pump.rated_flow_m3_s, ...
         P.pump.tau_up_s, P.pump.tau_down_s, P.pump.shutoff_head_m, P.pump.static_head_m);

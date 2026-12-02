@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 from fiblock import Bias, ConstantTime, Deterministic, FaultInjector, Gain, PacketLoss
 
-import riskcps as rc
+import dependbench as dbench
 
 ROOT = Path(__file__).resolve().parents[1]
 SEEDS = (1, 2, 3)
@@ -28,7 +28,7 @@ KEYS = ("final_water_level_m", "peak_water_level_m", "peak_methane_pct", "motor_
 
 
 def architectures(profile):
-    make = rc.Architecture
+    make = dbench.Architecture
     return {"default": make(), "interlock": make(methane_interlock="local"), "shared_slow": make(comm_topology="shared", link="slow"),
             "interlock_precise_large": make(methane_interlock="local", methane_sensor="precise", water_sensor="precise",
                                             interlock_sensor="precise", pump="large")}
@@ -45,12 +45,12 @@ def faults(architecture_name):
 
 
 def execute(profile):
-    cond = rc.Conditions(profile=profile)
+    cond = dbench.Conditions(profile=profile)
     runs = {}
     for aname, arch in architectures(profile).items():
         for fname, f in faults(aname).items():
             for seed in SEEDS:
-                r = rc.simulate(arch, cond, f, seed=seed)
+                r = dbench.simulate(arch, cond, f, seed=seed)
                 runs[f"{aname}|{fname}|{seed}"] = {
                     "metrics": {k: r.metrics[k] for k in KEYS}, "initial": dict(r.details["initial"]),
                     "activations": [[a.name, a.activated_s, a.deactivated_s, a.modified_count] for a in r.faults.activations],
@@ -59,25 +59,25 @@ def execute(profile):
 
 
 def path_for(profile):
-    p = rc.get_profile(profile)
+    p = dbench.get_profile(profile)
     return ROOT / "tests" / "fixtures" / f"reference_{p.id}_v{p.version}.json"
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--profile", default=rc.DEFAULT_PROFILE)
+    ap.add_argument("--profile", default=dbench.DEFAULT_PROFILE)
     ap.add_argument("--force", action="store_true", help="rewrite an existing file of the same profile version")
     a = ap.parse_args()
     out = path_for(a.profile)
     if out.exists() and not a.force:
         sys.exit(f"{out.name} exists. A changed model needs a new profile version (and so a new file); "
                  "use --force only to regenerate after a change that is not supposed to alter the physics.")
-    p = rc.get_profile(a.profile)
-    sample = rc.simulate(conditions=rc.Conditions(profile=a.profile, horizon_s=60.0), architecture=architectures(a.profile)["default"], seed=1)
+    p = dbench.get_profile(a.profile)
+    sample = dbench.simulate(conditions=dbench.Conditions(profile=a.profile, horizon_s=60.0), architecture=architectures(a.profile)["default"], seed=1)
     data = {"fixture": out.stem, "model_profile": {"id": p.id, "version": p.version, "equations_version": p.equations_version,
                                                    "provenance_status": p.provenance_status},
             "conditions": "nominal scenario, 7200 s, physics step 1 s", "fault_onset_s": ONSET, "fault_duration_s": DURATION,
-            "riskcps": rc.__version__, "fiblock": sample.provenance["fiblock_version"], "source": sample.provenance["source_sha"],
+            "dependbench": dbench.__version__, "fiblock": sample.provenance["fiblock_version"], "source": sample.provenance["source_sha"],
             "dirty": sample.provenance["dirty_state"], "python": platform.python_version(), "numpy": np.__version__,
             "machine": platform.machine(), "runs": execute(a.profile)}
     out.write_text(json.dumps(data, indent=1))

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-import riskcps as rc
+import dependbench as dbench
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "make_reference_executions.py"
 if not SCRIPT.exists():
@@ -19,13 +19,13 @@ spec.loader.exec_module(ref)
 
 
 def test_reference_executions_of_the_default_profile():
-    profile = rc.get_profile(rc.DEFAULT_PROFILE)
+    profile = dbench.get_profile(dbench.DEFAULT_PROFILE)
     path = Path(__file__).parent / "fixtures" / f"reference_{profile.id}_v{profile.version}.json"
     if not path.exists():
         pytest.skip(f"no stored reference executions for {profile.id} version {profile.version}: run scripts/make_reference_executions.py")
     stored = json.loads(path.read_text())
     assert stored["model_profile"]["version"] == profile.version and len(stored["runs"]) == 60
-    now = ref.execute(rc.DEFAULT_PROFILE)
+    now = ref.execute(dbench.DEFAULT_PROFILE)
     assert set(now) == set(stored["runs"])
     # The identifiers of the generated environment are digests of floating-point arrays. They are compared only on the
     # kind of machine on which the file was written; elsewhere a difference in the last digit of an exponential or a

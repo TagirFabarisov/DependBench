@@ -4,6 +4,30 @@ Two independent identifiers: the **package version** (software) and the **physic
 
 ## Package 0.5.0 — 1 December 2026 (not released)
 
+### Renamed: RiskCPS is now DependBench (2 December 2026)
+
+The exemplar is about dependability, and its name now says so. The Python package is `dependbench`
+(`import dependbench as dbench`), the MATLAB functions are `dependbench_*`, `run_dependbench*` and
+`build_dependbench_model`, the Simulink model is `dependbench_minepump.slx`, the environment variables are
+`DEPENDBENCH_*`, the base class of the errors is `DependBenchError`, and the repository is
+`github.com/TagirFabarisov/DependBench`. The version number is unchanged because nothing else changed: with the same
+arguments DependBench 0.5.0 gives the executions RiskCPS 0.5.0 gave, with the same identifiers (verified for
+architecture identifiers, condition digests, environment identifiers, execution identifiers, result digests, metrics
+and fault activations).
+
+Three things keep the former name, on purpose:
+
+- **The keys from which identifiers and random streams are derived.** Architecture identifiers, condition digests and
+  the names of the random streams are computed from text that contains `riskcps`. Changing it would change every
+  identifier and every random realisation, and with them every stored result. The identifier of the random-number
+  scheme recorded in each result is therefore still `riskcps-v2`.
+- **Files written before the renaming.** Their format names start with `riskcps-` (`riskcps-result-1`,
+  `riskcps-simulink-transfer-1`, ...). They are still read; files written now use `dependbench-`.
+- **The stored data of the paper's experiments** (`paper/data/`), which were produced under the former name and are
+  kept as they were produced.
+
+Earlier entries of this file use the name the exemplar had at their time, with the names of functions as they are now.
+
 Artifact readiness and the infrastructure for the paper's experiments. **The physical model is unchanged**
 (`minepump_v2_illustrative` version 2.0).
 
@@ -12,8 +36,8 @@ Artifact readiness and the infrastructure for the paper's experiments. **The phy
   runs (in the worker processes), their values becoming table columns.
 - `DesignEnv`: `conditions` and `faults` may be labelled mappings as in `run_sweep`; one step evaluates the selected
   architecture under every combination, with `pairs`, `compute`, `compute_pair`, `workers`; `info["table"]`.
-- `riskcps.adapters.simulink`: `export_transfer`, `environment_for_simulink`, `load_simulink_results`; on the Simulink
-  side `riskcps_transfer.m`, `run_riskcps_transfer.m`, and the option `align_fault_starts` of `run_riskcps`.
+- `dependbench.adapters.simulink`: `export_transfer`, `environment_for_simulink`, `load_simulink_results`; on the Simulink
+  side `dependbench_transfer.m`, `run_dependbench_transfer.m`, and the option `align_fault_starts` of `run_dependbench`.
 - `scripts/check_installation.py`; `paper/` (the experiments of the paper, with the exact software
   environment and `check_environment.py`); `docs/INSTALLATION.md`; `examples/README.md`.
 - An automated test procedure (`.github/workflows/tests.yml`): Linux and Windows with Python 3.10 to 3.14, macOS with
@@ -22,7 +46,7 @@ Artifact readiness and the infrastructure for the paper's experiments. **The phy
 - `paper/requirements-complete.txt`: every package of the experiment environment; the check compares all of
   them, the Python version and the commit of FIBlock-Python.
 - Simulink: the MATLAB FIBlock toolbox is looked for in standard places (environment variable, MATLAB path, a folder
-  `FIBlock` beside the repository or in `simulink/`, MATLAB's user folder) and its source is stated; `riskcps_setup`
+  `FIBlock` beside the repository or in `simulink/`, MATLAB's user folder) and its source is stated; `dependbench_setup`
   puts the verification scripts on the path; a verification run writes to `verification/logs_of_my_run/` and leaves
   the supplied record `verification/logs/` as it is; the supplied record now covers all eleven scripts.
 - `docs/README.md`: a list of the words used in the documents; `docs/FIBLOCK_QUICKSTART.md`: the arguments of the
@@ -36,7 +60,7 @@ Artifact readiness and the infrastructure for the paper's experiments. **The phy
 ### Corrected
 - Two tests started a second Python process with an almost empty environment, which Python 3.10 on Windows cannot
   survive; the tests failed there. The process now keeps the environment of the test.
-- `simulink/run_riskcps_transfer.m` wrote the folder of the transfer file into its results; it writes the file name.
+- `simulink/run_dependbench_transfer.m` wrote the folder of the transfer file into its results; it writes the file name.
 - The Simulink settings named a folder of the author's computer as the default place of the MATLAB toolbox.
 - Statements about tested versions that had become untrue (`HOW_TO_USE.md`, `LIMITATIONS.md`, `INTEGRATIONS.md`,
   `SIMULINK_PYTHON_CORRESPONDENCE.md`); one installation recipe in all documents.
@@ -62,28 +86,28 @@ metrics as before. Requires FIBlock-Python 0.3.0, which corrects a defect in the
 
 ### Added
 - One vocabulary of component names: `COMPONENT_NODES`, `node_of`, `Event.node`, `events(node=...)`,
-  `FaultResults.affected_nodes` (`riskcps.names`).
-- `graph()` schema `riskcps-graph-2`: nodes carry `component`, `parameters`, `decisions`, `signals`, `injection_points`;
+  `FaultResults.affected_nodes` (`dependbench.names`).
+- `graph()` schema `dependbench-graph-2`: nodes carry `component`, `parameters`, `decisions`, `signals`, `injection_points`;
   edges carry `signals`; optional `conditions` argument.
 - Fault scenarios as plain data: every execution function accepts FIBlock's campaign specification
   (`Campaign.spec()`, `result.faults.campaign_spec`); a result's stored description repeats its execution.
-- Sweeps: `run_sweep`, `architecture_grid`, `Sweep`, `Case` (`riskcps.sweep`): architectures × conditions × fault
+- Sweeps: `run_sweep`, `architecture_grid`, `Sweep`, `Case` (`dependbench.sweep`): architectures × conditions × fault
   scenarios × seeds, matched pairs, worker processes, storage on disk with continuation.
-- Comparison of two executions: `compare`, `Comparison`, `SignalDifference` (`riskcps.compare`): fault activation,
+- Comparison of two executions: `compare`, `Comparison`, `SignalDifference` (`dependbench.compare`): fault activation,
   direct modification, observed difference and structural connectivity, reported separately; tolerances; explicit
   alignment of event-sampled signals.
 - Alignment, tables and files: `aligned`, `align_signal`, `step_grid`, `metrics_table`, `fault_table`, `events_table`,
-  `write_csv`, and the conversions `to_frame` (pandas) and `to_networkx` (NetworkX) (`riskcps.export`).
+  `write_csv`, and the conversions `to_frame` (pandas) and `to_networkx` (NetworkX) (`dependbench.export`).
 - A controller supplied by the user: `simulate(..., controller=...)` and the same argument on `simulate_pair`,
   `simulate_many`, `run_sweep`, `Experiment`; `ControllerLogic`, `ControllerObservation`, `ControllerContext`,
-  `InvalidControllerLogic` (`riskcps.control`). Only the decision is replaced.
-- `riskcps.adapters.dse.DesignEncoding`: the free decisions as declarations and as points of the unit cube, with a
+  `InvalidControllerLogic` (`dependbench.control`). Only the decision is replaced.
+- `dependbench.adapters.dse.DesignEncoding`: the free decisions as declarations and as points of the unit cube, with a
   constraint check before execution.
-- Optional visualisation `riskcps.viz` (extra `viz`): plots, a schematic of the built architecture, a notebook panel.
+- Optional visualisation `dependbench.viz` (extra `viz`): plots, a schematic of the built architecture, a notebook panel.
 - Examples `09` to `16` and `examples/viewer.ipynb`; documents `docs/RESEARCH_WORKFLOWS.md`, `docs/VISUALISATION.md`,
   `docs/INTEGRATIONS.md`, `docs/SIMULINK_PYTHON_CORRESPONDENCE.md`.
 - A MATLAB/Simulink implementation of the same exemplar in `simulink/`, and a fault scenario written once for both
-  implementations (`riskcps.adapters.common_faults`, `simulink/riskcps_common_faults.m`).
+  implementations (`dependbench.adapters.common_faults`, `simulink/dependbench_common_faults.m`).
 
 ### Changed
 - `DesignEnv`: `invalid_action` now defaults to `"penalty"` (it was `"raise"`), so that Gymnasium's environment checker
@@ -102,22 +126,22 @@ metrics as before. Requires FIBlock-Python 0.3.0, which corrects a defect in the
 
 ## Package 0.3.0 — 10 November 2026 (not released)
 
-RiskCPS becomes a standalone executable benchmark and nothing else. **The physical model is unchanged**
+DependBench becomes a standalone executable benchmark and nothing else. **The physical model is unchanged**
 (`minepump_v2_illustrative` version 2.0): 272 executions recorded before the removal are reproduced bit for bit.
 
 ### Removed
-- Requirement monitors and everything built on them: `riskcps.requirements` (P1–P5, the original five monitors, the
+- Requirement monitors and everything built on them: `dependbench.requirements` (P1–P5, the original five monitors, the
   temporal-logic utilities), their tests and the constructed-scenario verification harness.
-- The study package `riskcps.studies.seams2027` (study design vector, fixed qualification campaign and verdict, reward,
-  evaluation records, study adapter) and the import location `riskcps.seams`.
+- The study package `dependbench.studies.seams2027` (study design vector, fixed qualification campaign and verdict, reward,
+  evaluation records, study adapter) and the import location `dependbench.seams`.
 - The model profile `legacy_2026` with its methane, pump, inflow and timing laws, its parameters, `Architecture.legacy`,
   the 60 stored legacy executions and the scripts and tests that compared against them.
-- Earlier interfaces: `riskcps.station` (`StationConfig`, `run_station`, `build_station`), `riskcps.compat`
+- Earlier interfaces: `dependbench.station` (`StationConfig`, `run_station`, `build_station`), `dependbench.compat`
   (record-list trace view), the record-list `Trace`, earlier injection point names (aliases), per-step tag columns.
-- The notebook and desktop viewers (`riskcps.viewer`, `riskcps.viewer_app`) and the `riskcps-viewer` command: they were
+- The notebook and desktop viewers (`dependbench.viewer`, `dependbench.viewer_app`) and the `dependbench-viewer` command: they were
   built on the removed interfaces and the removed model.
 - From the adapters: the `requirements=` argument and the `properties` / `requirements` fields of the DSE observation
-  (schema now `riskcps-dse-observation-2`); the built-in example objective of the Gymnasium adapter.
+  (schema now `dependbench-dse-observation-2`); the built-in example objective of the Gymnasium adapter.
 - `provenance["requirements"]`; the extras `study`, `viewer`, `desktop`; documents of the removed parts.
 
 ### Changed
@@ -155,9 +179,9 @@ available as `legacy_2026`; removed in 0.3.0.)
 - 27 typed injection points read off the wiring; fault / point compatibility checked before the run; a fresh, re-seeded
   campaign per execution; fixed injection clock starting at t = 0; configured / activated / effective reported separately.
 - Random streams in disjoint namespaces; fault seeds derived from the execution seed.
-- Optional parts outside the core: `riskcps.requirements`, `riskcps.studies.seams2027`, `riskcps.adapters.dse`,
-  `riskcps.adapters.gym`.
-- Deprecated, still working: `riskcps.seams`, `riskcps.station` (`StationConfig`, `run_station`), earlier injection point names.
+- Optional parts outside the core: `dependbench.requirements`, `dependbench.studies.seams2027`, `dependbench.adapters.dse`,
+  `dependbench.adapters.gym`.
+- Deprecated, still working: `dependbench.seams`, `dependbench.station` (`StationConfig`, `run_station`), earlier injection point names.
 - Original monitors and viewers read the motor's electrical state instead of the received command.
 - Removed: the low-level component classes from the public namespace; `examples/seams_milestone.py` and the calibration
   scripts are archived as not runnable.
